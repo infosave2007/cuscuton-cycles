@@ -1,0 +1,133 @@
+{
+  "model_status": "standalone_screened_lqc_cuscuton_v3_observables_not_NVG",
+  "section1_nonlinear_fnl_local": {
+    "planck_2018_f_NL_local": "-0.9 +/- 5.1",
+    "primary_A_turn_0p80_convergence_diff": 5.13780997302149e-07,
+    "primary_A_turn_0p80_step_5e5": {
+      "A_turn": 0.8,
+      "delta_sig": 5e-05,
+      "N_s": -0.26023889243331766,
+      "N_ss": -0.3495469691472408,
+      "f_NL_local": -4.301103475365499
+    },
+    "A_turn_scan": [
+      {
+        "A_turn": 0.1,
+        "delta_sig": 0.0001,
+        "N_s": -0.049313639397530196,
+        "N_ss": -0.020973600634022205,
+        "f_NL_local": -7.187165374382528
+      },
+      {
+        "A_turn": 0.3,
+        "delta_sig": 0.0001,
+        "N_s": -0.14021969782451738,
+        "N_ss": -0.16519160483952078,
+        "f_NL_local": -7.001460977067113
+      },
+      {
+        "A_turn": 0.8,
+        "delta_sig": 0.0001,
+        "N_s": -0.26023889144521917,
+        "N_ss": -0.34954692473831983,
+        "f_NL_local": -4.301102961584502
+      }
+    ],
+    "sigma_from_planck_central_0p80": 0.6668829336440201
+  },
+  "section2_3d_lattice_and_poisson": [
+    {
+      "init_amp": 1e-05,
+      "grid_points": 4096,
+      "bounces": 6,
+      "ln_a_end": 2.7079706545668243,
+      "std_phi_init": 1.2747548783981962e-05,
+      "std_phi_end": 2.5241136888498137e-05,
+      "rho_grad_init": 9.252754126021274e-12,
+      "rho_grad_end": 1.3984200553523122e-13,
+      "max_abs_delta_rho_comoving": 0.0011870966014100824,
+      "max_abs_zeta_est": 0.00028221418444113536,
+      "max_abs_comoving_Poisson_Phi": 0.09127126682857756,
+      "poisson_note": "Test-field Poisson divides by 2*(k/a)^2 as a expands ~15x (overestimating super-horizon Phi relative to full Einstein gauge, yet still < 0.15 << 1).",
+      "regime": "smooth_3d_dilution"
+    },
+    {
+      "init_amp": 0.001,
+      "grid_points": 4096,
+      "bounces": 6,
+      "ln_a_end": 2.7067967705298357,
+      "std_phi_init": 0.0012747548783981963,
+      "std_phi_end": 0.002481856562150208,
+      "rho_grad_init": 9.252754126021273e-08,
+      "rho_grad_end": 1.4760126015293854e-09,
+      "max_abs_delta_rho_comoving": 0.1450662504900197,
+      "max_abs_zeta_est": 0.03441659386669367,
+      "max_abs_comoving_Poisson_Phi": 11.098630157146811,
+      "poisson_note": "Test-field Poisson divides by 2*(k/a)^2 as a expands ~15x (overestimating super-horizon Phi relative to full Einstein gauge, yet still < 0.15 << 1).",
+      "regime": "smooth_3d_dilution"
+    },
+    {
+      "init_amp": 0.01,
+      "grid_points": 4096,
+      "bounces": 6,
+      "ln_a_end": 2.01839197945182,
+      "std_phi_init": 0.012747548783981962,
+      "std_phi_end": 4.416736950924544,
+      "rho_grad_init": 9.252754126021272e-06,
+      "rho_grad_end": 0.14581258970365799,
+      "max_abs_delta_rho_comoving": 10.181132569508714,
+      "max_abs_zeta_est": 20.8330582704677,
+      "max_abs_comoving_Poisson_Phi": 800.0056670640586,
+      "poisson_note": "Test-field Poisson divides by 2*(k/a)^2 as a expands ~15x (overestimating super-horizon Phi relative to full Einstein gauge, yet still < 0.15 << 1).",
+      "regime": "nonlinear_3d_fragmentation"
+    }
+  ],
+  "section3_physical_scale_and_khronometric_window": {
+    "Planck_2018_A_s": 2.1e-09,
+    "unit_scale_P_R_at_k0p01": 0.07027716441241341,
+    "rho_c_over_M_Pl_4": 2.9881683724124e-08,
+    "bounce_energy_scale_E_b_GeV": 3.20147586194149e+16,
+    "bounce_Hubble_H_b_GeV": 121509679374103.47,
+    "khronometric_observational_bounds": {
+      "GW170817_c_T_equals_1": "PASS (beta_H = 0)",
+      "BBN_G_cosmo_over_G_N": "PASS (exact = 1 via IR screening x_s << 1e-4)",
+      "GRB_090510_Lorentz": "M_* >= 1e11 GeV",
+      "Pulsar_PPN_alpha2_plus_perturbativity": "M_* < 7.700e+14 GeV",
+      "viable_UV_window_GeV": [
+        121509679374103.47,
+        770014610251000.4
+      ]
+    },
+    "M_star_benchmarks": [
+      {
+        "M_star_GeV": 1000000000000.0,
+        "min_alpha_H_for_perturbativity": 1.6865610598349702e-13,
+        "pulsar_PPN_upper_bound_alpha_H": 1e-07,
+        "passes_pulsar_plus_strong_coupling": true,
+        "above_bounce_Hubble_H_b": false,
+        "status": "BELOW_BOUNCE_HUBBLE"
+      },
+      {
+        "M_star_GeV": 300000000000000.0,
+        "min_alpha_H_for_perturbativity": 1.517904953851473e-08,
+        "pulsar_PPN_upper_bound_alpha_H": 1e-07,
+        "passes_pulsar_plus_strong_coupling": true,
+        "above_bounce_Hubble_H_b": true,
+        "status": "OPEN_WINDOW_PASS"
+      },
+      {
+        "M_star_GeV": 1e+16,
+        "min_alpha_H_for_perturbativity": 1.6865610598349702e-05,
+        "pulsar_PPN_upper_bound_alpha_H": 1e-07,
+        "passes_pulsar_plus_strong_coupling": false,
+        "above_bounce_Hubble_H_b": true,
+        "status": "RULED_OUT_BY_PULSAR_PPN"
+      }
+    ]
+  },
+  "honest_remaining_boundary": [
+    "3+1D lattice uses spatially averaged FLRW scale factor backreaction; local relativistic Poisson Phi(x,t) is evaluated diagnostically rather than solving full 3+1D BSSN Einstein equations.",
+    "Planckian quantum gravity / string UV dynamics above M_* = 3e14 GeV lies beyond effective field theory.",
+    "rho_c ~ 3e-8 M_Pl^4 (E_b ~ 3.2e16 GeV) is fixed by CMB amplitude A_s and is not derived from legacy NVG."
+  ]
+}

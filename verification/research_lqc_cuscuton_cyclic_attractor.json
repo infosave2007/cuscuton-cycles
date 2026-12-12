@@ -1,0 +1,287 @@
+{
+  "model_status": "standalone_lqc_cuscuton_cyclic_cosmology_not_NVG_action",
+  "symbolic_theorem": {
+    "Q_s_general": "Y*(K + 3*Y)/(H**2*K + 3*H**2*Y + Hdot*Y + Y**2)",
+    "Q_s_lqc": "3*Y*(K + 3*Y)/(x*(K*(1 - x) + 3*Y*(2*Y - x + 1)))",
+    "cs2_pure_GR_arbitrary_V_residual": 0,
+    "cs2_massless_Quintin_Yoshida_residual": 0,
+    "cs2_lqc_general_V": "(K**2*x - K**2 - 12*K*Y**2*x - 6*K*Y**2 + 12*K*Y*x**2 - 6*K*Y*x - 6*K*Y - 12*K*g + 12*Y**3*x - 18*Y**3 + 12*Y**2*x**2 - 3*Y**2*x - 9*Y**2 - 18*Y*g)/((K + 3*Y)*(K*x - K - 6*Y**2 + 3*Y*x - 3*Y))",
+    "turnaround_limit_x0_K_pos": 1,
+    "turnaround_limit_x0_IR": 1,
+    "bounce_limit_x1_g0": "(3*K + Y)/(K + 3*Y)",
+    "Q_s_strictly_positive_all_x_0_1": true
+  },
+  "pure_lagrangian_attractor_Gamma0": {
+    "sol_success": true,
+    "t_span": [
+      0.0,
+      500.0
+    ],
+    "num_bounces": 85,
+    "max_abs_energy_constraint_error": 2.389421993598262e-12,
+    "min_phidot": 0.12162221341721587,
+    "max_contraction_w_phi": 26.317396918284174,
+    "last5_Delta_N_cycle": [
+      0.405839276558531,
+      0.40584362782500705,
+      0.40583928088711474,
+      0.40584362370550053,
+      0.40583928346621434
+    ],
+    "limit_cycle_Delta_N": 0.40584101848847354,
+    "derived_gamma_exp_minus_3dN": 0.29596234207670097,
+    "cs2_across_all_cycles": {
+      "0.0": {
+        "min_cs2": 0.32013362639547877,
+        "max_cs2": 1.3946621786436249,
+        "min_Qs": 1.4999999999999998
+      },
+      "0.0001": {
+        "min_cs2": 0.32020649475368684,
+        "max_cs2": 1.3947311642167435,
+        "min_Qs": 1.500035714285714
+      },
+      "0.01": {
+        "min_cs2": 0.3274004295759709,
+        "max_cs2": 1.4014214500143403,
+        "min_Qs": 1.5035714285714286
+      },
+      "0.1": {
+        "min_cs2": 0.3907651364469027,
+        "max_cs2": 1.4523923558677478,
+        "min_Qs": 1.5357142857142854
+      },
+      "1.0": {
+        "min_cs2": 0.8461538461538463,
+        "max_cs2": 1.632092945636407,
+        "min_Qs": 1.8571428571428572
+      },
+      "10.0": {
+        "min_cs2": 0.9934741790294728,
+        "max_cs2": 2.35650589070558,
+        "min_Qs": 2.5173152878387235
+      },
+      "100.0": {
+        "min_cs2": 0.9993223718435865,
+        "max_cs2": 2.912113893238911,
+        "min_Qs": 2.5174433715978806
+      }
+    },
+    "limit_cycle_state_for_section5": {
+      "bounce_index": 10,
+      "phi_mod_P": 0.7641385135314778,
+      "phidot": 1.5332749852544703,
+      "Delta_N_cycle": 0.40584101848847354
+    }
+  },
+  "radiation_reheating_entropy_Gamma0p008": {
+    "Gamma": 0.008,
+    "rho_r0": 0.005,
+    "sol_success": true,
+    "num_bounces": 79,
+    "max_abs_energy_constraint_error": 1.2510107424805461e-12,
+    "min_phidot": 0.1003682273850845,
+    "last5_Delta_N_cycle": [
+      0.44011535525182666,
+      0.4401332070967854,
+      0.44015109570104016,
+      0.4401690147007571,
+      0.4401869576561239
+    ],
+    "limit_cycle_Delta_N": 0.44015112608130663,
+    "derived_gamma_exp_minus_3dN": 0.2670142160826828,
+    "last5_bounce_rho_r": [
+      0.03617449753046938,
+      0.036100855362378434,
+      0.036024473536207906,
+      0.0359453662528452,
+      0.03586354934379444
+    ],
+    "last5_comoving_entropy_ratio": [
+      3.7392226950155574,
+      3.7391983888797706,
+      3.739174120227686,
+      3.739149893488049,
+      3.7391257130870295
+    ],
+    "expected_exp_3dN_entropy_factor": 3.745118947862848
+  },
+  "bianchi1_backreaction": {
+    "initial_Omega_sigma": 0.1,
+    "sol_success": true,
+    "num_bounces": 32,
+    "max_abs_energy_constraint_error": 8.305578447220796e-13,
+    "bounce_trajectory": [
+      {
+        "bounce": 0,
+        "ln_a": 0.0,
+        "Omega_sigma": 0.1
+      },
+      {
+        "bounce": 1,
+        "ln_a": 0.6486268933280244,
+        "Omega_sigma": 0.002040936611998708
+      },
+      {
+        "bounce": 2,
+        "ln_a": 1.1085944805384405,
+        "Omega_sigma": 0.00012919961115911318
+      },
+      {
+        "bounce": 3,
+        "ln_a": 1.5296695060027894,
+        "Omega_sigma": 1.0328514093220199e-05
+      },
+      {
+        "bounce": 4,
+        "ln_a": 1.9399370243083567,
+        "Omega_sigma": 8.810008564787028e-07
+      },
+      {
+        "bounce": 5,
+        "ln_a": 2.347098654251676,
+        "Omega_sigma": 7.656107730612468e-08
+      },
+      {
+        "bounce": 6,
+        "ln_a": 2.753317193173273,
+        "Omega_sigma": 6.691095314723607e-09
+      },
+      {
+        "bounce": 7,
+        "ln_a": 3.1592460157505533,
+        "Omega_sigma": 5.857891593075066e-10
+      },
+      {
+        "bounce": 8,
+        "ln_a": 3.5651214268384392,
+        "Omega_sigma": 5.130085721616439e-11
+      },
+      {
+        "bounce": 9,
+        "ln_a": 3.970976962464946,
+        "Omega_sigma": 4.4932409123877895e-12
+      },
+      {
+        "bounce": 10,
+        "ln_a": 4.376821468288777,
+        "Omega_sigma": 3.9357139694886167e-13
+      },
+      {
+        "bounce": 11,
+        "ln_a": 4.782663014731181,
+        "Omega_sigma": 3.4474268787839815e-14
+      },
+      {
+        "bounce": 12,
+        "ln_a": 5.188498715903659,
+        "Omega_sigma": 3.019825373874796e-15
+      }
+    ]
+  },
+  "direct_perturbation_transfer": {
+    "0.01": {
+      "t_interval": [
+        -1.4269194336468356,
+        4.2278620005202825
+      ],
+      "q_over_pi_range": [
+        -0.49500000000000005,
+        0.4950000000000001
+      ],
+      "max_wronskian_error": 6.661338147750939e-16,
+      "transfer_matrix_T": [
+        [
+          0.9902462969230154,
+          0.9499520304991922
+        ],
+        [
+          -0.025450437646109696,
+          0.9854349449355707
+        ]
+      ],
+      "max_abs_zeta1": 1.0,
+      "max_abs_zeta2": 0.9499520304991922
+    },
+    "0.1": {
+      "t_interval": [
+        -1.4269194336468356,
+        4.227862000520291
+      ],
+      "q_over_pi_range": [
+        -0.49500000000000005,
+        0.49500000000000005
+      ],
+      "max_wronskian_error": 1.1102230246251565e-15,
+      "transfer_matrix_T": [
+        [
+          0.03769701030029411,
+          0.9338505072285126
+        ],
+        [
+          -1.0884001680892186,
+          -0.4351286456684204
+        ]
+      ],
+      "max_abs_zeta1": 1.0,
+      "max_abs_zeta2": 0.9338512559629916
+    },
+    "1.0": {
+      "t_interval": [
+        -1.4269194336468356,
+        4.227862000520308
+      ],
+      "q_over_pi_range": [
+        -0.49500000000000005,
+        0.49500000000000005
+      ],
+      "max_wronskian_error": 6.750155989720952e-14,
+      "transfer_matrix_T": [
+        [
+          -1.9236077327300583,
+          0.0131195254163378
+        ],
+        [
+          626.7521296922888,
+          -4.794475681459561
+        ]
+      ],
+      "max_abs_zeta1": 40.61352314007513,
+      "max_abs_zeta2": 0.34462024452284107
+    }
+  },
+  "two_field_entropic_cmb_tilt": {
+    "planck_target_ns": 0.9649,
+    "cases": [
+      {
+        "epsilon_ek": 10.0,
+        "w_ek": 5.666666666666667,
+        "required_beta_over_c_ek": 0.5078975,
+        "alpha_z": -1.01755,
+        "n_s": 0.9649000000000001
+      },
+      {
+        "epsilon_ek": 20.0,
+        "w_ek": 12.333333333333334,
+        "required_beta_over_c_ek": 0.5083362499999999,
+        "alpha_z": -1.01755,
+        "n_s": 0.9649000000000001
+      },
+      {
+        "epsilon_ek": 50.0,
+        "w_ek": 32.333333333333336,
+        "required_beta_over_c_ek": 0.5085995,
+        "alpha_z": -1.01755,
+        "n_s": 0.9649000000000001
+      }
+    ],
+    "scale_hierarchy_caveat": "In a realistic universe with >= 60 e-folds between CMB horizon exit and bounce, V_DE and V_ek must span ~100 orders of magnitude (e.g. V_DE ~ 10^-120 M_Pl^4, V_ek ~ GUT scale), unlike the O(1) toy parameters (V_DE=0.005, V_ek=0.40) used to integrate 85 cycles numerically."
+  },
+  "open_theoretical_problems": [
+    "X = (1/2) Psiddot^2 -> 0 at cosmological turnarounds (q -> +-pi/2), where Cuscuton UV cutoff & V_PsiPsi = 3(2 - 1/x)/(4 M_Pl^2) diverge negatively.",
+    "No UV completion of the non-analytic square-root kinetic term -sqrt(2X).",
+    "rho_c is a free input scale, NOT derived from NVG parameters.",
+    "Anisotropy verified dynamically in Bianchi I only; inhomogeneous Mixmaster / BKL beyond Bianchi I remains open.",
+    "Cosmological V_ek / V_DE scale hierarchy (~10^100) for a realistic 60-e-fold CMB window vs O(1) toy parameters."
+  ]
+}

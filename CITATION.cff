@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "cuscuton-cycles: Screened LQC-Cuscuton Hot Big Bang Cyclic Cosmology Suite"
+message: "If you use this software or verification suite in your research, please cite this repository."
+type: software
+authors:
+  - family-names: Kirichenko
+    given-names: Oleg
+    orcid: "https://orcid.org/0009-0001-1036-3265"
+repository-code: "https://github.com/infosave2007/cuscuton-cycles"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-12"
+keywords:
+  - cyclic-cosmology
+  - cuscuton
+  - bouncing-cosmology
+  - ekpyrotic
+  - horava-lifshitz
+  - perturbations
+  - non-gaussianity

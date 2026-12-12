@@ -1,0 +1,67 @@
+{
+  "suite": "cuscuton-cycles",
+  "version": "0.1.0",
+  "scope": "Standalone screened LQC-Cuscuton cyclic cosmology EFT (independent of legacy NVG)",
+  "modules": [
+    {
+      "order": 1,
+      "id": "v1_cyclic_attractor",
+      "title": "Exact ADM Perturbation Theorem, 85/79-Bounce Limit Attractor & Bianchi I Shear Crushing",
+      "script": "verification/research_lqc_cuscuton_cyclic_attractor.py",
+      "output_json": "verification/research_lqc_cuscuton_cyclic_attractor.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_CYCLIC_ATTRACTOR_RU.md",
+      "status": "verified",
+      "summary": "SymPy ADM derivation (0 residual vs GR & Quintin-Yoshida), 85 bounces (Gamma=0), 79 bounces with radiation reheating (Gamma=0.008), Bianchi I shear crushed 0.10 -> 3.45e-14, 2-basis bounce mode transfer."
+    },
+    {
+      "order": 2,
+      "id": "v1b_turnaround_closure",
+      "title": "H=0 Turnaround No-Go Theorem & Two-Scale C^inf IR-Screened X>0 Closure",
+      "script": "verification/research_lqc_cuscuton_turnaround_closure.py",
+      "output_json": "verification/research_lqc_cuscuton_turnaround_closure.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md",
+      "status": "verified",
+      "summary": "Proves single-scale X>0 turnaround instability and constructs C^inf two-scale IR-screened X>0 closure (59 cycles, r_turn=-1/3 => c_s^2(UV)=+1/3>0) with continuous 5-bounce+5-turnaround mode integration."
+    },
+    {
+      "order": 3,
+      "id": "v1c_deep_closure",
+      "title": "UV K-Essence No-Go, Bianchi IX Mixmaster Chaotic Shear Dilution & Turnaround IR Scaling",
+      "script": "verification/research_lqc_cuscuton_deep_closure.py",
+      "output_json": "verification/research_lqc_cuscuton_deep_closure.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_DEEP_CLOSURE_RU.md",
+      "status": "verified",
+      "summary": "Proves polynomial/sqrt UV k-essence no-go, integrates full nonlinear Bianchi IX + 3-sphere curvature across 22 bounces (shear -> 6.51e-14), and verifies bounded turnaround IR scaling as x_s -> 0."
+    },
+    {
+      "order": 4,
+      "id": "v2_complete",
+      "title": "Horava-Lifshitz z=3 UV Completion, 73.4-e-Fold Benchmark, Dynamic 2-Field Conversion & 1+1D Lattice",
+      "script": "verification/research_lqc_cuscuton_v2_complete.py",
+      "output_json": "verification/research_lqc_cuscuton_v2_complete.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V2_COMPLETE_RU.md",
+      "status": "verified_with_errata",
+      "summary": "Symbolic z=3 Horava-Lifshitz UV completion (0 ghosts), 73.42-e-fold vacuum toy cycle, full Gordon-Wands-Bassett-Maartens conversion (fitted n_s=0.9651, n_t=+2.17, r<0.005), 1+1D test-field lattice on P=4.0."
+    },
+    {
+      "order": 5,
+      "id": "v3_observables",
+      "title": "Nonlinear delta-N f_NL^local, 3+1D 16^3 Test-Field Lattice & Khronometric UV Scale Window",
+      "script": "verification/research_lqc_cuscuton_v3_observables.py",
+      "output_json": "verification/research_lqc_cuscuton_v3_observables.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V3_OBSERVABLES_RU.md",
+      "status": "verified",
+      "summary": "Exact delta-N f_NL^local = -4.3011 at A_turn=0.80, 3+1D 16^3 lattice on compact P=4.0 cycle with diagnostic comoving Poisson Phi = 0.0913, and Planck A_s + pulsar PPN UV window H_b < M_* < 7.70e14 GeV."
+    },
+    {
+      "order": 6,
+      "id": "v4_hot_big_bang",
+      "title": "112-Order Hot Big Bang Limit-Cycle Attractor (56.8 e-Folds Rad+Mat), Reheating Cap, BBN GW Window & (w0, wa)",
+      "script": "verification/research_lqc_cuscuton_v4_hot_big_bang.py",
+      "output_json": "verification/research_lqc_cuscuton_v4_hot_big_bang.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md",
+      "status": "verified",
+      "summary": "Zero-drift 5-branch solver across 1e-112 hierarchy closing 5 consecutive cycles with 48.8 e-folds Radiation + 8.0 e-folds Matter + DE, initial-shift attractor lock, 10-order reheating phase diagram, 5.85-decade BBN-vs-Horava T_reh window, c_ek=10 sweet spot (f_NL=-0.36, 12.8x EFT margin), and thawing (w0, wa)."
+    }
+  ]
+}

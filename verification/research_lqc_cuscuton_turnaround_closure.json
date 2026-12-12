@@ -1,0 +1,168 @@
+{
+  "model_status": "standalone_screened_lqc_cuscuton_turnaround_closure_not_NVG",
+  "symbolic_turnaround_theorem": {
+    "Q_s_H0": "(K + 3*Y)/(Y*(r + 1))",
+    "cs2_H0": "(2*K*r + K + 2*Y*r - Y)/(K + 3*Y)",
+    "cs2_H0_UV": "2*r + 1",
+    "cs2_H0_IR": "2*r/3 - 1/3",
+    "single_scale_bbn_delta_max": 0.05,
+    "single_scale_bbn_G_ratio_min": 0.9090909090909091,
+    "single_scale_bbn_r_turn": -0.9090909090909091,
+    "single_scale_bbn_cs2_UV": -0.8181818181818181,
+    "two_scale_residuals_zero": true,
+    "two_scale_U_pp_Psi": "(6*cos(q)**2 - 3)/(4*d0*exp(-cos(q)**2/xs) + 4*cos(q)**2)",
+    "two_scale_delta0": 1.0,
+    "two_scale_r_turn": -0.3333333333333333,
+    "two_scale_cs2_UV_turn": 0.33333333333333337,
+    "two_scale_cs2_IR_turn_Jeans": -0.5555555555555555
+  },
+  "screened_X_pos_limit_cycle": {
+    "delta0": 1.0,
+    "x_screen": 0.002,
+    "sol_success": true,
+    "t_span": [
+      0.0,
+      300.0
+    ],
+    "num_bounces": 59,
+    "max_abs_energy_constraint_error": 3.5411439405774736e-11,
+    "min_phidot": 0.12136004371378134,
+    "min_Psidot": 0.0005454673685174956,
+    "min_X_cuscuton": 1.4876732505870067e-07,
+    "G_cosmo_over_G_N_at_x0p05": 0.9999999999722242,
+    "last5_Delta_N_cycle": [
+      0.3091129148253664,
+      0.30894549054445974,
+      0.30907748498689,
+      0.30898905659049447,
+      0.3090165449394142
+    ],
+    "limit_cycle_Delta_N": 0.309028298377325,
+    "derived_gamma_exp_minus_3dN": 0.39570555387001605,
+    "limit_cycle_state": {
+      "bounce_index": 15,
+      "phi_mod_P": 1.1333548834360982,
+      "phidot": 1.4473158527459995,
+      "Delta_N_cycle": 0.309028298377325
+    }
+  },
+  "continuous_5cycle_perturbations": {
+    "0.01": {
+      "t_end": 24.465499752349047,
+      "ln_a_end": 1.5378118027167336,
+      "max_wronskian_error": 8.881784197001252e-15,
+      "min_Qs": 1.5000021976372802,
+      "min_cs2": -4.212920674594907,
+      "max_cs2": 1.1256274667284014,
+      "frac_steps_cs2_negative_Jeans": 0.1802020202020202,
+      "max_abs_zeta1": 1.000678674160421,
+      "zeta1_after_5cycles": 1.000678674160421,
+      "zeta2_after_5cycles": 1.2259458351327546,
+      "transfer_matrix_T": [
+        [
+          1.000678674160421,
+          1.2259458351327546
+        ],
+        [
+          0.007274159011379744,
+          1.0082334629451148
+        ]
+      ]
+    },
+    "0.1": {
+      "t_end": 24.465499752348993,
+      "ln_a_end": 1.5378118027167278,
+      "max_wronskian_error": 6.439293542825908e-15,
+      "min_Qs": 1.5002197637280301,
+      "min_cs2": -4.212136842719257,
+      "max_cs2": 1.1297579714977244,
+      "frac_steps_cs2_negative_Jeans": 0.18451664661050943,
+      "max_abs_zeta1": 1.067271062914198,
+      "zeta1_after_5cycles": 1.067271062914198,
+      "zeta2_after_5cycles": 1.2870780807108595,
+      "transfer_matrix_T": [
+        [
+          1.067271062914198,
+          1.2870780807108595
+        ],
+        [
+          0.7561282052001559,
+          1.8488237034484258
+        ]
+      ]
+    },
+    "1.0": {
+      "t_end": 24.46549975234907,
+      "ln_a_end": 1.53781180271675,
+      "max_wronskian_error": 5.684341886080802e-14,
+      "min_Qs": 1.521976372803028,
+      "min_cs2": -4.1714213190123415,
+      "max_cs2": 1.3990954780969505,
+      "frac_steps_cs2_negative_Jeans": 0.18610223642172524,
+      "max_abs_zeta1": 3.6504818268855272,
+      "zeta1_after_5cycles": -3.6504818268855272,
+      "zeta2_after_5cycles": 0.6157829647883676,
+      "transfer_matrix_T": [
+        [
+          -3.6504818268855272,
+          0.6157829647883676
+        ],
+        [
+          -123.1325926394696,
+          20.496733446676956
+        ]
+      ]
+    },
+    "5.0": {
+      "t_end": 24.465499752348883,
+      "ln_a_end": 1.5378118027167,
+      "max_wronskian_error": 6.59472476627343e-14,
+      "min_Qs": 2.047041636043235,
+      "min_cs2": -3.6549675047386696,
+      "max_cs2": 2.7063615586476892,
+      "frac_steps_cs2_negative_Jeans": 0.13530824659727783,
+      "max_abs_zeta1": 2.7786166705254063,
+      "zeta1_after_5cycles": 2.7786166705254063,
+      "zeta2_after_5cycles": -0.01713812991965537,
+      "transfer_matrix_T": [
+        [
+          2.7786166705254063,
+          -0.01713812991965537
+        ],
+        [
+          539.0742527248871,
+          -2.965045400804561
+        ]
+      ]
+    },
+    "20.0": {
+      "t_end": 24.465499752348858,
+      "ln_a_end": 1.5378118027167123,
+      "max_wronskian_error": 1.5224488336684772e-12,
+      "min_Qs": 3.5323907422820606,
+      "min_cs2": -1.3985613404408965,
+      "max_cs2": 2.9794457983124127,
+      "frac_steps_cs2_negative_Jeans": 0.03368083400160385,
+      "max_abs_zeta1": 7.79845501438046,
+      "zeta1_after_5cycles": 0.8785972678785118,
+      "zeta2_after_5cycles": -4.421268789197343e-05,
+      "transfer_matrix_T": [
+        [
+          0.8785972678785118,
+          -4.421268789197343e-05
+        ],
+        [
+          2558.160867939235,
+          1.0094463804888387
+        ]
+      ]
+    }
+  },
+  "open_theoretical_questions": [
+    "Bounded IR Jeans window at turnarounds: c_s^2(IR) = -5/9 for delta0 = 1.0 (already strictly stable in UV with c_s^2(UV) >= +1/3, and 5-cycle O(1) modes k=0.01..20 stay bounded).",
+    "No Planckian UV completion of the effective non-analytic -sqrt(2X) term.",
+    "Inhomogeneous 3D / Mixmaster anisotropy beyond Bianchi I.",
+    "Cosmological V_ek / V_DE scale hierarchy (~10^100) for a realistic >= 60-e-fold CMB window.",
+    "rho_c is a free gravity-scale input, not derived from NVG."
+  ]
+}

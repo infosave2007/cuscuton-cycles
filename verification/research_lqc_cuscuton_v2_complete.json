@@ -1,0 +1,152 @@
+{
+  "model_status": "standalone_screened_lqc_cuscuton_v2_complete_not_NVG",
+  "section1_horava_lifshitz_uv": {
+    "omega2_at_H0": "K*(16*K**2*Y*c6*r_real + 16*K**2*Y*c6 + 2*K*Mstar**4*r_real + K*Mstar**4 + 16*K*Mstar**2*Y*c4*r_real + 16*K*Mstar**2*Y*c4 + 2*Mstar**4*Y*r_real - Mstar**4*Y)/(Mstar**4*(K + 3*Y))",
+    "screened_turnaround_r_minus_1_3_K2_coeff": "32*Y*c6/(3*Mstar**4)",
+    "away_from_H0_z3_Lifshitz_K3_coeff": "16*H**2*c6/(Mstar**4*Y)",
+    "zero_new_dof_preserves_Qs": true
+  },
+  "section2_realistic_73efold_cycle": {
+    "parameters": {
+      "P": 12.0,
+      "V_DE_eff": 0.0001,
+      "V_ek": 0.4,
+      "x_s": 1e-06,
+      "a_h": 0.35,
+      "s_skew": 0.85
+    },
+    "num_bounces": 4,
+    "t_end": 54090.50852658853,
+    "max_abs_energy_constraint_error": 2.0433210679016156e-11,
+    "min_phidot": 0.00016187975878109733,
+    "min_Psidot": 5.240989851751021e-12,
+    "G_cosmo_over_G_N_at_x1e_4": 1.0,
+    "Delta_N_per_cycle": [
+      89.12864041357287,
+      73.41614860406438,
+      73.41613208783818,
+      73.41606105074018
+    ],
+    "locked_Delta_N": 73.41606105074018,
+    "derived_gamma_exp_minus_3dN": 2.2255092708604726e-96
+  },
+  "section3_dynamic_2field_conversion": {
+    "max_bg_constraint_error": 1.9984014443252818e-13,
+    "final_sigma": -1.5057891327205666,
+    "fitted_n_s_adiabatic_R": 0.9650984839779546,
+    "planck_2018_n_s": "0.9649 +/- 0.0042",
+    "fitted_n_t": 2.168796092721426,
+    "observable_r_min": 4.4894762620347854e-05,
+    "observable_r_max": 0.004835760276135027,
+    "modes": [
+      {
+        "k": 0.003,
+        "P_R": 0.07328325005663348,
+        "P_tensor": 3.2900341153401536e-06,
+        "r": 4.4894762620347854e-05
+      },
+      {
+        "k": 0.00379694625298732,
+        "P_R": 0.07264234199407671,
+        "P_tensor": 5.439141525590244e-06,
+        "r": 7.487563556298548e-05
+      },
+      {
+        "k": 0.004805600282691477,
+        "P_R": 0.07205067597275493,
+        "P_tensor": 9.001382299764918e-06,
+        "r": 0.00012493126786442197
+      },
+      {
+        "k": 0.006082201995573401,
+        "P_R": 0.07148078595728274,
+        "P_tensor": 1.4916849331413284e-05,
+        "r": 0.00020868334240655472
+      },
+      {
+        "k": 0.0076979313590014725,
+        "P_R": 0.07087512959626331,
+        "P_tensor": 2.476250851007812e-05,
+        "r": 0.0003493821972691483
+      },
+      {
+        "k": 0.009742877209771407,
+        "P_R": 0.07027716441241341,
+        "P_tensor": 4.120092910974475e-05,
+        "r": 0.0005862633965702126
+      },
+      {
+        "k": 0.012331060371652349,
+        "P_R": 0.06972499786880954,
+        "P_tensor": 6.875869279309062e-05,
+        "r": 0.0009861411960522815
+      },
+      {
+        "k": 0.015606791157835267,
+        "P_R": 0.06918474028751923,
+        "P_tensor": 0.00011520085706789979,
+        "r": 0.0016651194553762279
+      },
+      {
+        "k": 0.01975271573596608,
+        "P_R": 0.06860898158865546,
+        "P_tensor": 0.0001940070821747056,
+        "r": 0.002827721351963411
+      },
+      {
+        "k": 0.025,
+        "P_R": 0.06801999236481335,
+        "P_tensor": 0.00032892837706077223,
+        "r": 0.004835760276135027
+      }
+    ]
+  },
+  "section4_inhomogeneous_1d_pde": [
+    {
+      "init_amp": 1e-05,
+      "bounces": 8,
+      "ln_a_end": 3.352505111760012,
+      "std_phi_init": 7.905694150420949e-06,
+      "std_phi_end": 5.795236948752323e-06,
+      "rho_grad_init": 4.93480220054468e-12,
+      "rho_grad_end": 2.029861131994342e-15,
+      "regime": "smooth_homogenization"
+    },
+    {
+      "init_amp": 0.001,
+      "bounces": 8,
+      "ln_a_end": 3.352141885243709,
+      "std_phi_init": 0.0007905694150420948,
+      "std_phi_end": 0.0005852371713885827,
+      "rho_grad_init": 4.934802200544679e-08,
+      "rho_grad_end": 2.1593761070154777e-11,
+      "regime": "smooth_homogenization"
+    },
+    {
+      "init_amp": 0.01,
+      "bounces": 8,
+      "ln_a_end": 2.357261365489272,
+      "std_phi_init": 0.007905694150420948,
+      "std_phi_end": 4.766554294081421,
+      "rho_grad_init": 4.93480220054468e-06,
+      "rho_grad_end": 0.09051241440958044,
+      "regime": "nonlinear_tachyonic_fragmentation"
+    },
+    {
+      "init_amp": 0.1,
+      "bounces": 7,
+      "ln_a_end": 1.6853759414480673,
+      "std_phi_init": 0.07905694150420949,
+      "std_phi_end": 3.186307498799609,
+      "rho_grad_init": 0.000493480220054468,
+      "rho_grad_end": 0.18785840647262492,
+      "regime": "nonlinear_tachyonic_fragmentation"
+    }
+  ],
+  "remaining_frontiers": [
+    "Full 3+1D numerical relativity beyond Bianchi IX & 1+1D Hartree scalar lattice.",
+    "Concrete renormalization-group running of Horava-Lifshitz parameters c4, c6 to IR GR.",
+    "Nonlinear fragmentation threshold amp ~ 0.01-0.1 during ekpyrotic tachyonic amplification.",
+    "rho_c remains a free gravity-scale input outside NVG."
+  ]
+}
