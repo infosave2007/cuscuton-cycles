@@ -61,7 +61,7 @@
       "output_json": "verification/research_lqc_cuscuton_v4_hot_big_bang.json",
       "report_ru": "research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md",
       "status": "verified",
-      "summary": "Self-consistent E_b=2.20e16 GeV, V_DE/rho_c=1.09e-112, f_mat=1.40e-24 (z_eq=3414, T_peak=1.20e14 < 0.2*M_*, T_reh=4.50e10 GeV) across 5 cycles (47.0 e-folds Rad + 7.6 e-folds Mat), wide-basin attractor lock (phi0 in [-10,+10]), 3.29-decade peak-limited BBN-vs-Horava T_reh window, V4 turnaround Jeans audit (min_cs2=-17.39, max|zeta_1|<=3.21), covariant (c_ek, A_turn) band vs delta-N, and dense-output thawing (w0, wa)."
+      "summary": "Self-consistent E_b=2.20e16 GeV, V_DE/rho_c=1.09e-112, f_mat=1.40e-24 (z_eq=3414, T_peak=1.20e14 < 0.2*M_*, T_reh=4.50e10 GeV) across 5 cycles (47.0 e-folds Rad + 7.6 e-folds Mat), wide-basin attractor lock (phi0 in [-10,+10]), 3.29-decade peak-limited BBN-vs-Horava T_reh window, V4 turnaround Jeans audit (min_cs2=-17.39, WKB amplitude gain up to 45x per turnaround), covariant (c_ek, A_turn) band vs delta-N, and dense-output thawing (w0, wa)."
     }
   ]
 }

@@ -24,6 +24,23 @@ from cuscuton_common import (  # noqa: E402
     resolve_out_json,
     smooth_hubble_gate,
 )
+from run_verification import compare_with_reference  # noqa: E402
+
+
+class TestRegressionComparator(unittest.TestCase):
+    def test_tiny_values_are_compared_relatively(self) -> None:
+        self.assertEqual(compare_with_reference({"V_DE": 1e-112}, {"V_DE": 1.001e-112}), [])
+        self.assertTrue(compare_with_reference({"V_DE": 1e-112}, {"V_DE": 1.1e-112}))
+        self.assertTrue(compare_with_reference({"min_Psidot": 1e-115}, {"min_Psidot": -1e-115}))
+        self.assertTrue(compare_with_reference({"r_cmb": 7e-58}, {"r_cmb": 1e-10}))
+
+    def test_nan_is_reported(self) -> None:
+        self.assertTrue(compare_with_reference({"a": 1.0}, {"a": float("nan")}))
+
+    def test_absolute_tolerance_is_key_specific(self) -> None:
+        self.assertEqual(compare_with_reference({"zeta1_end": -4.9e-4}, {"zeta1_end": -5.1e-4}), [])
+        self.assertTrue(compare_with_reference({"zeta1_end": 0.5}, {"zeta1_end": 0.6}))
+        self.assertTrue(compare_with_reference({"other": -4.9e-4}, {"other": -5.1e-4}))
 
 
 class TestCuscutonCommon(unittest.TestCase):
