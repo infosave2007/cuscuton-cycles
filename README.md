@@ -11,7 +11,7 @@ This repository contains six reproducible calculations in cyclic cosmology. The 
 
 There are **two distinct models**. A periodic scalar drives the Hot Big Bang background in V4. A separate two-field potential is used for conversion estimates in V2, V3 and section 3 of V4. No simulation evolves both together. The EFT scale $\rho_c=E_b^4$ is a free input, independent of legacy NVG/VMF scales.
 
-[Changes since the audit](CHANGELOG.md#unreleased) · [Original audit (Russian)](docs/AUDIT_2026-12-13_RU.md) · [V4 results](verification/research_lqc_cuscuton_v4_hot_big_bang.json)
+[Changes since the audit](CHANGELOG.md#040---2026-12-13) · [Original audit (Russian)](docs/AUDIT_2026-12-13_RU.md) · [V4 results](verification/research_lqc_cuscuton_v4_hot_big_bang.json)
 
 ## Reproduce the results
 

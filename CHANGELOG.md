@@ -2,9 +2,9 @@
 
 All notable changes to **cuscuton-cycles** will be documented in this file.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-13
 
-This section supersedes the numerical claims in the historical release notes below. See the [pre-fix audit](docs/AUDIT_2026-12-13_RU.md) and [current scientific scope](docs/SCIENTIFIC_STATUS.md). All six JSON references and the three figures have been regenerated. No new release is implied.
+This section supersedes the numerical claims in the historical release notes below. See the [pre-fix audit](docs/AUDIT_2026-12-13_RU.md) and [current scientific scope](docs/SCIENTIFIC_STATUS.md). All six JSON references and the three figures have been regenerated. Version 0.3.0 below was never tagged or released; its changes ship with this version.
 
 ### Physics and numerical corrections
 
