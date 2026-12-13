@@ -2,6 +2,14 @@
 
 All notable changes to **cuscuton-cycles** will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **`--check` regression comparison:** removed the blanket `abs_tol = 1e-9`, which hid any change in physically tiny values (`V_DE ~ 1e-112`, `min_Psidot ~ 1e-115`, `r_CMB ~ 1e-57`). Values are now compared relatively, with absolute tolerances only for near-zero mode amplitudes and time fractions; `NaN` is reported; unit tests added.
+- **Platform-dependent `V4` diagnostics (CI failure):** `frac_cs2_negative` counted solver steps; it is replaced by the cosmic-time fraction `frac_time_cs2_negative`.
+- **`V4` turnaround growth was understated:** the previous "bounded $O(1)$" claim used only the zero-momentum solution $\zeta_1$ ($\le 3.21$). The full 2-basis transfer matrix gives a WKB amplitude gain of up to `45×` per turnaround (`14×` for modes with $k/aH \ge 10$ at both ends). Docs no longer credit UV dispersion for restoring $c_s^2 > 0$: it returns when the screening transition ends.
+- **`python -O` check:** `run_verification.py` now passes `-O` to the module and unit-test subprocesses.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed & Fixed (Independent Audit Remediation)

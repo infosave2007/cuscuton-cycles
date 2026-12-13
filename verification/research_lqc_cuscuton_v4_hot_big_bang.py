@@ -1049,6 +1049,19 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
         cs2 = N_val / D_val
         return Q_s, cs2, (a**3) * Q_s, Kh, Hdot_h * H2_ref
 
+    def mode_stats(sol, k_over_H: float, H_ref: float, N_ref: float) -> tuple[float, float, float]:
+        """min Q_s, min c_s^2 and the cosmic-time fraction with c_s^2 < 0.
+
+        Samples the dense output 16x inside every adaptive step (the c_s^2 dip is too narrow for a uniform
+        grid) and weights by cosmic time: counting raw solver steps would make the fraction platform-dependent.
+        """
+        tau = np.append((sol.t[:-1, None] + np.diff(sol.t)[:, None] * np.arange(16) / 16.0).ravel(), sol.t[-1])
+        ys = sol.sol(tau)
+        st = np.array([eval_bg_pert(*ys[:3, i], ys[3, i] - N_ref, k_over_H, H_ref) for i in range(len(tau))])
+        dt_dtau = 1.0 / np.sqrt(ys[2] ** 2 + H_ref * H_ref + 0.25 * np.abs(st[:, 4]))
+        dt = np.gradient(tau) * dt_dtau
+        return float(np.min(st[:, 0])), float(np.min(st[:, 1])), float(np.sum(dt[st[:, 1] < 0.0]) / np.sum(dt))
+
     # Scan 1: physical modes normalized at turnaround (k_ta / H_in) across full screening transition
     ta_norm_rows = []
     for k_ta in [0.1, 1.0, 3.0, 10.0, 30.0, 100.0]:
@@ -1060,20 +1073,18 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
             dt_h = H_in * dt
             return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt, (p1 / b) * dt_h, (-b * cs2 * Kh * z1) * dt_h, (p2 / b) * dt_h, (-b * cs2 * Kh * z2) * dt_h]
 
-        sol = solve_ivp(rhs_2b, (0.0, 100.0), [y0_st[0], y0_st[1], y0_st[2], y0_st[3], 1.0, 0.0, 0.0, 1.0], events=ev_out, method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * H_in, 1e-10 * H_in, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], max_step=0.05)
+        sol = solve_ivp(rhs_2b, (0.0, 100.0), [y0_st[0], y0_st[1], y0_st[2], y0_st[3], 1.0, 0.0, 0.0, 1.0], events=ev_out, method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * H_in, 1e-10 * H_in, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], max_step=0.05, dense_output=True)
         require(sol.success and len(sol.t_events[0]) == 1, f"V4 turnaround perturbation failed at k_ta={k_ta}")
-        stats = [eval_bg_pert(sol.y[0, i], sol.y[1, i], sol.y[2, i], sol.y[3, i] - N_ta, k_ta, H_in) for i in range(len(sol.t))]
-        qss = np.array([st[0] for st in stats])
-        cs2s = np.array([st[1] for st in stats])
+        min_qs, min_cs2, frac_neg = mode_stats(sol, k_ta, H_in, N_ta)
         w_err = float(np.max(np.abs(sol.y[4] * sol.y[7] - sol.y[6] * sol.y[5] - 1.0)))
-        require(w_err < 1e-6 and float(np.min(qss)) > 0.0, f"Ghost/Wronskian check failed at k_ta={k_ta}")
+        require(w_err < 1e-6 and min_qs > 0.0, f"Ghost/Wronskian check failed at k_ta={k_ta}")
         ta_norm_rows.append(
             {
                 "k_ta_over_H_in": k_ta,
                 "wronskian_err": w_err,
-                "min_Qs": float(np.min(qss)),
-                "min_cs2": float(np.min(cs2s)),
-                "frac_cs2_negative": float(np.mean(cs2s < 0.0)),
+                "min_Qs": min_qs,
+                "min_cs2": min_cs2,
+                "frac_time_cs2_negative": frac_neg,
                 "max_abs_zeta1": float(np.max(np.abs(sol.y[4]))),
                 "zeta1_end": float(sol.y[4, -1]),
             }
@@ -1099,41 +1110,99 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
             dt_h = He2 * dt
             return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt, (p1 / b) * dt_h, (-b * cs2 * Kh * z1) * dt_h, (p2 / b) * dt_h, (-b * cs2 * Kh * z2) * dt_h]
 
-        sol = solve_ivp(rhs_s3p, (0.0, 60.0), [ye_s3[0], ye_s3[1], He2, 0.0, 1.0, 0.0, 0.0, 1.0], events=ev_s3_out, method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * He2, 1e-10 * He2, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], max_step=0.05)
+        sol = solve_ivp(rhs_s3p, (0.0, 60.0), [ye_s3[0], ye_s3[1], He2, 0.0, 1.0, 0.0, 0.0, 1.0], events=ev_s3_out, method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * He2, 1e-10 * He2, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], max_step=0.05, dense_output=True)
         require(sol.success and len(sol.t_events[0]) == 1, f"V4 s3 perturbation failed at k/He2={k_he}")
-        stats = [eval_bg_pert(sol.y[0, i], sol.y[1, i], sol.y[2, i], sol.y[3, i], k_he, He2) for i in range(len(sol.t))]
-        qss = np.array([st[0] for st in stats])
-        cs2s = np.array([st[1] for st in stats])
+        min_qs, min_cs2, frac_neg = mode_stats(sol, k_he, He2, 0.0)
         w_err = float(np.max(np.abs(sol.y[4] * sol.y[7] - sol.y[6] * sol.y[5] - 1.0)))
-        require(w_err < 1e-6 and float(np.min(qss)) > 0.0, f"Ghost/Wronskian check failed in s3 at k/He2={k_he}")
+        require(w_err < 1e-6 and min_qs > 0.0, f"Ghost/Wronskian check failed in s3 at k/He2={k_he}")
         s3_rows.append(
             {
                 "k_over_He2": k_he,
                 "wronskian_err": w_err,
-                "min_Qs": float(np.min(qss)),
-                "min_cs2": float(np.min(cs2s)),
-                "frac_cs2_negative": float(np.mean(cs2s < 0.0)),
+                "min_Qs": min_qs,
+                "min_cs2": min_cs2,
+                "frac_time_cs2_negative": frac_neg,
                 "max_abs_zeta1": float(np.max(np.abs(sol.y[4]))),
                 "zeta1_end": float(sol.y[4, -1]),
             }
         )
 
+    # Scan 3: full 2-basis transfer gain between endpoints where c_s^2 > 0.
+    # zeta_1 alone (zero initial momentum) misses the growth carried by the second solution, so take the
+    # largest singular value of the transfer matrix for the adiabatic amplitude sqrt(b*omega)*zeta, i.e. the
+    # worst case over initial phases (= 1 for adiabatic propagation). k is in units of H_in at entry (a = 1).
+    # All modes enter sub-horizon, but long ones exit super-horizon (a grows ~4 e-folds before H = 0), so
+    # k/(aH) is recorded at both ends and the gain of modes with k/(aH) >= 10 at both ends is quoted separately.
+    def wkb_scan(k_h: float, exit_factor: float) -> dict:
+        def rhs_w(_tau, y):
+            ph, v, H, N_rel, z1, p1, z2, p2 = y
+            V, dV = V_and_dV(ph)
+            _, cs2, b, Kh, dH = eval_bg_pert(ph, v, H, N_rel, k_h, H_in)
+            dt = 1.0 / math.sqrt(H * H + H2 + 0.25 * abs(dH))
+            dt_h = H_in * dt
+            return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt, (p1 / b) * dt_h, (-b * cs2 * Kh * z1) * dt_h, (p2 / b) * dt_h, (-b * cs2 * Kh * z2) * dt_h]
+
+        def ev_w(_t, y):
+            return y[2] + exit_factor * H_in
+
+        ev_w.direction = -1.0
+        ev_w.terminal = True
+        sol = solve_ivp(rhs_w, (0.0, 200.0), [ye_in[0], ye_in[1], H_in, 0.0, 1.0, 0.0, 0.0, 1.0], events=ev_w, method="DOP853", rtol=1e-10, atol=[1e-11, 1e-11 * H_in, 1e-11 * H_in, 1e-11, 1e-11, 1e-11, 1e-11, 1e-11], max_step=0.05)
+        require(sol.success and len(sol.t_events[0]) == 1, f"V4 WKB transfer failed at k/H_in={k_h}")
+        w, cs2_ends, k_over_aH = [], [], []
+        for i in (0, -1):
+            _, cs2, b, Kh, _ = eval_bg_pert(*sol.y[:4, i], k_h, H_in)
+            require(cs2 > 0.0, f"WKB endpoint has c_s^2 <= 0 at k/H_in={k_h}")
+            w.append(math.sqrt(b * math.sqrt(cs2 * Kh)))
+            cs2_ends.append(float(cs2))
+            k_over_aH.append(float(math.sqrt(Kh) / abs(sol.y[2, i] / H_in)))
+        z1, p1, z2, p2 = sol.y[4:, -1]
+        transfer = np.array([[z1 * w[1] / w[0], z2 * w[1] * w[0]], [p1 / (w[1] * w[0]), p2 * w[0] / w[1]]])
+        det_err = abs(float(np.linalg.det(transfer)) - 1.0)
+        require(det_err < 1e-5, f"WKB transfer determinant drift at k/H_in={k_h}: {det_err}")
+        return {
+            "k_over_H_in_at_entry": k_h,
+            "k_over_aH_entry_exit": k_over_aH,
+            "cs2_entry_exit": cs2_ends,
+            "wkb_det_err": det_err,
+            "wkb_amplitude_gain": float(np.linalg.norm(transfer, 2)),
+        }
+
+    gain_rows = []
+    for k_h in [30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]:
+        row, late = wkb_scan(k_h, 6.0), wkb_scan(k_h, 12.0)
+        row["wkb_amplitude_gain_late_exit"] = late["wkb_amplitude_gain"]
+        row["sub_horizon_at_both_ends"] = bool(min(row["k_over_aH_entry_exit"] + late["k_over_aH_entry_exit"]) >= 10.0)
+        require(
+            abs(late["wkb_amplitude_gain"] / row["wkb_amplitude_gain"] - 1.0) < 0.10,
+            f"Amplitude gain depends on exit point at k/H_in={k_h}",
+        )
+        gain_rows.append(row)
+
     min_cs2_overall = min(min(r["min_cs2"] for r in ta_norm_rows), min(r["min_cs2"] for r in s3_rows))
     max_z1_overall = max(max(r["max_abs_zeta1"] for r in ta_norm_rows), max(r["max_abs_zeta1"] for r in s3_rows))
+    max_gain = max(r["wkb_amplitude_gain"] for r in gain_rows)
+    max_gain_sub = max(r["wkb_amplitude_gain"] for r in gain_rows if r["sub_horizon_at_both_ends"])
     require(min_cs2_overall < -10.0 and max_z1_overall < 10.0, "Unexpected V4 turnaround Jeans behavior")
+    require(10.0 < max_gain < 100.0, f"Unexpected V4 turnaround amplitude gain: {max_gain}")
 
     return {
         "H_in_screening_transition": H_in,
         "He2_s3_entry": He2,
         "min_cs2_overall": min_cs2_overall,
         "max_abs_zeta1_overall": max_z1_overall,
+        "max_wkb_amplitude_gain": max_gain,
+        "max_wkb_amplitude_gain_sub_horizon": max_gain_sub,
         "full_screening_transition_modes": ta_norm_rows,
         "inner_s3_jeans_band_modes": s3_rows,
+        "wkb_transfer_modes": gain_rows,
         "turnaround_jeans_note": (
             f"On the actual V4 112-order background, Q_s > 0 everywhere (zero ghosts), while c_s^2 dips transiently "
-            f"to {min_cs2_overall:.2f} during the IR turnaround transition, producing bounded O(1) Jeans amplification "
-            f"(max|zeta_1| = {max_z1_overall:.2f} at k/He2 ~ 500 for constant-zeta1 entry, and <= 1.00 when normalized at turnaround) "
-            f"before UV k^4/k^6 dispersion restores c_s^2 > 0 at higher K."
+            f"to {min_cs2_overall:.2f} during the IR turnaround transition. The zero-momentum solution zeta_1 alone stays at "
+            f"max|zeta_1| = {max_z1_overall:.2f}, but the full 2-basis transfer matrix amplifies the WKB-normalized amplitude by up to "
+            f"{max_gain:.1f}x per turnaround ({max_gain_sub:.1f}x for modes with k/(aH) >= 10 at both ends): finite, but not O(1). "
+            f"The share due to c_s^2 < 0 versus background pumping is not separated, and accumulation over many cycles is not tested. c_s^2 > 0 returns because the screening transition ends; UV k^4/k^6 operators are not included here and are "
+            f"negligible at these near-Hubble scales (k << M_*)."
         ),
     }
 
@@ -1274,7 +1343,7 @@ def main() -> None:
     for r in s4["thawing_w0_wa_scan"]:
         print(f"  c_de={r['c_de']:.2f}: N_DE={r['N_DE']:.2f} | w0={r['w0']:.4f}, wa={r['wa']:.4f}")
     ta = s4["turnaround_perturbation_audit"]
-    print(f"  V4 turnaround audit: min_cs2={ta['min_cs2_overall']:.2f}, max|zeta_1|={ta['max_abs_zeta1_overall']:.2f}")
+    print(f"  V4 turnaround audit: min_cs2={ta['min_cs2_overall']:.2f}, max|zeta_1|={ta['max_abs_zeta1_overall']:.2f}, max WKB gain={ta['max_wkb_amplitude_gain']:.1f}x")
     print(f"\nALL V4 CHECKS PASSED in {elapsed:.1f}s -> {out_json}")
 
 

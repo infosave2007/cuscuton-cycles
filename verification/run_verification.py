@@ -37,6 +37,20 @@ VOLATILE_KEYS = {
 }
 
 
+# Absolute tolerances only for O(1)-normalized quantities that may legitimately sit near zero
+# (oscillating mode amplitudes, time fractions). Everything else is compared relatively, so
+# physically tiny values (V_DE ~ 1e-112, r_CMB ~ 1e-57, ...) are genuinely checked.
+ABS_TOL_BY_KEY = {
+    "zeta1_end": 1e-3,
+    "frac_time_cs2_negative": 5e-3,
+}
+
+
+def _python_cmd() -> list[str]:
+    """Interpreter command that propagates `python -O` to child processes."""
+    return [sys.executable] + (["-O"] if sys.flags.optimize else [])
+
+
 def _is_volatile_key(key: str) -> bool:
     return (
         key in VOLATILE_KEYS
@@ -50,7 +64,7 @@ def compare_with_reference(
     ref,
     new,
     rel_tol: float = 2e-2,
-    abs_tol: float = 1e-9,
+    abs_tol: float = 0.0,
     path: str = "",
 ) -> list[str]:
     """Recursively compare regenerated JSON against committed reference JSON."""
@@ -66,7 +80,7 @@ def compare_with_reference(
             if _is_volatile_key(k):
                 continue
             child_path = f"{path}.{k}" if path else k
-            diffs.extend(compare_with_reference(ref[k], new[k], rel_tol=rel_tol, abs_tol=abs_tol, path=child_path))
+            diffs.extend(compare_with_reference(ref[k], new[k], rel_tol=rel_tol, abs_tol=ABS_TOL_BY_KEY.get(k, abs_tol), path=child_path))
     elif isinstance(ref, list) and isinstance(new, list):
         if len(ref) != len(new):
             diffs.append(f"{path}: list length mismatch ref={len(ref)} vs new={len(new)}")
@@ -78,7 +92,8 @@ def compare_with_reference(
             diffs.append(f"{path}: bool mismatch ref={ref!r} vs new={new!r}")
     elif isinstance(ref, (int, float)) and isinstance(new, (int, float)):
         tol = max(abs_tol, rel_tol * max(abs(float(ref)), abs(float(new))))
-        if abs(float(ref) - float(new)) > tol:
+        # `not <=` (rather than `>`) so that NaN is reported as drift
+        if not abs(float(ref) - float(new)) <= tol:
             diffs.append(f"{path}: numeric drift ref={ref!r} vs new={new!r} (tol={tol:.2e})")
     else:
         if ref != new:
@@ -112,7 +127,7 @@ def run_unit_tests(env: dict[str, str]) -> float:
         return 0.0
     t0 = time.time()
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", str(test_file)],
+        _python_cmd() + ["-m", "unittest", str(test_file)],
         cwd=str(ROOT),
         env=env,
         capture_output=True,
@@ -141,7 +156,7 @@ def run_modules(modules: list[dict], output_dir: Path | None, env: dict[str, str
 
         t0 = time.time()
         proc = subprocess.run(
-            [sys.executable, str(script_path)],
+            _python_cmd() + [str(script_path)],
             cwd=str(ROOT),
             env=env,
             capture_output=True,
