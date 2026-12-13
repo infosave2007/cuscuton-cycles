@@ -7,9 +7,11 @@
     "omega2_at_H0": "K*(8*K**2*Y*c6*r_real + 8*K**2*Y*c6 + 2*K*Mstar**4*r_real + K*Mstar**4 + 8*K*Mstar**2*Y*c4*r_real + 8*K*Mstar**2*Y*c4 + 2*Mstar**4*Y*r_real - Mstar**4*Y)/(Mstar**4*(K + 3*Y))",
     "scaling_at_H0": "z=2 (omega^2 ~ K^2 = k^4)",
     "scaling_away_from_H0": "z=3 (omega^2 ~ K^3 = k^6)",
+    "general_r_H0_K2_coeff": "8*Y*c6*(r_real + 1)/Mstar**4",
+    "bounce_r_1_K2_coeff": "16*Y*c6/Mstar**4",
     "screened_turnaround_r_minus_1_3_K2_coeff": "16*Y*c6/(3*Mstar**4)",
     "away_from_H0_z3_Lifshitz_K3_coeff": "8*H**2*c6/(Mstar**4*Y)",
-    "zero_new_dof_preserves_Qs": true
+    "scope": "Unchanged kinetic and cross terms for the uniform-phi quadratic scalar ansatz only; not a nonlinear degree-of-freedom count or a proof for uniform-Psi slices."
   },
   "section2_realistic_73efold_cycle": {
     "parameters": {
@@ -21,149 +23,273 @@
       "s_skew": 0.85
     },
     "num_bounces": 4,
-    "t_end": 54090.50852658853,
-    "max_abs_energy_constraint_error": 2.0433210679016156e-11,
-    "min_phidot": 0.00016187975878109733,
-    "min_Psidot": 5.240989851751021e-12,
-    "G_cosmo_over_G_N_at_x1e_4": 1.0,
+    "t_end": 54090.5084147936,
+    "max_abs_energy_constraint_error": 1.7642776128923288e-11,
+    "min_phidot": 0.00016187979126165646,
+    "min_Psidot": 5.240989853127952e-12,
+    "static_3H2_over_rho_at_x1e_4": 0.9802941176470589,
+    "differential_d3H2_drho_at_x1e_4": 0.9998,
     "Delta_N_per_cycle": [
-      89.12864041357287,
-      73.41614860406438,
-      73.41613208783818,
-      73.41606105074018
+      89.12862514311746,
+      73.41611317947346,
+      73.41611992639969,
+      73.41612274747004
     ],
-    "locked_Delta_N": 73.41606105074018,
-    "derived_gamma_exp_minus_3dN": 2.2255092708604726e-96
+    "locked_Delta_N": 73.41612274747004,
+    "derived_gamma_exp_minus_3dN": 2.2250973890464456e-96
   },
   "section3_dynamic_2field_conversion": {
-    "perturbation_system": "covariant_entropic_Q_s_with_W_NN_and_field_space_Ricci_R_fs",
-    "max_bg_constraint_error": 1.9972912213006566e-13,
-    "final_sigma": -1.5057891327205648,
-    "fitted_n_s_adiabatic_R": 0.9650567706487279,
+    "spectrum_schema_version": 2,
+    "perturbation_system": "covariant_entropic_Q_s_with_one_way_long_wavelength_curvature_transfer",
+    "a_bounce_for_a_init_1": 0.41477254544108505,
+    "reference_mode_k": 0.009742877209771407,
+    "reference_q_over_pi": 0.35,
+    "pivot_benchmark_E_b_GeV": 2.2e+16,
+    "pivot_benchmark_T_reh_GeV": 41453721400.0,
+    "later_slice_sensitivity": {
+      "q_over_pi": 0.45,
+      "fitted_n_s": 0.9650567706550226,
+      "fitted_n_t": 2.194502667322042,
+      "r_cmb": 2.279968418333952e-59,
+      "r_cmb_over_reference": 0.2332832822069736
+    },
+    "max_bg_constraint_error": 1.0702549957386509e-13,
+    "final_sigma": -1.5057891327196198,
+    "fitted_n_s_adiabatic_R": 0.9650567706506559,
     "planck_2018_n_s": "0.9649 +/- 0.0042",
-    "fitted_n_t": 2.1687960927228236,
-    "observable_r_box_min": 8.393720930238884e-05,
-    "observable_r_box_max": 0.009042083829997353,
+    "fitted_n_t": 2.168796092726433,
+    "observable_r_box_min": 8.3937209303233e-05,
+    "observable_r_box_max": 0.009042083830261009,
     "cmb_pivot_extrapolation": {
-      "dN_pivot": 56.61161156946435,
-      "P_R_cmb": 0.2717485394867543,
-      "P_t_cmb": 1.9617632150652298e-58,
-      "r_cmb": 7.219038669979129e-58,
-      "rho_c_cmb_Mpl4": 7.727732424859488e-09,
-      "E_b_cmb_GeV": 2.283031925211185e+16,
-      "H_b_cmb_GeV": 61792302842389.88,
-      "ln_kb_over_kcmb": 60.00037704810655,
-      "note": "Numerical-box modes k in [0.003, 0.025] exit ~3.4 e-folds before H_b; extrapolating 56.61 e-folds (derived from V4 expansion history to k_CMB = 0.05 Mpc^-1) with n_t ~ +2.17 suppresses r(k_CMB) << 1e-55."
+      "dN_pivot": 57.51899817232971,
+      "P_R_cmb": 0.2805029297256614,
+      "P_t_cmb": 2.74146443317462e-59,
+      "r_cmb": 9.773389660692095e-59,
+      "rho_c_cmb_Mpl4": 7.486552821583186e-09,
+      "E_b_cmb_GeV": 2.2650064278258496e+16,
+      "H_b_cmb_GeV": 60820402383816.05,
+      "ln_kb_over_kcmb": 60.02773865869344,
+      "note": "Power-law extrapolation outside the simulated box using an analytical kination/entropy history with fixed benchmark scales, not direct evolution of the CMB mode."
     },
     "modes": [
       {
         "k": 0.003,
-        "P_R": 0.03919637241415081,
-        "P_tensor": 3.2900341152209566e-06,
-        "r": 8.393720930238884e-05
+        "P_R": 0.03919637241394541,
+        "P_tensor": 3.290034115236804e-06,
+        "r": 8.3937209303233e-05
       },
       {
         "k": 0.00379694625298732,
-        "P_R": 0.03885354018687657,
-        "P_tensor": 5.439141525385969e-06,
-        "r": 0.0001399908862673762
+        "P_R": 0.03885354018706063,
+        "P_tensor": 5.439141525426479e-06,
+        "r": 0.00013999088626775568
       },
       {
         "k": 0.004805600282691477,
-        "P_R": 0.0385370251099064,
-        "P_tensor": 9.001382299452795e-06,
-        "r": 0.00023357750822179793
+        "P_R": 0.03853702510977352,
+        "P_tensor": 9.001382299521449e-06,
+        "r": 0.00023357750822438483
       },
       {
         "k": 0.006082201995573401,
-        "P_R": 0.03823212454213572,
-        "P_tensor": 1.4916849330820793e-05,
-        "r": 0.00039016532587355686
+        "P_R": 0.03823212454102365,
+        "P_tensor": 1.491684933090756e-05,
+        "r": 0.0003901653258871752
       },
       {
         "k": 0.0076979313590014725,
-        "P_R": 0.03790804225832905,
-        "P_tensor": 2.4762508509281752e-05,
-        "r": 0.0006532257282118283
+        "P_R": 0.037908042258247863,
+        "P_tensor": 2.4762508509277032e-05,
+        "r": 0.0006532257282131028
       },
       {
         "k": 0.009742877209771407,
-        "P_R": 0.0375879915041871,
-        "P_tensor": 4.12009291083384e-05,
-        "r": 0.0010961194642110322
+        "P_R": 0.03758799150368195,
+        "P_tensor": 4.120092910897753e-05,
+        "r": 0.0010961194642427668
       },
       {
         "k": 0.012331060371652349,
-        "P_R": 0.03729230559709635,
-        "P_tensor": 6.875869279089816e-05,
-        "r": 0.0018437769317285612
+        "P_R": 0.037292305599813495,
+        "P_tensor": 6.875869279121309e-05,
+        "r": 0.0018437769316026673
       },
       {
         "k": 0.015606791157835267,
-        "P_R": 0.037002781138837156,
-        "P_tensor": 0.00011520085706406038,
-        "r": 0.00311330266316519
+        "P_R": 0.03700278113777065,
+        "P_tensor": 0.00011520085706660125,
+        "r": 0.0031133026633235897
       },
       {
         "k": 0.01975271573596608,
-        "P_R": 0.03669393898476766,
-        "P_tensor": 0.00019400708216805364,
-        "r": 0.005287169694389845
+        "P_R": 0.036693938984807925,
+        "P_tensor": 0.00019400708216814965,
+        "r": 0.00528716969438666
       },
       {
         "k": 0.025,
-        "P_R": 0.036377496961236086,
-        "P_tensor": 0.00032892837704897064,
-        "r": 0.009042083829997353
+        "P_R": 0.03637749696077369,
+        "P_tensor": 0.0003289283770543808,
+        "r": 0.009042083830261009
       }
     ]
   },
   "section4_inhomogeneous_1d_pde": [
     {
       "init_amp": 1e-05,
+      "grid_points": 64,
+      "max_lattice_constraint_error_1d": 1.385956489019513e-07,
       "bounces": 8,
-      "ln_a_end": 3.352505111760012,
+      "ln_a_end": 3.352505111759996,
       "std_phi_init": 7.905694150420949e-06,
-      "std_phi_end": 5.795236948752323e-06,
+      "std_phi_end": 5.795236946041248e-06,
       "rho_grad_init": 4.93480220054468e-12,
-      "rho_grad_end": 2.029861131994342e-15,
+      "rho_grad_end": 2.029861130091064e-15,
       "regime": "smooth_homogenization"
     },
     {
       "init_amp": 0.001,
+      "grid_points": 64,
+      "max_lattice_constraint_error_1d": 1.3935165693590434e-07,
       "bounces": 8,
-      "ln_a_end": 3.352141885243709,
+      "ln_a_end": 3.3521418852436984,
       "std_phi_init": 0.0007905694150420948,
-      "std_phi_end": 0.0005852371713885827,
+      "std_phi_end": 0.0005852371713860306,
       "rho_grad_init": 4.934802200544679e-08,
-      "rho_grad_end": 2.1593761070154777e-11,
+      "rho_grad_end": 2.159376106991728e-11,
       "regime": "smooth_homogenization"
     },
     {
       "init_amp": 0.01,
+      "grid_points": 64,
+      "max_lattice_constraint_error_1d": 1.4352861153396883e-07,
       "bounces": 8,
-      "ln_a_end": 2.357261365489272,
+      "ln_a_end": 2.3534927401578734,
       "std_phi_init": 0.007905694150420948,
-      "std_phi_end": 4.766554294081421,
-      "rho_grad_init": 4.93480220054468e-06,
-      "rho_grad_end": 0.09051241440958044,
-      "regime": "nonlinear_tachyonic_fragmentation"
+      "std_phi_end": 4.843721552492615,
+      "rho_grad_init": 4.9348022005446796e-06,
+      "rho_grad_end": 0.09024094625267404,
+      "regime": "inhomogeneous_growth"
     },
     {
       "init_amp": 0.1,
+      "grid_points": 64,
+      "max_lattice_constraint_error_1d": 4.4423553342831656e-08,
       "bounces": 7,
-      "ln_a_end": 1.6853759414480673,
+      "ln_a_end": 1.681616096750057,
       "std_phi_init": 0.07905694150420949,
-      "std_phi_end": 3.186307498799609,
+      "std_phi_end": 3.1765871870990385,
       "rho_grad_init": 0.000493480220054468,
-      "rho_grad_end": 0.18785840647262492,
-      "regime": "nonlinear_tachyonic_fragmentation"
+      "rho_grad_end": 0.19102483677377732,
+      "regime": "inhomogeneous_growth"
     }
   ],
+  "section4_resolution_checks": {
+    "Nx128": [
+      {
+        "init_amp": 1e-05,
+        "grid_points": 128,
+        "max_lattice_constraint_error_1d": 1.3370388576849912e-07,
+        "bounces": 8,
+        "ln_a_end": 3.3525051019433936,
+        "std_phi_init": 7.905694150420949e-06,
+        "std_phi_end": 5.795237283857006e-06,
+        "rho_grad_init": 4.934802200544681e-12,
+        "rho_grad_end": 2.029861406608511e-15,
+        "regime": "smooth_homogenization"
+      },
+      {
+        "init_amp": 0.001,
+        "grid_points": 128,
+        "max_lattice_constraint_error_1d": 1.2826266759802252e-07,
+        "bounces": 8,
+        "ln_a_end": 3.352141868382255,
+        "std_phi_init": 0.0007905694150420948,
+        "std_phi_end": 0.0005852374752673944,
+        "rho_grad_init": 4.934802200544679e-08,
+        "rho_grad_end": 2.1593783014311907e-11,
+        "regime": "smooth_homogenization"
+      },
+      {
+        "init_amp": 0.01,
+        "grid_points": 128,
+        "max_lattice_constraint_error_1d": 1.2332029869326078e-07,
+        "bounces": 8,
+        "ln_a_end": 2.379726340507126,
+        "std_phi_init": 0.007905694150420948,
+        "std_phi_end": 3.900011228771879,
+        "rho_grad_init": 4.9348022005446796e-06,
+        "rho_grad_end": 0.09804807808736142,
+        "regime": "inhomogeneous_growth"
+      },
+      {
+        "init_amp": 0.1,
+        "grid_points": 128,
+        "max_lattice_constraint_error_1d": 3.206369119865271e-08,
+        "bounces": 7,
+        "ln_a_end": 1.688747618128852,
+        "std_phi_init": 0.07905694150420949,
+        "std_phi_end": 1.9508741569355017,
+        "rho_grad_init": 0.000493480220054468,
+        "rho_grad_end": 0.10459625351710902,
+        "regime": "inhomogeneous_growth"
+      }
+    ],
+    "Nx256": [
+      {
+        "init_amp": 1e-05,
+        "grid_points": 256,
+        "max_lattice_constraint_error_1d": 1.1959106815950804e-07,
+        "bounces": 8,
+        "ln_a_end": 3.3525050818248845,
+        "std_phi_init": 7.905694150420949e-06,
+        "std_phi_end": 5.79524353545617e-06,
+        "rho_grad_init": 4.934802200544681e-12,
+        "rho_grad_end": 2.0299186381243088e-15,
+        "regime": "smooth_homogenization"
+      },
+      {
+        "init_amp": 0.001,
+        "grid_points": 256,
+        "max_lattice_constraint_error_1d": 1.226391786457448e-07,
+        "bounces": 8,
+        "ln_a_end": 3.3521418541979533,
+        "std_phi_init": 0.0007905694150420948,
+        "std_phi_end": 0.0005852375322721023,
+        "rho_grad_init": 4.934802200544679e-08,
+        "rho_grad_end": 2.1593786015005994e-11,
+        "regime": "smooth_homogenization"
+      },
+      {
+        "init_amp": 0.01,
+        "grid_points": 256,
+        "max_lattice_constraint_error_1d": 1.0347577876273703e-07,
+        "bounces": 8,
+        "ln_a_end": 2.3800259314003096,
+        "std_phi_init": 0.007905694150420948,
+        "std_phi_end": 3.7618707796744846,
+        "rho_grad_init": 4.93480220054468e-06,
+        "rho_grad_end": 0.10987949654364126,
+        "regime": "inhomogeneous_growth"
+      },
+      {
+        "init_amp": 0.1,
+        "grid_points": 256,
+        "max_lattice_constraint_error_1d": 3.718599604109196e-08,
+        "bounces": 7,
+        "ln_a_end": 1.687806439370694,
+        "std_phi_init": 0.07905694150420949,
+        "std_phi_end": 1.9604432005799308,
+        "rho_grad_init": 0.0004934802200544679,
+        "rho_grad_end": 0.10565377950848902,
+        "regime": "inhomogeneous_growth"
+      }
+    ]
+  },
   "remaining_frontiers": [
     "Full 3+1D numerical relativity beyond Bianchi IX & 1+1D Hartree scalar lattice.",
     "Concrete renormalization-group running of Horava-Lifshitz parameters c4, c6 to IR GR.",
-    "Nonlinear fragmentation threshold amp ~ 0.01-0.1 during ekpyrotic tachyonic amplification.",
+    "No grid-independent nonlinear fragmentation threshold follows from these sampled amplitudes.",
     "rho_c remains a free gravity-scale input outside NVG."
   ]
 }

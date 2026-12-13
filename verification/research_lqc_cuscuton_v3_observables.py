@@ -3,16 +3,13 @@
 V3-Observables verification for the standalone screened LQC-Cuscuton cyclic
 cosmology:
 
-1. Exact nonlinear delta-N local non-Gaussianity f_NL^local of the 2-field
+1. Finite-difference delta-N local non-Gaussianity f_NL^local of the 2-field
    bent-trajectory conversion model, with step-size convergence check against
    Planck 2018 (f_NL^local = -0.9 +/- 5.1).
-2. Actual 3+1D nonlinear scalar lattice (16^3 = 4,096 grid points) across
-   multiple cycles, including the 3D relativistic comoving Poisson metric
-   potential Phi(x, t) diagnostic.
-3. Physical GUT bounce energy scale E_b = rho_c^(1/4) fixed by Planck A_s =
-   2.10e-9, combined with all 5 observational bounds on Horava-Lifshitz /
-   khronometric UV completion (GW170817, BBN, GRB 090510, pulsar PPN,
-   strong-coupling perturbativity).
+2. 3+1D nonlinear scalar lattice at 12^3 and 16^3 grid points including a
+   linear comoving Poisson diagnostic (not a calculated spacetime metric).
+3. Conditional bounce energy scale from the V2 spectrum and Planck A_s,
+   separating input bounds from the actual scale inequalities tested here.
 
 Scientific honesty notice:
 - Standalone effective Cuscuton-cyclic cosmology (NOT derived from NVG's action;
@@ -34,8 +31,10 @@ from scipy.optimize import brentq
 from cuscuton_common import (
     ALPHA_SQRT,
     A_S_PLANCK,
+    E_B_BENCH_GEV,
     M_PL_GEV,
     M_STAR_MAX_GEV,
+    T_REH_BENCH_GEV,
     V_compact_periodic,
     compute_cmb_pivot_efolds,
     extrapolate_cmb_observables,
@@ -51,7 +50,7 @@ V2_JSON = Path(__file__).with_name("research_lqc_cuscuton_v2_complete.json")
 
 
 def section1_nonlinear_fnl_local() -> dict:
-    """Compute exact nonlinear delta-N f_NL^local with step convergence check."""
+    """Compute a nonlinear delta-N f_NL^local estimate with a step convergence check."""
     c_ek = 6.0
     eps_ek, _, b_all, _ = make_twofield_ekpyrotic(c_ek=c_ek, A_turn=0.80)
 
@@ -128,9 +127,13 @@ def section1_nonlinear_fnl_local() -> dict:
     }
 
 
-def section2_3d_lattice_and_poisson() -> list[dict]:
-    """Run 16^3 nonlinear scalar lattice across cycles + 3D comoving Poisson Phi."""
-    N3 = 16
+def comoving_density(delta_rho: np.ndarray, delta_phi: np.ndarray, H: float, phidot: float) -> np.ndarray:
+    """Linear scalar diagnostic: delta rho - 3 H delta q, delta q = -phidot * delta phi."""
+    return delta_rho + 3.0 * H * phidot * delta_phi
+
+
+def section2_3d_lattice_and_poisson(N3: int = 16) -> list[dict]:
+    """Run a nonlinear scalar lattice across cycles + 3D comoving Poisson diagnostic."""
     L3 = 20.0
     dx3 = L3 / N3
     g1 = np.linspace(0.0, L3, N3, endpoint=False)
@@ -140,6 +143,12 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
     kz = 2.0 * np.pi * np.fft.rfftfreq(N3, d=dx3)
     KX, KY, KZ = np.meshgrid(kx, ky, kz, indexing="ij")
     K2_3D = KX**2 + KY**2 + KZ**2
+    # The real first derivative vanishes for the Nyquist cosine at grid sites.
+    # Retain its power in the evolution Laplacian and mean-energy constraint.
+    if N3 % 2 == 0:
+        KX[N3 // 2, :, :] = 0
+        KY[:, N3 // 2, :] = 0
+        KZ[:, :, N3 // 2] = 0
 
     delta0, x_s = 1.0, 0.002
     P_p, V_DE_p, V_ek_p = 4.0, 0.005 + 2.0 * delta0 * x_s, 0.40
@@ -187,10 +196,12 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             method="RK45",
             rtol=1e-7,
             atol=1e-9,
+            t_eval=np.linspace(0.0, 40.0, 801),
         )
         require(sol.success, f"3D lattice failed at amp={amp}")
 
-        # Evaluate 3D perturbativity diagnostics across all saved timesteps
+        # Use the same physical-time samples on every grid, independent of RK steps.
+        max_constraint_error = 0.0
         max_Phi_all = 0.0
         max_drho_m_all = 0.0
         max_zeta_est_all = 0.0
@@ -206,11 +217,15 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             gz = np.fft.irfftn(1j * KZ * phat_i, s=(N3, N3, N3), axes=(0, 1, 2))
             inv_a2_i = math.exp(-2.0 * la_i)
             v_loc, _ = V_p(ph_i)
+            lap_i = np.fft.irfftn(-K2_3D * phat_i, s=(N3, N3, N3), axes=(0, 1, 2))
+            rho_mean = float(np.mean(0.5 * phd_i**2 + v_loc - 0.5 * inv_a2_i * ph_i * lap_i))
+            x_i = math.cos(q_i)**2
+            rho_constraint = x_i - 2.0 * delta0 * x_s * math.expm1(-x_i / x_s)
+            max_constraint_error = max(max_constraint_error, abs(rho_mean - rho_constraint))
             rho_loc = 0.5 * phd_i**2 + 0.5 * inv_a2_i * (gx**2 + gy**2 + gz**2) + v_loc
             d_phi_loc = ph_i - np.mean(ph_i)
             phid_bar = float(np.mean(phd_i))
-            # Relativistic comoving density perturbation: delta_rho_m = delta_rho - 3*H*phidot_bar*delta_phi
-            d_rho_m = (rho_loc - np.mean(rho_loc)) - 3.0 * H_i * phid_bar * d_phi_loc
+            d_rho_m = comoving_density(rho_loc - np.mean(rho_loc), d_phi_loc, H_i, phid_bar)
             max_drho_m_all = max(max_drho_m_all, float(np.max(np.abs(d_rho_m))))
             max_zeta_est_all = max(
                 max_zeta_est_all, float(np.max(np.abs(H_i * d_phi_loc / phid_bar)))
@@ -228,6 +243,7 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
         lap_e = np.fft.irfftn(-K2_3D * np.fft.rfftn(ph_e), s=(N3, N3, N3), axes=(0, 1, 2))
         rg_e = -0.5 * math.exp(-2.0 * ln_a_e) * float(np.mean(ph_e * lap_e))
 
+        require(max_constraint_error < 1e-5, f"3D lattice constraint drift at N={N3}, amp={amp}: {max_constraint_error}")
         if amp <= 1e-3:
             require(nb >= 5)
             require(rg0 / rg_e > 50.0, f"3D rho_grad suppression < 50x at amp={amp}")
@@ -236,26 +252,25 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             require(max_zeta_est_all < 1e-3, f"3D curvature estimate too large: {max_zeta_est_all}")
             require(max_Phi_all < 0.15, f"Poisson potential grew too large: {max_Phi_all}")
 
-        regime = "smooth_3d_dilution" if rg_e < rg0 / 10.0 else "nonlinear_3d_fragmentation"
+        regime = "smooth_3d_dilution" if rg_e < rg0 / 10.0 else "inhomogeneous_growth"
         if max_Phi_all < 0.15:
             poisson_note = (
-                "Perturbative test-field Poisson (Phi < 0.15 << 1) despite dividing by 2*(k/a)^2 "
-                "across ~15x expansion."
+                "Test-field Poisson estimate below the diagnostic threshold; no local metric backreaction."
             )
         elif regime == "smooth_3d_dilution":
             poisson_note = (
                 "Scalar gradients are strongly diluted (smooth_3d_dilution), but diagnostic test-field "
-                "Poisson without Einstein metric backreaction overestimates super-horizon Phi >= 0.15."
+                "Poisson estimate exceeds the perturbative threshold. No claim of metric stability."
             )
         else:
             poisson_note = (
-                "Test-field Poisson diagnostic breaks down (Phi >> 1) in the nonlinear fragmentation "
-                "regime; full 3+1D numerical relativity is required at amp >= 0.01."
+                "Inhomogeneous growth; the linear Poisson diagnostic cannot determine gravitational collapse."
             )
         rows.append(
             {
                 "init_amp": amp,
                 "grid_points": Ntot,
+                "max_lattice_constraint_error_3d": max_constraint_error,
                 "bounces": nb,
                 "ln_a_end": ln_a_e,
                 "std_phi_init": float(np.std(phi0)),
@@ -272,43 +287,73 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
     return rows
 
 
+def load_v2_spectrum(path: Path) -> tuple[dict, dict]:
+    """Read the versioned V2 spectrum. Never substitute standalone calibration constants."""
+    require(path.is_file(), f"Missing required V2 spectrum: {path}. Run v2_complete first.")
+    artifact = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(artifact, dict) and artifact.get("model_status") ==
+            "standalone_screened_lqc_cuscuton_v2_complete_not_NVG", "Unexpected V2 artifact")
+    spectrum = artifact.get("section3_dynamic_2field_conversion")
+    require(isinstance(spectrum, dict) and spectrum.get("spectrum_schema_version") == 2,
+            "Missing or outdated V2 spectrum. Regenerate v2_complete.")
+    require(spectrum.get("reference_q_over_pi") == 0.35 and
+            spectrum.get("pivot_benchmark_E_b_GeV") == E_B_BENCH_GEV and
+            spectrum.get("pivot_benchmark_T_reh_GeV") == T_REH_BENCH_GEV,
+            "V2 and V3 pivot assumptions differ; regenerate V2")
+    for key in ("fitted_n_s_adiabatic_R", "fitted_n_t", "reference_mode_k", "a_bounce_for_a_init_1"):
+        value = spectrum.get(key)
+        require(type(value) in (int, float) and math.isfinite(value) and value > 0, f"Invalid V2 {key}")
+    modes = spectrum.get("modes")
+    require(isinstance(modes, list) and len(modes) >= 2, "Missing V2 modes")
+    for m in modes:
+        require(isinstance(m, dict) and all(
+            type(m.get(k)) in (int, float) and math.isfinite(m[k]) and m[k] > 0
+            for k in ("k", "P_R", "P_tensor")
+        ), "Invalid V2 mode")
+    require(len({m["k"] for m in modes}) == len(modes), "Duplicate V2 wavenumbers")
+    # Reconstruct the slopes independently of V2's polynomial fit.
+    log_k = np.log([m["k"] for m in modes])
+    centered = log_k - log_k.mean()
+    for power, tilt, offset in (("P_R", "fitted_n_s_adiabatic_R", 1.0), ("P_tensor", "fitted_n_t", 0.0)):
+        log_p = np.log([m[power] for m in modes])
+        slope = np.dot(centered, log_p - log_p.mean()) / np.dot(centered, centered)
+        require(math.isclose(spectrum[tilt], offset + slope, rel_tol=1e-10), f"Inconsistent V2 {tilt}")
+    anchor = min(modes, key=lambda m: abs(m["k"] - 0.01))
+    require(anchor["k"] == spectrum["reference_mode_k"], "V2 reference mode does not match spectrum")
+    return spectrum, anchor
+
+
 def section3_physical_scale_and_khronometric_window() -> dict:
-    """Fix bounce energy scale from Planck A_s and audit all 5 UV bounds."""
-    M_Pl_red_GeV = M_PL_GEV
-    A_s_planck = A_S_PLANCK
-
-    P_R_unit = 0.03758821242058511
-    P_t_unit = 4.120092910974475e-5
-    n_s_fit = 0.965055
-    n_t_fit = 2.168796
-    v2_path = resolve_input_json(V2_JSON)
-    if v2_path.exists():
-        v2 = json.loads(v2_path.read_text(encoding="utf-8"))
-        sec3 = v2.get("section3_dynamic_2field_conversion", {})
-        n_s_fit = float(sec3.get("fitted_n_s_adiabatic_R", n_s_fit))
-        n_t_fit = float(sec3.get("fitted_n_t", n_t_fit))
-        modes = sec3.get("modes", [])
-        if modes:
-            best_m = min(modes, key=lambda m: abs(m["k"] - 0.01))
-            P_R_unit = float(best_m["P_R"])
-            P_t_unit = float(best_m["P_tensor"])
-
-    rho_c_over_Mpl4 = A_s_planck / P_R_unit
-    E_b_GeV = (rho_c_over_Mpl4**0.25) * M_Pl_red_GeV
-    H_b_GeV = math.sqrt(rho_c_over_Mpl4 / 12.0) * M_Pl_red_GeV
-    piv = compute_cmb_pivot_efolds(E_b_GeV=2.20e16, T_reh_GeV=4.50e10, k_num=0.01)
-    cmb_scale = extrapolate_cmb_observables(P_R_unit, P_t_unit, n_s=n_s_fit, n_t=n_t_fit, dN_pivot=piv["dN_pivot"])
+    """Compute a conditional scale window, not an observational likelihood."""
+    spectrum, anchor = load_v2_spectrum(resolve_input_json(V2_JSON))
+    a_b = spectrum["a_bounce_for_a_init_1"]
+    rho_c_over_Mpl4 = A_S_PLANCK / anchor["P_R"]
+    E_b_GeV = (rho_c_over_Mpl4**0.25) * M_PL_GEV
+    H_b_GeV = math.sqrt(rho_c_over_Mpl4 / 12.0) * M_PL_GEV
+    piv = compute_cmb_pivot_efolds(E_B_BENCH_GEV, T_REH_BENCH_GEV, k_num=anchor["k"], a_b=a_b)
+    cmb_scale = extrapolate_cmb_observables(
+        anchor["P_R"], anchor["P_tensor"], n_s=spectrum["fitted_n_s_adiabatic_R"],
+        n_t=spectrum["fitted_n_t"], dN_pivot=piv["dN_pivot"]
+    )
+    v2_cmb = spectrum.get("cmb_pivot_extrapolation")
+    for key, value in cmb_scale.items():
+        require(isinstance(v2_cmb, dict) and type(v2_cmb.get(key)) in (int, float)
+                and math.isclose(v2_cmb[key], value, rel_tol=1e-10),
+                f"Inconsistent V2/V3 pivot result: {key}")
 
     alpha_H_pulsar_max = 1e-7
+    grb_lower_assumed_GeV = 1e11
     M_star_max_GeV = M_STAR_MAX_GEV
+    require(math.isclose(M_star_max_GeV, math.sqrt(alpha_H_pulsar_max) * M_PL_GEV))
     require(H_b_GeV < M_star_max_GeV, "UV semiclassical window closed!")
     require(cmb_scale["H_b_cmb_GeV"] < M_star_max_GeV, "CMB-pivot UV semiclassical window closed!")
 
     candidates = []
     for M_star_GeV in [1e12, 3e14, 1e16]:
-        alpha_min = (M_star_GeV / M_Pl_red_GeV) ** 2
+        alpha_min = (M_star_GeV / M_PL_GEV) ** 2
         passes_pulsar_sc = alpha_min < alpha_H_pulsar_max
         passes_semiclassical = M_star_GeV > H_b_GeV
+        passes_grb_floor = M_star_GeV >= grb_lower_assumed_GeV
         candidates.append(
             {
                 "M_star_GeV": M_star_GeV,
@@ -316,58 +361,75 @@ def section3_physical_scale_and_khronometric_window() -> dict:
                 "pulsar_PPN_upper_bound_alpha_H": alpha_H_pulsar_max,
                 "passes_pulsar_plus_strong_coupling": passes_pulsar_sc,
                 "above_bounce_Hubble_H_b": passes_semiclassical,
-                "status": "OPEN_WINDOW_PASS" if (passes_pulsar_sc and passes_semiclassical) else (
-                    "RULED_OUT_BY_PULSAR_PPN" if not passes_pulsar_sc else "BELOW_BOUNCE_HUBBLE"
-                ),
+                "above_assumed_GRB_floor": passes_grb_floor,
+                "passes_conditional_scale_test": passes_pulsar_sc and passes_semiclassical and passes_grb_floor,
             }
         )
 
-    require(candidates[1]["status"] == "OPEN_WINDOW_PASS")
-    require(candidates[2]["status"] == "RULED_OUT_BY_PULSAR_PPN")
+    require([c["passes_conditional_scale_test"] for c in candidates] == [False, True, False])
 
     return {
-        "Planck_2018_A_s": A_s_planck,
-        "unit_scale_P_R_at_k0p01": P_R_unit,
+        "Planck_2018_A_s": A_S_PLANCK,
+        "source_spectrum": {
+            "artifact": V2_JSON.name,
+            "spectrum_schema_version": spectrum["spectrum_schema_version"],
+            "k": anchor["k"],
+            "a_bounce_for_a_init_1": a_b,
+            "unit_scale_P_R": anchor["P_R"],
+        },
         "rho_c_over_M_Pl_4": rho_c_over_Mpl4,
         "bounce_energy_scale_E_b_GeV": E_b_GeV,
         "bounce_Hubble_H_b_GeV": H_b_GeV,
         "cmb_pivot_extrapolated_scale": cmb_scale,
         "khronometric_observational_bounds": {
-            "GW170817_c_T_equals_1": "PASS (beta_H = 0)",
-            "BBN_G_cosmo_over_G_N": "PASS (|G_cosmo/G_N - 1| < 1e-78 at physical BBN x_BBN ~ 9.5e-79 with IR screening x_s << x_today)",
-            "GRB_090510_Lorentz": "M_* >= 1e11 GeV",
-            "Pulsar_PPN_alpha2_plus_perturbativity": f"M_* < {M_star_max_GeV:.3e} GeV",
-            "viable_UV_window_GeV": [H_b_GeV, M_star_max_GeV],
+            "assumptions": {
+                "luminal_tensor_speed": "beta_H = 0; GW170817 not fitted",
+                "GRB_090510_floor_GeV": grb_lower_assumed_GeV,
+                "pulsar_PPN_alpha_H_max": alpha_H_pulsar_max,
+                "perturbativity": "(M_star / M_Pl)^2 < alpha_H",
+            },
+            "not_tested": "BBN expansion, nuclear abundances and the GW integral are not evaluated by V3.",
+            "derived_M_star_upper_GeV": M_star_max_GeV,
+            "conditional_UV_window_GeV": [max(grb_lower_assumed_GeV, H_b_GeV), M_star_max_GeV],
+            "conditional_CMB_window_GeV": [max(grb_lower_assumed_GeV, cmb_scale["H_b_cmb_GeV"]), M_star_max_GeV],
         },
         "M_star_benchmarks": candidates,
     }
 
 
 def main() -> None:
+    s3 = section3_physical_scale_and_khronometric_window()
     s1 = section1_nonlinear_fnl_local()
     s2 = section2_3d_lattice_and_poisson()
-    s3 = section3_physical_scale_and_khronometric_window()
+    coarse = section2_3d_lattice_and_poisson(12)
+    for low, high in zip(coarse, s2):
+        require(low["regime"] == high["regime"], "3D regime is grid dependent")
+        if high["init_amp"] <= 1e-3:
+            for key in ("rho_grad_end", "max_abs_comoving_Poisson_Phi"):
+                require(math.isclose(low[key], high[key], rel_tol=0.01),
+                        f"Small-amplitude 3D grid inconsistency in {key}")
 
     payload = {
         "model_status": "standalone_screened_lqc_cuscuton_v3_observables_not_NVG",
         "section1_nonlinear_fnl_local": s1,
         "section2_3d_lattice_and_poisson": s2,
+        "section2_resolution_check_N12": coarse,
         "section3_physical_scale_and_khronometric_window": s3,
         "honest_remaining_boundary": [
             "3+1D lattice uses spatially averaged FLRW scale factor backreaction; local relativistic Poisson Phi(x,t) is evaluated diagnostically rather than solving full 3+1D BSSN Einstein equations.",
-            "Planckian quantum gravity / string UV dynamics above M_* = 3e14 GeV lies beyond effective field theory.",
-            "Bounce scale rho_c (E_b ~ 2.3e16 GeV at k_CMB, or ~3.7e16 GeV at k=0.01 for benchmark (6.0, 0.80)) is fixed by CMB amplitude A_s and is not derived from legacy NVG.",
+            "The scale checks do not establish a UV completion.",
+            "Bounce density rho_c is calibrated to A_s, not derived from legacy NVG; CMB extrapolation assumes constant tilts.",
         ],
     }
     out_json = resolve_out_json(OUT_JSON)
-    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
-    print("=== 1. EXACT NONLINEAR delta-N f_NL^local ===")
+    print("=== 1. NONLINEAR delta-N f_NL^local ESTIMATE ===")
     for row in s1["A_turn_scan"]:
         print(f"  A_turn={row['A_turn']:.2f}: f_NL^local = {row['f_NL_local']:+.4f} (Planck: -0.9 +/- 5.1)")
     print(f"  Step convergence |f_NL(1e-4) - f_NL(5e-5)| = {s1['primary_A_turn_0p80_convergence_diff']:.4e}")
 
-    print("\n=== 2. 3+1D LATTICE (16^3 = 4,096 PTS) + RELATIVISTIC POISSON Phi(x,t) ===")
+    print("\n=== 2. 3+1D LATTICE (16^3; 12^3 control in JSON) + POISSON DIAGNOSTIC ===")
     for r in s2:
         print(
             f"  3D amp={r['init_amp']:6.0e}: bounces={r['bounces']}, ln_a={r['ln_a_end']:.2f}, "
@@ -377,10 +439,11 @@ def main() -> None:
         )
 
     print("\n=== 3. GUT BOUNCE SCALE & KHRONOMETRIC WINDOW ===")
-    print(f"  E_b(k=0.01) = {s3['bounce_energy_scale_E_b_GeV']:.3e} GeV, H_b = {s3['bounce_Hubble_H_b_GeV']:.3e} GeV << M_Pl")
+    print(f"  E_b(k={s3['source_spectrum']['k']:.8f}) = {s3['bounce_energy_scale_E_b_GeV']:.3e} GeV, H_b = {s3['bounce_Hubble_H_b_GeV']:.3e} GeV")
     print(f"  E_b(k_CMB)  = {s3['cmb_pivot_extrapolated_scale']['E_b_cmb_GeV']:.3e} GeV, H_b(k_CMB) = {s3['cmb_pivot_extrapolated_scale']['H_b_cmb_GeV']:.3e} GeV")
     for c in s3["M_star_benchmarks"]:
-        print(f"  M_*={c['M_star_GeV']:.1e} GeV: alpha_H > {c['min_alpha_H_for_perturbativity']:.2e} => {c['status']}")
+        print(f"  M_*={c['M_star_GeV']:.1e} GeV: alpha_H > {c['min_alpha_H_for_perturbativity']:.2e}, "
+              f"conditional scale test={c['passes_conditional_scale_test']}")
     print(f"\nSaved JSON -> {out_json}")
 
 

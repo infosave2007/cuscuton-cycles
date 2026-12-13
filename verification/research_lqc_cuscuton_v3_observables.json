@@ -2,108 +2,175 @@
   "model_status": "standalone_screened_lqc_cuscuton_v3_observables_not_NVG",
   "section1_nonlinear_fnl_local": {
     "planck_2018_f_NL_local": "-0.9 +/- 5.1",
-    "primary_A_turn_0p80_convergence_diff": 1.1442633537583902e-05,
+    "primary_A_turn_0p80_convergence_diff": 1.0415548630682281e-05,
     "primary_A_turn_0p80_step_5e5": {
       "A_turn": 0.8,
       "delta_sig": 5e-05,
-      "N_s": -0.26023889243331766,
-      "N_ss": -0.34954803496134446,
-      "f_NL_local": -4.301116589988569
+      "N_s": -0.26023889245774257,
+      "N_ss": -0.34954599215097915,
+      "f_NL_local": -4.301091452820322
     },
     "A_turn_scan": [
       {
         "A_turn": 0.1,
         "delta_sig": 0.0001,
-        "N_s": -0.04931363938920352,
-        "N_ss": -0.0209731676470426,
-        "f_NL_local": -7.187017002237126
+        "N_s": -0.04931363939253419,
+        "N_ss": -0.020973189851503093,
+        "f_NL_local": -7.187024610218731
       },
       {
         "A_turn": 0.3,
         "delta_sig": 0.0001,
-        "N_s": -0.14021969781452537,
-        "N_ss": -0.16519144940829733,
-        "f_NL_local": -7.001454390286802
+        "N_s": -0.14021969781730093,
+        "N_ss": -0.1651911052391597,
+        "f_NL_local": -7.0014398027865665
       },
       {
         "A_turn": 0.8,
         "delta_sig": 0.0001,
-        "N_s": -0.26023889144521917,
-        "N_ss": -0.34954710237400377,
-        "f_NL_local": -4.301105147355031
+        "N_s": -0.2602388914552112,
+        "N_ss": -0.34954683592047786,
+        "f_NL_local": -4.301101868368953
       }
     ],
-    "sigma_from_planck_central_0p80": 0.6668833622264767
+    "sigma_from_planck_central_0p80": 0.66688271928803
   },
   "section2_3d_lattice_and_poisson": [
     {
       "init_amp": 1e-05,
       "grid_points": 4096,
+      "max_lattice_constraint_error_3d": 4.54008121208993e-06,
       "bounces": 6,
-      "ln_a_end": 2.7079706545668243,
+      "ln_a_end": 2.707970654573347,
       "std_phi_init": 1.2747548783981962e-05,
-      "std_phi_end": 2.5241136888498137e-05,
+      "std_phi_end": 2.5241136889415013e-05,
       "rho_grad_init": 9.252754126021274e-12,
-      "rho_grad_end": 1.3984200553523122e-13,
-      "max_abs_delta_rho_comoving": 0.0011870966014100824,
-      "max_abs_zeta_est": 0.00028221418444113536,
-      "max_abs_comoving_Poisson_Phi": 0.09127126682857756,
-      "poisson_note": "Perturbative test-field Poisson (Phi < 0.15 << 1) despite dividing by 2*(k/a)^2 across ~15x expansion.",
+      "rho_grad_end": 1.3984200553528948e-13,
+      "max_abs_delta_rho_comoving": 0.0015942368634317128,
+      "max_abs_zeta_est": 0.0002830384726466411,
+      "max_abs_comoving_Poisson_Phi": 0.13159238551608904,
+      "poisson_note": "Test-field Poisson estimate below the diagnostic threshold; no local metric backreaction.",
       "regime": "smooth_3d_dilution"
     },
     {
       "init_amp": 0.001,
       "grid_points": 4096,
+      "max_lattice_constraint_error_3d": 6.775352102139642e-06,
       "bounces": 6,
-      "ln_a_end": 2.7067967705298357,
-      "std_phi_init": 0.0012747548783981963,
-      "std_phi_end": 0.002481856562150208,
+      "ln_a_end": 2.7067967705287757,
+      "std_phi_init": 0.001274754878398196,
+      "std_phi_end": 0.002481856562128175,
       "rho_grad_init": 9.252754126021273e-08,
-      "rho_grad_end": 1.4760126015293854e-09,
-      "max_abs_delta_rho_comoving": 0.1450662504900197,
-      "max_abs_zeta_est": 0.03441659386669367,
-      "max_abs_comoving_Poisson_Phi": 11.098630157146811,
-      "poisson_note": "Scalar gradients are strongly diluted (smooth_3d_dilution), but diagnostic test-field Poisson without Einstein metric backreaction overestimates super-horizon Phi >= 0.15.",
+      "rho_grad_end": 1.4760126015172976e-09,
+      "max_abs_delta_rho_comoving": 0.19745417829333362,
+      "max_abs_zeta_est": 0.03450082375875206,
+      "max_abs_comoving_Poisson_Phi": 16.032239563390227,
+      "poisson_note": "Scalar gradients are strongly diluted (smooth_3d_dilution), but diagnostic test-field Poisson estimate exceeds the perturbative threshold. No claim of metric stability.",
       "regime": "smooth_3d_dilution"
     },
     {
       "init_amp": 0.01,
       "grid_points": 4096,
+      "max_lattice_constraint_error_3d": 3.138464566787569e-06,
       "bounces": 6,
-      "ln_a_end": 2.01839197945182,
+      "ln_a_end": 2.0183919794513545,
       "std_phi_init": 0.012747548783981962,
-      "std_phi_end": 4.416736950924544,
-      "rho_grad_init": 9.252754126021272e-06,
-      "rho_grad_end": 0.14581258970365799,
-      "max_abs_delta_rho_comoving": 10.181132569508714,
-      "max_abs_zeta_est": 20.8330582704677,
-      "max_abs_comoving_Poisson_Phi": 800.0056670640586,
-      "poisson_note": "Test-field Poisson diagnostic breaks down (Phi >> 1) in the nonlinear fragmentation regime; full 3+1D numerical relativity is required at amp >= 0.01.",
-      "regime": "nonlinear_3d_fragmentation"
+      "std_phi_end": 4.416736950920496,
+      "rho_grad_init": 9.252754126021274e-06,
+      "rho_grad_end": 0.14581258970369643,
+      "max_abs_delta_rho_comoving": 11.110752733075751,
+      "max_abs_zeta_est": 20.8327321354753,
+      "max_abs_comoving_Poisson_Phi": 806.7326598647365,
+      "poisson_note": "Inhomogeneous growth; the linear Poisson diagnostic cannot determine gravitational collapse.",
+      "regime": "inhomogeneous_growth"
+    }
+  ],
+  "section2_resolution_check_N12": [
+    {
+      "init_amp": 1e-05,
+      "grid_points": 1728,
+      "max_lattice_constraint_error_3d": 4.52892793734172e-06,
+      "bounces": 6,
+      "ln_a_end": 2.707970637312688,
+      "std_phi_init": 1.2747548783981962e-05,
+      "std_phi_end": 2.5241127260565358e-05,
+      "rho_grad_init": 9.252754126021272e-12,
+      "rho_grad_end": 1.3984190343700274e-13,
+      "max_abs_delta_rho_comoving": 0.0015942368272990795,
+      "max_abs_zeta_est": 0.0002830384701664548,
+      "max_abs_comoving_Poisson_Phi": 0.1315924991952676,
+      "poisson_note": "Test-field Poisson estimate below the diagnostic threshold; no local metric backreaction.",
+      "regime": "smooth_3d_dilution"
+    },
+    {
+      "init_amp": 0.001,
+      "grid_points": 1728,
+      "max_lattice_constraint_error_3d": 5.4575650491051064e-06,
+      "bounces": 6,
+      "ln_a_end": 2.7067994843848044,
+      "std_phi_init": 0.0012747548783981963,
+      "std_phi_end": 0.0024819149774681715,
+      "rho_grad_init": 9.252754126021271e-08,
+      "rho_grad_end": 1.476056327624707e-09,
+      "max_abs_delta_rho_comoving": 0.1974541781938848,
+      "max_abs_zeta_est": 0.03450082298673386,
+      "max_abs_comoving_Poisson_Phi": 16.032239256858,
+      "poisson_note": "Scalar gradients are strongly diluted (smooth_3d_dilution), but diagnostic test-field Poisson estimate exceeds the perturbative threshold. No claim of metric stability.",
+      "regime": "smooth_3d_dilution"
+    },
+    {
+      "init_amp": 0.01,
+      "grid_points": 1728,
+      "max_lattice_constraint_error_3d": 3.0014165635083856e-06,
+      "bounces": 6,
+      "ln_a_end": 2.0146138114538936,
+      "std_phi_init": 0.012747548783981964,
+      "std_phi_end": 4.925962853972594,
+      "rho_grad_init": 9.252754126021269e-06,
+      "rho_grad_end": 0.14152572479163136,
+      "max_abs_delta_rho_comoving": 10.352469326767018,
+      "max_abs_zeta_est": 26.868105135741988,
+      "max_abs_comoving_Poisson_Phi": 782.4833279093293,
+      "poisson_note": "Inhomogeneous growth; the linear Poisson diagnostic cannot determine gravitational collapse.",
+      "regime": "inhomogeneous_growth"
     }
   ],
   "section3_physical_scale_and_khronometric_window": {
     "Planck_2018_A_s": 2.1e-09,
-    "unit_scale_P_R_at_k0p01": 0.0375879915041871,
-    "rho_c_over_M_Pl_4": 5.586890695572471e-08,
-    "bounce_energy_scale_E_b_GeV": 3.74361784873711e+16,
-    "bounce_Hubble_H_b_GeV": 166147354238277.72,
+    "source_spectrum": {
+      "artifact": "research_lqc_cuscuton_v2_complete.json",
+      "spectrum_schema_version": 2,
+      "k": 0.009742877209771407,
+      "a_bounce_for_a_init_1": 0.41477254544108505,
+      "unit_scale_P_R": 0.03758799150368195
+    },
+    "rho_c_over_M_Pl_4": 5.5868906956475545e-08,
+    "bounce_energy_scale_E_b_GeV": 3.743617848749688e+16,
+    "bounce_Hubble_H_b_GeV": 166147354239394.16,
     "cmb_pivot_extrapolated_scale": {
-      "dN_pivot": 56.63766018701246,
-      "P_R_cmb": 0.27199600381470757,
-      "P_t_cmb": 1.8540075296016082e-58,
-      "r_cmb": 6.816304297119813e-58,
-      "rho_c_cmb_Mpl4": 7.720701666744295e-09,
-      "E_b_cmb_GeV": 2.282512467378504e+16,
-      "H_b_cmb_GeV": 61764186858838.31
+      "dN_pivot": 57.51899817232971,
+      "P_R_cmb": 0.2805029297256614,
+      "P_t_cmb": 2.74146443317462e-59,
+      "r_cmb": 9.773389660692095e-59,
+      "rho_c_cmb_Mpl4": 7.486552821583186e-09,
+      "E_b_cmb_GeV": 2.2650064278258496e+16,
+      "H_b_cmb_GeV": 60820402383816.05
     },
     "khronometric_observational_bounds": {
-      "GW170817_c_T_equals_1": "PASS (beta_H = 0)",
-      "BBN_G_cosmo_over_G_N": "PASS (|G_cosmo/G_N - 1| < 1e-78 at physical BBN x_BBN ~ 9.5e-79 with IR screening x_s << x_today)",
-      "GRB_090510_Lorentz": "M_* >= 1e11 GeV",
-      "Pulsar_PPN_alpha2_plus_perturbativity": "M_* < 7.700e+14 GeV",
-      "viable_UV_window_GeV": [
-        166147354238277.72,
+      "assumptions": {
+        "luminal_tensor_speed": "beta_H = 0; GW170817 not fitted",
+        "GRB_090510_floor_GeV": 100000000000.0,
+        "pulsar_PPN_alpha_H_max": 1e-07,
+        "perturbativity": "(M_star / M_Pl)^2 < alpha_H"
+      },
+      "not_tested": "BBN expansion, nuclear abundances and the GW integral are not evaluated by V3.",
+      "derived_M_star_upper_GeV": 770014610251000.4,
+      "conditional_UV_window_GeV": [
+        166147354239394.16,
+        770014610251000.4
+      ],
+      "conditional_CMB_window_GeV": [
+        60820402383816.05,
         770014610251000.4
       ]
     },
@@ -114,7 +181,8 @@
         "pulsar_PPN_upper_bound_alpha_H": 1e-07,
         "passes_pulsar_plus_strong_coupling": true,
         "above_bounce_Hubble_H_b": false,
-        "status": "BELOW_BOUNCE_HUBBLE"
+        "above_assumed_GRB_floor": true,
+        "passes_conditional_scale_test": false
       },
       {
         "M_star_GeV": 300000000000000.0,
@@ -122,7 +190,8 @@
         "pulsar_PPN_upper_bound_alpha_H": 1e-07,
         "passes_pulsar_plus_strong_coupling": true,
         "above_bounce_Hubble_H_b": true,
-        "status": "OPEN_WINDOW_PASS"
+        "above_assumed_GRB_floor": true,
+        "passes_conditional_scale_test": true
       },
       {
         "M_star_GeV": 1e+16,
@@ -130,13 +199,14 @@
         "pulsar_PPN_upper_bound_alpha_H": 1e-07,
         "passes_pulsar_plus_strong_coupling": false,
         "above_bounce_Hubble_H_b": true,
-        "status": "RULED_OUT_BY_PULSAR_PPN"
+        "above_assumed_GRB_floor": true,
+        "passes_conditional_scale_test": false
       }
     ]
   },
   "honest_remaining_boundary": [
     "3+1D lattice uses spatially averaged FLRW scale factor backreaction; local relativistic Poisson Phi(x,t) is evaluated diagnostically rather than solving full 3+1D BSSN Einstein equations.",
-    "Planckian quantum gravity / string UV dynamics above M_* = 3e14 GeV lies beyond effective field theory.",
-    "Bounce scale rho_c (E_b ~ 2.3e16 GeV at k_CMB, or ~3.7e16 GeV at k=0.01 for benchmark (6.0, 0.80)) is fixed by CMB amplitude A_s and is not derived from legacy NVG."
+    "The scale checks do not establish a UV completion.",
+    "Bounce density rho_c is calibrated to A_s, not derived from legacy NVG; CMB extrapolation assumes constant tilts."
   ]
 }

@@ -3,12 +3,11 @@
 Standalone symbolic + numerical verification closing the X = (1/2)*Psi_dot^2 = 0
 turnaround hole in the flat LQC-Cuscuton cyclic cosmology:
 
-1. Symbolic H = 0 Turnaround No-Go Theorem for single-scale X > 0 models +
-   BBN constraint conflict.
+1. Symbolic H = 0 coefficients and a single-scale shift assuming delta <= 0.05.
 2. Symbolic identities of the two-scale C^inf IR-screened X > 0 closure:
        f(x) = x + delta_0 * exp(-x / x_s),   x = cos^2(q) in [0, 1]
-3. 59-cycle limit-cycle attractor with strictly X > 0 everywhere (even at all
-   turnarounds), G_cosmo/G_N = 1 to 10 digits, and Delta_N_cycle > 0.
+3. 59-cycle limit-cycle attractor with X > 0 at sampled points, distinct static
+   and differential background gravity ratios, and Delta_N_cycle > 0.
 4. Continuous 2-basis canonical perturbation integration (zeta, Pi) right
    through 5 consecutive bounces AND 5 consecutive turnarounds (q in [0, 5*pi])
    for k in {0.01, 0.1, 1.0, 5.0, 20.0}.
@@ -30,7 +29,14 @@ import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
 
-from cuscuton_common import ALPHA_SQRT, require, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
+from cuscuton_common import (
+    ALPHA_SQRT,
+    V_compact_periodic,
+    cuscuton_screened_bg,
+    require,
+    resolve_out_json,
+    screened_gravity_ratios,
+)
 
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_turnaround_closure.json")
@@ -39,7 +45,7 @@ OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_turnaround_closure.js
 DELTA0 = 1.0
 X_SCREEN = 0.002
 
-# Smooth periodic asymmetric scalar potential V(phi)
+# Smooth periodic even scalar potential V(phi)
 P_PERIOD = 4.0
 V_DE = 0.005 + 2.0 * DELTA0 * X_SCREEN  # effective plateau above turnaround offset = 0.005
 V_EK = 0.40
@@ -48,7 +54,7 @@ SKEW_PHASE = 0.4
 
 
 def V_and_Vp(phi: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
-    """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
+    """Smooth C^inf periodic even plateau-well potential V(phi) and dV/dphi."""
     return V_compact_periodic(phi, V_DE=V_DE, V_ek=V_EK, P=P_PERIOD, kappa=KAPPA_WELL, skew=SKEW_PHASE)
 
 
@@ -58,7 +64,7 @@ def cuscuton_bg(q: np.ndarray | float) -> tuple:
 
 
 def section1_symbolic_turnaround_theorem() -> dict:
-    """Prove universal H=0 theorem + single-scale BBN conflict + two-scale closure."""
+    """Evaluate the V1 quadratic action at H=0 and check two background prescriptions."""
     H, Y, K, Hdot, Hddot, Ydot, r, delta = sp.symbols(
         "H Y K Hdot Hddot Ydot r delta", real=True
     )
@@ -86,7 +92,7 @@ def section1_symbolic_turnaround_theorem() -> dict:
     require(sp.simplify(cs2_uv - (2 * r + 1)) == 0)
     require(sp.simplify(cs2_ir - (2 * r - 1) / 3) == 0)
 
-    # Single-scale X > 0 turnaround conflict with BBN:
+    # Illustrative low-density background requirement, not a BBN likelihood.
     r_single = -1 / (1 + 2 * delta)
     G_ratio_bbn = 1 / (1 + 2 * delta)
     r_bbn_005 = float(r_single.subs(delta, 0.05))
@@ -142,7 +148,7 @@ def section1_symbolic_turnaround_theorem() -> dict:
         "cs2_H0": str(cs2_H0),
         "cs2_H0_UV": str(cs2_uv),
         "cs2_H0_IR": str(cs2_ir),
-        "single_scale_bbn_delta_max": 0.05,
+        "single_scale_bbn_delta_max_assumed": 0.05,
         "single_scale_bbn_G_ratio_min": float(G_ratio_bbn.subs(delta, 0.05)),
         "single_scale_bbn_r_turn": r_bbn_005,
         "single_scale_bbn_cs2_UV": cs2_uv_bbn_005,
@@ -171,6 +177,7 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
         rhs_bg,
         (0.0, 300.0),
         [0.0, 0.0, phidot0, 0.0],
+        events=lambda _t, y: math.sin(y[3]),  # q = n*pi, including the initial bounce
         method="DOP853",
         rtol=1e-12,
         atol=1e-14,
@@ -178,7 +185,7 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
     )
     require(sol.success, "Screened X>0 background ODE failed")
 
-    ln_a, phi, phidot, q = sol.y
+    _, phi, phidot, q = sol.y
     x, _c2q, _s2q, _e, f, drho_dx, H, rho_q = cuscuton_bg(q)
     v_arr, _ = V_and_Vp(phi)
     max_err = float(np.max(np.abs((0.5 * phidot**2 + v_arr) - rho_q)))
@@ -186,28 +193,33 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
     min_phidot = float(np.min(phidot))
     min_psidot = float(np.min(Psidot))
 
-    n_bounces = int(math.floor(q[-1] / math.pi))
-    b_idx = [int(np.argmin(np.abs(q - n * math.pi))) for n in range(n_bounces + 1)]
-    dNs = np.diff([float(ln_a[i]) for i in b_idx])
+    bounces = sol.y_events[0]
+    n_bounces = len(bounces) - 1
+    dNs = np.diff(bounces[:, 0])
 
     require(n_bounces >= 55, f"Expected >= 55 bounces, got {n_bounces}")
+    require(np.allclose(bounces[:, 3], np.arange(n_bounces + 1) * math.pi, rtol=0, atol=1e-10),
+            "Missing or duplicate screened bounce")
     require(max_err < 1e-10, f"Constraint error too high: {max_err}")
     require(min_phidot > 0.1, f"min(phidot) = {min_phidot}")
     require(min_psidot > 1e-4, f"X = 0 approached! min(Psidot) = {min_psidot}")
 
-    G_ratio_005 = 1.0 / (1.0 + 2.0 * DELTA0 * math.exp(-0.05 / X_SCREEN))
-    require(G_ratio_005 > 0.9999999999)
+    static, differential = screened_gravity_ratios(0.05, DELTA0, X_SCREEN)
+    q_ref = math.acos(math.sqrt(0.05))
+    _, c2q, _, _, _, dr, H_ref, rho_ref = cuscuton_bg(q_ref)
+    require(abs(static - 3 * H_ref**2 / rho_ref) < 1e-12, "Static Friedmann ratio mismatch")
+    require(abs(differential + c2q / dr) < 1e-12, "Differential Friedmann ratio mismatch")
 
     last5 = dNs[-5:]
     require(float(np.max(last5) - np.min(last5)) < 1e-3, f"Cycle drift: {last5}")
     dN_lim = float(np.mean(last5))
     gamma_lim = math.exp(-3.0 * dN_lim)
 
-    idx15 = b_idx[15]
+    _, phi15, phidot15, _ = bounces[15]
     lc_state = {
         "bounce_index": 15,
-        "phi_mod_P": float(phi[idx15] % P_PERIOD),
-        "phidot": float(phidot[idx15]),
+        "phi_mod_P": float(phi15 % P_PERIOD),
+        "phidot": float(phidot15),
         "Delta_N_cycle": dN_lim,
     }
 
@@ -218,10 +230,13 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
         "t_span": [0.0, 300.0],
         "num_bounces": n_bounces,
         "max_abs_energy_constraint_error": max_err,
+        "restart_constraint_error": _restart_constraint_error(lc_state),
         "min_phidot": min_phidot,
         "min_Psidot": min_psidot,
         "min_X_cuscuton": 0.5 * min_psidot**2,
-        "G_cosmo_over_G_N_at_x0p05": G_ratio_005,
+        "static_3H2_over_rho_at_x0p05": static,
+        "differential_d3H2_drho_at_x0p05": differential,
+        "inverse_drho_dx_at_x0p05": float(1.0 / dr),
         "last5_Delta_N_cycle": [float(v) for v in last5],
         "limit_cycle_Delta_N": dN_lim,
         "derived_gamma_exp_minus_3dN": gamma_lim,
@@ -230,8 +245,22 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
     return summary, lc_state
 
 
+def _restart_constraint_error(lc_state: dict) -> float:
+    """Check the actual state after wrapping both q and phi to the new cycle."""
+    v, _ = V_and_Vp(lc_state["phi_mod_P"])
+    return abs(0.5 * lc_state["phidot"]**2 + float(v) - float(cuscuton_bg(0.0)[-1]))
+
+
+def _negative_time_fraction(crossings: np.ndarray, duration: float) -> float:
+    """For positive endpoints, pairs of sign changes bound negative intervals."""
+    require(duration > 0 and len(crossings) % 2 == 0 and np.all(np.diff(crossings) > 0)
+            and np.all((0 < crossings) & (crossings < duration)), "Invalid sound-speed crossings")
+    return float(np.sum(crossings[1::2] - crossings[::2]) / duration)
+
+
 def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
     """Integrate 2-basis canonical (zeta, Pi) through 5 bounces + 5 turnarounds."""
+    require(_restart_constraint_error(lc_state) < 1e-10, "Off-constraint V1b bounce restart")
     phi_lc = lc_state["phi_mod_P"]
     phidot_lc = lc_state["phidot"]
 
@@ -284,6 +313,9 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
 
     stop_5cy.terminal = True
 
+    def cs2_zero(_t: float, y: np.ndarray, k_val: float) -> float:
+        return eval_Qs_cs2(*y[:4], k_val)[1]
+
     results = {}
     for k_val in [0.01, 0.1, 1.0, 5.0, 20.0]:
         y0 = [0.0, phi_lc, phidot_lc, 0.0, 1.0, 0.0, 0.0, 1.0]
@@ -292,7 +324,7 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
             (0.0, 60.0),
             y0,
             args=(k_val,),
-            events=stop_5cy,
+            events=(stop_5cy, cs2_zero),
             method="DOP853",
             rtol=1e-11,
             atol=1e-13,
@@ -315,7 +347,11 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
         min_qs = float(np.min(qs_vals))
         min_cs2 = float(np.min(cs2_vals))
         max_cs2 = float(np.max(cs2_vals))
-        frac_neg = float(np.mean(cs2_vals < 0.0))
+        # Both endpoints are bounces with positive c_s^2; consecutive zeroes
+        # then bracket the intervals of negative c_s^2 in cosmic time.
+        require(cs2_vals[0] > 0 and cs2_vals[-1] > 0, f"Nonpositive endpoint c_s^2 at k={k_val}")
+        frac_neg = _negative_time_fraction(sol.t_events[1], sol.t[-1])
+        require((min_cs2 < 0) == (frac_neg > 0), f"Sound-speed event mismatch at k={k_val}")
         require(min_qs > 0.0, f"Ghost Q_s <= 0 at k={k_val}: {min_qs}")
 
         max_z1 = float(np.max(np.abs(z1)))
@@ -324,7 +360,7 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
         elif k_val == 0.1:
             require(max_z1 < 1.2, f"k=0.1 grew unexpectedly: {max_z1}")
         else:
-            require(max_z1 < 10.0, f"Perturbation exceeded O(1) bound at k={k_val}: {max_z1}")
+            require(max_z1 < 10.0, f"Unexpected growth of basis 1 at k={k_val}: {max_z1}")
 
         results[str(k_val)] = {
             "t_end": float(sol.t[-1]),
@@ -333,8 +369,9 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
             "min_Qs": min_qs,
             "min_cs2": min_cs2,
             "max_cs2": max_cs2,
-            "frac_steps_cs2_negative_Jeans": frac_neg,
+            "frac_time_cs2_negative": frac_neg,
             "max_abs_zeta1": max_z1,
+            "max_abs_zeta2": float(np.max(np.abs(z2))),
             "zeta1_after_5cycles": float(z1[-1]),
             "zeta2_after_5cycles": float(z2[-1]),
             "transfer_matrix_T": [
@@ -356,7 +393,7 @@ def main() -> None:
         "screened_X_pos_limit_cycle": s2,
         "continuous_5cycle_perturbations": s3,
         "open_theoretical_questions": [
-            "Bounded IR Jeans window at turnarounds: c_s^2(IR) = -5/9 for delta0 = 1.0 (already strictly stable in UV with c_s^2(UV) >= +1/3, and 5-cycle O(1) modes k=0.01..20 stay bounded).",
+            "At the screened turnaround c_s^2(IR) = -5/9 and c_s^2(UV) = 1/3. The five sampled modes and five cycles do not establish a uniform or asymptotic bound.",
             "No Planckian UV completion of the effective non-analytic -sqrt(2X) term.",
             "Inhomogeneous 3D / Mixmaster anisotropy beyond Bianchi I.",
             "Cosmological V_ek / V_DE scale hierarchy (~10^100) for a realistic >= 60-e-fold CMB window.",
@@ -364,26 +401,28 @@ def main() -> None:
         ],
     }
     out_json = resolve_out_json(OUT_JSON)
-    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
-    print("=== 1. SYMBOLIC TURNAROUND NO-GO & TWO-SCALE CLOSURE ===")
+    print("=== 1. SYMBOLIC TURNAROUND LIMIT & TWO-SCALE CLOSURE ===")
     print(f"H=0 laws: Q_s={s1['Q_s_H0']}, c_s^2(UV)={s1['cs2_H0_UV']}, c_s^2(IR)={s1['cs2_H0_IR']}")
-    print(f"Single-scale BBN conflict (delta=0.05): G_cosmo/G_N={s1['single_scale_bbn_G_ratio_min']:.3f}, "
+    print(f"Single-scale example (assumed delta=0.05): low-density 3H^2/rho={s1['single_scale_bbn_G_ratio_min']:.3f}, "
           f"r_turn={s1['single_scale_bbn_r_turn']:.3f} => c_s^2(UV)={s1['single_scale_bbn_cs2_UV']:.3f} < 0")
     print(f"Two-scale C^inf closure (delta0={DELTA0}): r_turn={s1['two_scale_r_turn']:+.3f} => "
           f"c_s^2(UV)={s1['two_scale_cs2_UV_turn']:+.3f} > 0, c_s^2(IR)={s1['two_scale_cs2_IR_turn_Jeans']:+.3f}")
 
     print("\n=== 2. 59-CYCLE X > 0 SCREENED LIMIT CYCLE ===")
     print(f"Bounces={s2['num_bounces']}, max|constraint err|={s2['max_abs_energy_constraint_error']:.2e}")
-    print(f"min(phidot)={s2['min_phidot']:.4f}, min(Psidot)={s2['min_Psidot']:.5f} (> 0 strictly everywhere!)")
-    print(f"G_cosmo/G_N(x=0.05) = {s2['G_cosmo_over_G_N_at_x0p05']:.12f}")
+    print(f"min(phidot)={s2['min_phidot']:.4f}, min(Psidot)={s2['min_Psidot']:.5f} (sampled)")
+    print(f"x=0.05: 3H^2/rho = {s2['static_3H2_over_rho_at_x0p05']:.8f}, "
+          f"d(3H^2)/d(rho) = {s2['differential_d3H2_drho_at_x0p05']:.8f}")
     print(f"Limit cycle Delta_N={s2['limit_cycle_Delta_N']:.5f} => gamma=exp(-3*dN)={s2['derived_gamma_exp_minus_3dN']:.5f}")
 
     print("\n=== 3. CONTINUOUS 2-BASIS PERTURBATIONS THROUGH 5 BOUNCES + 5 TURNAROUNDS ===")
     for k_str, row in s3.items():
         print(f"  k={k_str:4s}: W_err={row['max_wronskian_error']:.2e}, min_Qs={row['min_Qs']:.3f}, "
-              f"cs2_min={row['min_cs2']:+.3f} (frac<0: {row['frac_steps_cs2_negative_Jeans']:.3f}), "
-              f"max|z1|={row['max_abs_zeta1']:.4f}, z1(5cy)={row['zeta1_after_5cycles']:+.4f}")
+              f"cs2_min={row['min_cs2']:+.3f} (frac time<0: {row['frac_time_cs2_negative']:.3f}), "
+              f"max|z1|={row['max_abs_zeta1']:.4f}, max|z2|={row['max_abs_zeta2']:.4f}, "
+              f"z1(5cy)={row['zeta1_after_5cycles']:+.4f}")
     print(f"\nSaved JSON -> {out_json}")
 
 

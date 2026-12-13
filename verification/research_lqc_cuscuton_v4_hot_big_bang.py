@@ -1,30 +1,10 @@
 #!/usr/bin/env python3
-"""
-V4 Hot Big Bang Closure for Screened LQC-Cuscuton Cyclic Cosmology.
+"""Screened LQC-cuscuton: calibrated five-branch background and conditional diagnostics.
 
-NOTE ON SCOPE AND HONESTY:
-- Standalone cyclic cosmology EFT (NOT derived from legacy NVG; bounce density
-  rho_c is a free EFT scale bounded by CMB A_s, pulsar PPN, and BBN GW bounds).
-- Calibrated parameters vs genuine predictions are separated explicitly.
-
-Sections:
-1. Self-consistent 112-order (V_DE/rho_c = rho_DE_obs/E_b^4 = 1.09e-112 at E_b = 2.20e16 GeV)
-   Hot Big Bang cyclic attractor:
-   - Integrates the two-scale C^inf IR-screened X > 0 law directly in the 5-branch ODE,
-     verifying Psiddot > 0 dynamically at all turnarounds.
-   - Uses a C^3-smooth post-bounce activation switch S(theta/3) at theta = nabla_mu u^mu = 3H = 0
-     (covariant local source Q_{r,m} = c_{Gamma,{r,m}} (u^mu d_mu phi)^4 S(theta/3),
-     eliminating the Theta(H) discontinuity) and dense_output root-finding for exact z_eq and (w0, wa).
-   - Tracks BOTH peak radiation temperature T_peak (during kination) and T_reh (radiation domination).
-   - Wide-shift initial-condition attractor convergence (phi0 in [-10, +10] + nonzero rho_r0 = 1e-4).
-   - 10-order reheating stability phase diagram identifying plateau-capture and peak-EFT bounds.
-2. Exact two-sided T_reh and E_b window: BBN GW Delta N_eff < 0.3 vs strict T_peak <= 0.2 M_*
-   (and delayed-thermalization T_reh <= 0.2 M_*).
-3. Exact 2-field (c_ek, A_turn) band via covariant entropic perturbation Q_s (with W_NN and
-   field-space Ricci curvature R_fs) cross-checked against nonlinear delta-N, using the
-   k_CMB = 0.05 Mpc^-1 pivot derived from V4 expansion history.
-4. Thawing Dark Energy (w_0, w_a) extraction + exact turnaround G_eff/G_N screening audit +
-   direct 2-basis turnaround perturbation audit across V4's actual screening transition.
+The periodic one-field cycles and constant-slope two-field conversion are
+separate models. The GW window is an analytic estimate, not a joint fit.
+The scalar transfer diagnostic retains homogeneous fluids but not their
+independent perturbations. No UV operators are evolved in that diagnostic.
 """
 
 from __future__ import annotations
@@ -36,33 +16,39 @@ from pathlib import Path
 
 import numpy as np
 from scipy.integrate import solve_ivp
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 
 from cuscuton_common import (
     ALPHA_SQRT,
     A_S_PLANCK,
+    E_B_BENCH_GEV,
     G_STAR_REH,
     M_PL_GEV,
     M_STAR_MAX_GEV,
     RHO_DE_OBS_GEV4,
+    T_REH_BENCH_GEV,
     compute_cmb_pivot_efolds,
     covariant_entropic_params,
-    extrapolate_cmb_observables,
     invert_screened_rho_to_x,
     make_twofield_ekpyrotic,
     require,
     resolve_out_json,
+    screened_gravity_ratios,
     smooth_hubble_gate,
 )
 
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_v4_hot_big_bang.json")
-E_B_BENCH_GEV = 2.20e16
-V_DE_BENCH = RHO_DE_OBS_GEV4 / (E_B_BENCH_GEV**4)  # ~1.094e-112 consistent with E_b = 2.20e16 GeV
+RHO_DE_TARGET = RHO_DE_OBS_GEV4 / E_B_BENCH_GEV**4
+OMEGA_DE_TODAY = 0.69
+Z_EQ_TARGET = 3413.6
+# Parameters of the potential, not measured densities. See calibrate_hbb().
+V_DE_BENCH = 1.15714313e-111
+F_MAT_BENCH = 2.52529848e-24
 
 
 # ---------------------------------------------------------------------------
-# Potential & 5-branch zero-drift HBB solver (handles 10^-112 dynamic range)
+# Potential & five-branch HBB solver (handles 10^-112 dynamic range)
 # ---------------------------------------------------------------------------
 def make_periodic_hbb_potential(
     V_DE: float = V_DE_BENCH,
@@ -108,7 +94,7 @@ def make_periodic_hbb_potential(
 def simulate_hbb_cycles(
     V_DE: float = V_DE_BENCH,
     c_gam_r: float = 3e-8,
-    f_mat: float = 1.40e-24,
+    f_mat: float = F_MAT_BENCH,
     P: float = 40.0,
     V_ek: float = 0.25,
     c_de: float = 1.3,
@@ -123,12 +109,27 @@ def simulate_hbb_cycles(
     H_sw: float = 0.01,
     E_b_ref_GeV: float = E_B_BENCH_GEV,
     record_trace: bool = False,
+    expansion_max_step: float = 0.5,
+    capture_turnaround: bool = False,
 ) -> dict:
+    """Evolve bounce-to-bounce. closed means all events fired, not an attractor test.
+
+    V_DE sets the potential amplitude; the screening scale is tied instead
+    to the target physical density. Changing c_de generally requires refitting.
+    """
+    if capture_turnaround and not use_ir_screening:
+        raise ValueError("The x=10 x_s entrance requires IR screening")
     V_and_dV = make_periodic_hbb_potential(V_DE=V_DE, P=P, V_ek=V_ek, c_de=c_de, alpha=alpha)
     H_floor = math.sqrt(V_DE / 3.0)
     c_gam_m = f_mat * c_gam_r
     d0 = delta0 if use_ir_screening else 0.0
-    x_s = x_s_over_xtoday * (V_DE / 0.69) if use_ir_screening else 0.0
+    # rho(x0) = rho_DE,obs / Omega_DE,0 with x_s / x0 fixed.
+    target_today = RHO_DE_OBS_GEV4 / E_b_ref_GeV**4 / OMEGA_DE_TODAY
+    x_s = 0.0
+    if use_ir_screening:
+        if x_s_over_xtoday <= 0.0:
+            raise ValueError("Screening requires a positive x_s/x_today")
+        x_s = target_today / (1.0 / x_s_over_xtoday - 2.0 * d0 * math.expm1(-1.0 / x_s_over_xtoday))
 
     def screened_factors(rt: float) -> tuple[float, float, float]:
         x = invert_screened_rho_to_x(rt, d0, x_s)
@@ -179,7 +180,7 @@ def simulate_hbb_cycles(
         ]
         return solve_ivp(
             rhs, (0.0, 20.0), y0_lin, method="DOP853", rtol=1e-10, atol=atols,
-            events=stop_event, max_step=0.05,
+            events=stop_event, max_step=0.05, dense_output=True,
         )
 
     def integrate_ta_branch(y0_log, stop_event, h_scale: float):
@@ -197,8 +198,8 @@ def simulate_hbb_cycles(
 
         atols = [1e-10, 1e-10 * h_scale, 1e-9, 1e-9, 1e-10 * h_scale, 1e-9]
         return solve_ivp(
-            rhs, (0.0, 50.0), y0_log, method="DOP853", rtol=1e-9, atol=atols,
-            events=stop_event, max_step=0.1,
+            rhs, (0.0, 350.0), y0_log, method="DOP853", rtol=1e-9, atol=atols,
+            events=stop_event, max_step=0.1, dense_output=True,
         )
 
     def integrate_alg_branch(y0_5, sign_H: float, stop_event, tau_max: float = 600.0):
@@ -230,7 +231,7 @@ def simulate_hbb_cycles(
         atols = [1e-10, 1e-15 * H_floor, 1e-9, 1e-9, 1e-9]
         return solve_ivp(
             rhs, (0.0, tau_max), y0_5, method="DOP853", rtol=1e-9, atol=atols,
-            events=stop_event, max_step=0.5, dense_output=True,
+            events=stop_event, max_step=expansion_max_step, dense_output=True,
         )
 
     V0, _ = V_and_dV(phi0_shift)
@@ -238,6 +239,12 @@ def simulate_hbb_cycles(
     v0 = math.sqrt(2.0 * (rho_bounce - V0 - rho_r0))
     y_b = np.array([phi0_shift, v0, rho_r0, 0.0, 0.0, 0.0], dtype=float)
 
+    def failure(sol, stage):
+        return {"closed": False, "fail_stage": f"{stage}_c{cyc}", "cycles": cycles,
+                "reason": "time_limit" if sol.success else "solver_failure", "message": sol.message}
+
+    if n_cycles < 1:
+        raise ValueError("At least one cycle is required")
     cycles = []
     trace = [] if record_trace else None
     rad_pref = math.pi**2 * G_STAR_REH / 30.0
@@ -252,7 +259,7 @@ def simulate_hbb_cycles(
         ev_exit_b.terminal = True
         s1 = integrate_bounce_branch(y_b, ev_exit_b, reheat_on=True)
         if len(s1.t_events[0]) == 0:
-            return {"closed": False, "fail_stage": f"bounce_exit_c{cyc}", "cycles": cycles}
+            return failure(s1, "bounce_exit")
         ye1 = s1.y_events[0][0]
         Ve1, _ = V_and_dV(ye1[0])
         rte1 = 0.5 * ye1[1] ** 2 + Ve1 + max(ye1[2], 0.0) + max(ye1[3], 0.0)
@@ -277,99 +284,108 @@ def simulate_hbb_cycles(
             tau_max=600.0,
         )
         if len(s2.t_events[0]) == 0:
-            return {"closed": False, "fail_stage": f"expansion_plateau_trap_c{cyc}", "cycles": cycles}
+            return failure(s2, "expansion_plateau_trap")
         ye2 = s2.y_events[0][0]
 
-        N_kin = N_rad = N_mat = N_de = 0.0
-        max_Om_r = max_Om_m = 0.0
-        rho_reh = 0.0
-        phi_frz = 0.0
-        Ns_arr = s2.y[4]
-        Om_phis = np.zeros(len(s2.t))
-        Om_ms = np.zeros(len(s2.t))
-        ur_um_diff = np.zeros(len(s2.t))
+        def components(y):
+            phi, v, ur, um, N = y
+            V, _ = V_and_dV(phi)
+            return 0.5 * v * v, V, math.exp(ur), math.exp(um), float(N)
 
-        # Peak radiation density occurs near the end of s1 or start of s2
-        rr_s1 = np.maximum(s1.y[2], 0.0)
-        rr_s2 = np.exp(np.clip(s2.y[2], -700.0, 5.0))
-        if float(np.max(rr_s1)) >= float(np.max(rr_s2)):
-            idx_pk = int(np.argmax(rr_s1))
-            rho_r_peak = float(rr_s1[idx_pk])
-            dN_at_peak = float(s1.y[5, idx_pk] - N_start)
-        else:
-            idx_pk = int(np.argmax(rr_s2))
-            rho_r_peak = float(rr_s2[idx_pk])
-            dN_at_peak = float(s2.y[4, idx_pk] - N_start)
+        nodes = [components(y) for y in s2.y.T]
 
-        for j in range(len(s2.t)):
-            phi_j, v_j, ur_j, um_j, N_j = s2.y[:, j]
-            V_j, _ = V_and_dV(phi_j)
-            rr = math.exp(min(max(ur_j, -700.0), 5.0))
-            rm = math.exp(min(max(um_j, -700.0), 5.0))
-            rk = 0.5 * v_j * v_j
-            rphi = rk + V_j
-            rt = max(rphi + rr + rm, 1e-300)
-            Om_r, Om_m, Om_k, Om_v = rr / rt, rm / rt, rk / rt, V_j / rt
-            Om_ms[j] = Om_m
-            Om_phis[j] = rphi / rt
-            ur_um_diff[j] = ur_j - um_j
-            if Om_r > max_Om_r:
-                max_Om_r = Om_r
-            if Om_r > 0.5 and rho_reh == 0.0:
-                rho_reh = rt
-                phi_frz = phi_j
-            if Om_m > max_Om_m:
-                max_Om_m = Om_m
-            if j < len(s2.t) - 1:
-                dN_j = max(0.0, float(Ns_arr[j + 1] - N_j))
-                if Om_r + Om_m > 0.5:
-                    if Om_r >= Om_m:
-                        N_rad += dN_j
-                    else:
-                        N_mat += dN_j
-                elif Om_k > 0.5:
-                    N_kin += dN_j
-                elif Om_v > 0.5:
-                    N_de += dN_j
+        def state(t):
+            return components(s2.sol(t))
 
-        def eval_s2_dense(tau: float) -> tuple[float, float, float, float, float]:
-            phi_d, v_d, ur_d, um_d, N_d = s2.sol(tau)
-            V_d, _ = V_and_dV(phi_d)
-            rr_d = math.exp(min(max(ur_d, -700.0), 5.0))
-            rm_d = math.exp(min(max(um_d, -700.0), 5.0))
-            rk_d = 0.5 * v_d * v_d
-            rphi_d = rk_d + V_d
-            rt_d = max(rphi_d + rr_d + rm_d, 1e-300)
-            w_phi_d = (rk_d - V_d) / max(abs(rphi_d), 1e-300) if rphi_d > 0.0 else -1.0
-            return float(rphi_d / rt_d), float(w_phi_d), float(N_d), float(ur_d - um_d), float(rt_d)
+        def crossings(fn):
+            vals = [fn(*y) for y in nodes]
+            return [brentq(lambda t: fn(*state(t)), lo, hi)
+                    for lo, hi, left, right in zip(s2.t, s2.t[1:], vals, vals[1:])
+                    if (left < 0) != (right < 0)]
 
-        z_eq_est = None
-        w0_val = wa_val = None
-        idx_mat_dom = np.where(Om_ms > 0.5)[0]
-        if len(idx_mat_dom) > 0:
-            i_m0 = int(idx_mat_dom[0])
-            i_eq_lo = i_m0
-            while i_eq_lo > 0 and ur_um_diff[i_eq_lo] < 0.0:
-                i_eq_lo -= 1
-            tau_eq = None
-            if ur_um_diff[i_eq_lo] * ur_um_diff[i_eq_lo + 1] <= 0.0:
-                tau_eq = brentq(lambda t: eval_s2_dense(t)[3], float(s2.t[i_eq_lo]), float(s2.t[i_eq_lo + 1]))
+        # Integrate phase lengths between physical events, not left endpoints of solver steps.
+        hot = crossings(lambda k, V, r, m, N: r + m - k - V)
+        equality = crossings(lambda k, V, r, m, N: r - m)
+        thaw = crossings(lambda k, V, r, m, N: k - V)
+        times = sorted({0.0, *hot, *equality, *thaw, float(s2.t[-1])})
+        # Strong reheating can already reach equality during the linear-density branch.
+        def bounce_fraction(t):
+            phi, vel, rr, rm, _, _ = s1.sol(t)
+            return rr - (0.5 * vel**2 + V_and_dV(phi)[0] + rm)
 
-            post_m = np.where(Om_phis[i_m0:] >= 0.69)[0]
-            if len(post_m) > 0 and tau_eq is not None:
-                i_today = i_m0 + int(post_m[0])
-                tau_0 = brentq(lambda t: eval_s2_dense(t)[0] - 0.69, float(s2.t[i_today - 1]), float(s2.t[i_today]))
-                _, w0_exact, N0_exact, _, _ = eval_s2_dense(tau_0)
-                _, _, N_eq_exact, _, _ = eval_s2_dense(tau_eq)
-                z_eq_est = float(math.exp(N0_exact - N_eq_exact) - 1.0)
+        rho_reh = phi_frz = 0.0
+        N_kin = float(ye1[5] - N_start)
+        N_rad = N_mat = N_de = N_late_kin = 0.0
+        if bounce_fraction(s1.t[0]) >= 0.0 or bounce_fraction(s1.t[-1]) >= 0.0:
+            t_reh = (s1.t[0] if bounce_fraction(s1.t[0]) >= 0.0
+                     else brentq(bounce_fraction, s1.t[0], s1.t[-1]))
+            phi_frz, _, rho_reh, _, _, n_reh = s1.sol(t_reh)
+            N_kin, N_rad = float(n_reh - N_start), float(ye1[5] - n_reh)
+        for left, right in zip(times, times[1:]):
+            k, V, r, m, _ = state((left + right) / 2)
+            length = state(right)[4] - state(left)[4]
+            if r + m > k + V:
+                if r >= m:
+                    N_rad += length
+                else:
+                    N_mat += length
+            elif V > k:
+                N_de += length
+            elif N_rad > 0 or N_de > 0:
+                N_late_kin += length
+            else:
+                N_kin += length
+
+        max_Om_r = max(r / (k + V + r + m) for k, V, r, m, _ in nodes)
+        max_Om_m = max(m / (k + V + r + m) for k, V, r, m, _ in nodes)
+        reh = crossings(lambda k, V, r, m, N: r - (k + V + m))
+        if reh and not rho_reh:
+            rho_reh = state(reh[0])[2]
+            phi_frz = s2.sol(reh[0])[0]
+
+        # Refine a peak in each branch's dense output, including endpoint maxima.
+        def peak(sol, logarithmic):
+            def radiation(t):
+                rr = sol.sol(t)[2]
+                return math.exp(rr) if logarithmic else float(rr)
+
+            idx = int(np.argmax(sol.y[2]))
+            lo, hi = sol.t[max(0, idx - 1)], sol.t[min(idx + 1, len(sol.t) - 1)]
+            opt = minimize_scalar(lambda t: -radiation(t), bounds=(lo, hi), method="bounded",
+                                  options={"xatol": 1e-12})
+            t_peak = max((lo, hi, opt.x), key=radiation)
+            return radiation(t_peak), float(sol.sol(t_peak)[-1] - N_start)
+
+        rho_r_peak, dN_at_peak = max(peak(s1, False), peak(s2, True))
+        z_eq_est = w0_val = wa_val = None
+        rho_phi_today = x_today = N_today = N_eq = None
+        if equality and max_Om_m > 0.5:
+            tau_eq = equality[0]
+            today = crossings(lambda k, V, r, m, N: k + V - OMEGA_DE_TODAY * (k + V + r + m))
+            tau_0 = next((t for t in today if t > tau_eq), None)
+            if tau_0 is not None:
+                k, V, r, m, N0 = state(tau_0)
+                rho_phi_today = float(k + V)
+                x_today = screened_factors(rho_phi_today + r + m)[0]
+                N_today = float(N0 - N_start)
+                N_eq = float(state(tau_eq)[4] - N_start)
+                z_eq_est = math.expm1(N_today - N_eq)
                 if extract_w0_wa:
-                    w0_val = float(w0_exact)
-                    tau_lo = brentq(lambda t: eval_s2_dense(t)[2] - (N0_exact - 0.5), float(s2.t[0]), tau_0)
-                    t_grid = np.linspace(tau_lo, tau_0, 50)
-                    samples = [eval_s2_dense(float(tg)) for tg in t_grid]
-                    a_arr = np.array([math.exp(sp_i[2] - N0_exact) for sp_i in samples])
-                    w_arr = np.array([sp_i[1] for sp_i in samples])
-                    wa_val = float(np.polyfit(1.0 - a_arr, w_arr, 1)[0])
+                    # Fit w(a)=w0+wa(1-a) with the intercept fixed at the measured w0.
+                    w0_val = float((k - V) / (k + V))
+                    tau_lo = brentq(lambda t: state(t)[4] - (N0 - 0.5), 0.0, tau_0)
+                    samples = np.asarray([state(t) for t in np.linspace(tau_lo, tau_0, 50)])
+                    da = -np.expm1(samples[:, 4] - N0)
+                    w = (samples[:, 0] - samples[:, 1]) / (samples[:, 0] + samples[:, 1])
+                    wa_val = float(da @ (w - w0_val) / (da @ da))
+
+        if capture_turnaround and cyc == n_cycles:
+            def entry(t):
+                k, V, r, m, _ = state(t)
+                return screened_factors(k + V + r + m)[0] / x_s - 10.0
+
+            t_in = brentq(entry, 0, s2.t[-1])
+            ta_data = (x_s, s2.sol(t_in), ye2)
 
         Ve2, _ = V_and_dV(ye2[0])
         rte2 = 0.5 * ye2[1] ** 2 + Ve2 + math.exp(min(max(ye2[2], -700.0), 5.0)) + math.exp(min(max(ye2[3], -700.0), 5.0))
@@ -383,9 +399,13 @@ def simulate_hbb_cycles(
         ev_exit_ta.terminal = True
         s3 = integrate_ta_branch([ye2[0], ye2[1], ye2[2], ye2[3], He2, ye2[4]], ev_exit_ta, max(He2, 1e-70))
         if len(s3.t_events[0]) == 0:
-            return {"closed": False, "fail_stage": f"turnaround_c{cyc}", "cycles": cycles}
+            return failure(s3, "turnaround")
         ye3 = s3.y_events[0][0]
 
+        tau_turn = brentq(lambda t: s3.sol(t)[4], 0, s3.t[-1], xtol=1e-14)
+        pt, vt, urt, umt, _, N_turn = s3.sol(tau_turn)
+        kt = 0.5 * vt**2
+        residual_ta = abs(kt + V_and_dV(pt)[0] + math.exp(urt) + math.exp(umt)) / kt
         min_psidot_ta = float("inf")
         for j in range(len(s3.t)):
             pj, vj, urj, umj, _, _ = s3.y[:, j]
@@ -414,9 +434,8 @@ def simulate_hbb_cycles(
         ev_enter_b.terminal = True
         s4 = integrate_alg_branch([ye3[0], ye3[1], ye3[2], ye3[3], ye3[5]], -1.0, ev_enter_b, tau_max=600.0)
         if len(s4.t_events[0]) == 0:
-            return {"closed": False, "fail_stage": f"contraction_c{cyc}", "cycles": cycles}
+            return failure(s4, "contraction")
         ye4 = s4.y_events[0][0]
-        N_contr = float(ye4[4] - ye3[5])
 
         Ve4, _ = V_and_dV(ye4[0])
         rr4 = math.exp(min(max(ye4[2], -700.0), 5.0))
@@ -432,7 +451,7 @@ def simulate_hbb_cycles(
         ev_hit_b.terminal = True
         s5 = integrate_bounce_branch([ye4[0], ye4[1], rr4, rm4, He4, ye4[4]], ev_hit_b, reheat_on=False)
         if len(s5.t_events[0]) == 0:
-            return {"closed": False, "fail_stage": f"bounce_entry_c{cyc}", "cycles": cycles}
+            return failure(s5, "bounce_entry")
         ye5 = s5.y_events[0][0]
         Ve5, _ = V_and_dV(ye5[0])
         rte5 = 0.5 * ye5[1] ** 2 + Ve5 + max(ye5[2], 0.0) + max(ye5[3], 0.0)
@@ -445,8 +464,11 @@ def simulate_hbb_cycles(
             {
                 "cycle": cyc,
                 "dN_total": dN_tot,
-                "N_contraction": N_contr,
+                "N_expansion": float(N_turn - N_start),
+                "N_expansion_after_s2": float(N_turn - ye2[4]),
+                "N_contraction": float(ye5[5] - N_turn),
                 "N_kination": float(N_kin),
+                "N_late_kinetic": float(N_late_kin),
                 "N_radiation": float(N_rad),
                 "N_matter": float(N_mat),
                 "N_HBB_rad_plus_mat": float(N_rad + N_mat),
@@ -454,6 +476,12 @@ def simulate_hbb_cycles(
                 "max_Omega_r": float(max_Om_r),
                 "max_Omega_m": float(max_Om_m),
                 "z_eq_est": z_eq_est,
+                "N_equality": N_eq,
+                "N_today": N_today,
+                "rho_phi_today": rho_phi_today,
+                "x_today": x_today,
+                "x_s": x_s,
+                "turnaround_constraint_error": float(residual_ta),
                 "rho_r_peak": float(rho_r_peak),
                 "dN_at_rho_r_peak": float(dN_at_peak),
                 "rho_reh": float(rho_reh),
@@ -461,6 +489,9 @@ def simulate_hbb_cycles(
                 "T_peak_GeV": float(T_peak_GeV),
                 "phi_freeze_mod_P": float(phi_frz % P),
                 "phi_bounce_mod_P": float(ye5[0] % P),
+                "phidot_bounce": float(ye5[1]),
+                "rho_r_bounce": float(ye5[2]),
+                "rho_m_bounce": float(ye5[3]),
                 "min_Psidot_turnaround": float(min_psidot_ta),
                 "bounce_exit_H_rel_err": float(err_b1),
                 "turnaround_H_rel_err": float(err_ta),
@@ -470,47 +501,61 @@ def simulate_hbb_cycles(
             }
         )
         if trace is not None:
-            for j in range(len(s1.t)):
-                ph_j, v_j, rr_j, rm_j, _H_j, N_j = s1.y[:, j]
-                V_j, _ = V_and_dV(float(ph_j))
-                rk_j = 0.5 * float(v_j) ** 2
-                rr_j = max(float(rr_j), 1e-300)
-                rm_j = max(float(rm_j), 1e-300)
-                rphi_j = rk_j + V_j
-                rt_j = max(rphi_j + rr_j + rm_j, 1e-300)
-                trace.append((cyc, float(N_j), rt_j, rr_j, rm_j, rk_j, float(V_j), rk_j / rt_j, rr_j / rt_j, rm_j / rt_j, rphi_j / rt_j))
-            for tau_d in np.linspace(float(s2.t[0]), float(s2.t[-1]), 350):
-                ph_d, v_d, ur_d, um_d, N_d = s2.sol(float(tau_d))
-                V_d, _ = V_and_dV(float(ph_d))
-                rk_d = 0.5 * float(v_d) ** 2
-                rr_d = math.exp(min(max(float(ur_d), -700.0), 5.0))
-                rm_d = math.exp(min(max(float(um_d), -700.0), 5.0))
-                rphi_d = rk_d + V_d
-                rt_d = max(rphi_d + rr_d + rm_d, 1e-300)
-                trace.append((cyc, float(N_d), rt_d, rr_d, rm_d, rk_d, float(V_d), rk_d / rt_d, rr_d / rt_d, rm_d / rt_d, rphi_d / rt_d))
-            for j in range(len(s4.t)):
-                ph_j, v_j, ur_j, um_j, N_j = s4.y[:, j]
-                V_j, _ = V_and_dV(float(ph_j))
-                rk_j = 0.5 * float(v_j) ** 2
-                rr_j = math.exp(min(max(float(ur_j), -700.0), 5.0))
-                rm_j = math.exp(min(max(float(um_j), -700.0), 5.0))
-                rphi_j = rk_j + V_j
-                rt_j = max(abs(rphi_j) + rr_j + rm_j, 1e-300)
-                trace.append((cyc, float(N_j), max(rphi_j + rr_j + rm_j, 1e-300), rr_j, rm_j, rk_j, float(V_j), rk_j / rt_j, rr_j / rt_j, rm_j / rt_j, rphi_j / rt_j))
+            for sol, log_fluids in ((s1, False), (s2, True), (s3, True), (s4, True), (s5, False)):
+                for point in sol.y.T:
+                    ph, vel, rr, rm, *_, N = point
+                    if log_fluids:
+                        rr, rm = math.exp(rr), math.exp(rm)
+                    V = V_and_dV(ph)[0]
+                    k = 0.5 * vel**2
+                    rt = max(k + V + rr + rm, 1e-300)
+                    trace.append((cyc, float(N), rt, rr, rm, k, V, k/rt, rr/rt, rm/rt, (k+V)/rt))
         y_b = ye5.copy()
 
     out = {"closed": True, "cycles": cycles}
+    if capture_turnaround:
+        out["turnaround_entry"] = ta_data
     if trace is not None:
         out["trace"] = trace
     return out
 
 
+def calibrate_hbb(c_de: float) -> tuple[float, float, dict]:
+    """Match absolute DE density and equality on cycle 2, not just the DE fraction.
+
+    At fixed radiation injection, matter dilution gives 1+z_eq proportional
+    to f_mat^(4/3) rho_today^(-1/3). Use that scaling to propose updates
+    and check both targets on a freshly integrated trajectory.
+    """
+    amplitude, branching = V_DE_BENCH, F_MAT_BENCH
+    for _ in range(8):
+        run = simulate_hbb_cycles(V_DE=amplitude, f_mat=branching, c_de=c_de,
+                                  n_cycles=2, extract_w0_wa=True)
+        require(run["closed"], f"Calibration failed at c_de={c_de}: {run}")
+        last = run["cycles"][-1]
+        require(last["rho_phi_today"] is not None, f"No matter/DE transition at c_de={c_de}")
+        density = last["rho_phi_today"] / RHO_DE_TARGET
+        redshift = (1 + last["z_eq_est"]) / (1 + Z_EQ_TARGET)
+        if max(abs(density - 1), abs(redshift - 1)) < 1e-6:
+            return amplitude, branching, last
+        amplitude /= density
+        branching /= redshift**0.75 * density**0.25
+    raise RuntimeError(f"Calibration did not converge at c_de={c_de}")
+
+
+def check_return_map(cycle: dict, reference: dict) -> None:
+    """Compare all homogeneous state variables at H=0 modulo P and the scale of a."""
+    require(abs(cycle["dN_total"] - reference["dN_total"]) < 1e-3, "Net expansion did not converge")
+    require(abs(cycle["phi_bounce_mod_P"] - reference["phi_bounce_mod_P"]) < 1e-4,
+            "Bounce phase did not converge")
+    for key in ("phidot_bounce", "rho_r_bounce", "rho_m_bounce"):
+        require(cycle[key] > 0 and math.isclose(cycle[key], reference[key], rel_tol=1e-5),
+                f"Return map mismatch for {key}: {cycle[key]} vs {reference[key]}")
+
+
 def section1_hot_big_bang_attractor() -> dict:
-    """Verify self-consistent 112-order IR-screened HBB attractor, wide shifts, and phase diagram."""
-    bench = simulate_hbb_cycles(
-        V_DE=V_DE_BENCH, c_gam_r=3e-8, f_mat=1.40e-24, P=40.0, c_de=1.3, alpha=1100.0,
-        n_cycles=5, E_b_ref_GeV=E_B_BENCH_GEV,
-    )
+    """Verify calibrated events, sampled initial conditions and reheating regimes."""
+    bench = simulate_hbb_cycles(extract_w0_wa=True)
     require(bench["closed"] and len(bench["cycles"]) == 5, f"Benchmark failed: {bench}")
     c2, c5 = bench["cycles"][1], bench["cycles"][4]
     require(c5["N_radiation"] > 42.0, f"Too few radiation e-folds: {c5['N_radiation']}")
@@ -519,9 +564,13 @@ def section1_hot_big_bang_attractor() -> dict:
     require(3300.0 <= c5["z_eq_est"] <= 3500.0, f"z_eq off Planck target ~3400: {c5['z_eq_est']}")
     require(c5["max_Omega_r"] > 0.999 and c5["max_Omega_m"] > 0.99, "Incomplete rad/mat domination")
     require(c5["T_peak_GeV"] < 0.2 * M_STAR_MAX_GEV, f"Peak temp exceeded 0.2*M_*: {c5['T_peak_GeV']}")
-    require(c5["T_reh_GeV"] > 1e9, f"T_reh unexpectedly low: {c5['T_reh_GeV']}")
-    require(abs(c5["dN_total"] - c2["dN_total"]) < 1e-3, "Limit cycle dN failed to lock")
-    require(abs(c5["phi_bounce_mod_P"] - c2["phi_bounce_mod_P"]) < 1e-4, "Limit cycle phi failed to lock")
+    require(abs(c5["T_reh_GeV"] / T_REH_BENCH_GEV - 1) < 1e-5, "Update the V2/V3 thermal anchor")
+    for cycle in bench["cycles"][1:]:
+        require(abs(cycle["rho_phi_today"] / RHO_DE_TARGET - 1) < 1e-6, "DE calibration drift")
+        require(abs(cycle["x_today"] / cycle["x_s"] - 1000) < 0.01, "Screening scale drift")
+        require(abs(cycle["z_eq_est"] - Z_EQ_TARGET) < 0.01, "Equality calibration drift")
+        require(cycle["turnaround_constraint_error"] < 1e-5, "Off-constraint at H=0")
+        check_return_map(cycle, c2)
     min_psidot_all = min(c["min_Psidot_turnaround"] for c in bench["cycles"])
     require(min_psidot_all > 1e-120, f"Turnaround X>0 screening violated: min_Psidot={min_psidot_all}")
     max_b_err = max(max(c["bounce_exit_H_rel_err"], c["bounce_entry_rho_err"]) for c in bench["cycles"])
@@ -530,50 +579,42 @@ def section1_hot_big_bang_attractor() -> dict:
 
     # Wide-shift initial-condition attractor check (phi0 in [-10, +10] + nonzero rho_r0)
     attractor_runs = []
-    ref_dN = None
-    ref_phi = None
-    for phi0_s, rr0 in [(-10.0, 0.0), (-0.4, 0.0), (0.0, 0.0), (+0.4, 0.0), (+10.0, 0.0), (0.0, 1e-4)]:
-        run = simulate_hbb_cycles(
-            V_DE=V_DE_BENCH, c_gam_r=3e-8, f_mat=1.40e-24, P=40.0, c_de=1.3, alpha=1100.0,
-            n_cycles=3, phi0_shift=phi0_s, rho_r0=rr0, E_b_ref_GeV=E_B_BENCH_GEV,
-        )
+    for phi0_s, rr0 in [(-10.0, 0.0), (-1.31, 0.0), (-0.4, 0.0), (0.0, 0.0), (+0.4, 0.0), (+10.0, 0.0), (0.0, 1e-4)]:
+        run = simulate_hbb_cycles(n_cycles=3, phi0_shift=phi0_s, rho_r0=rr0)
         require(run["closed"] and len(run["cycles"]) == 3, f"Attractor run failed at ({phi0_s}, {rr0})")
         dNs = [round(c["dN_total"], 4) for c in run["cycles"]]
-        pb3 = run["cycles"][-1]["phi_bounce_mod_P"]
-        dN3 = run["cycles"][-1]["dN_total"]
-        if ref_dN is None:
-            ref_dN, ref_phi = dN3, pb3
-        else:
-            require(abs(dN3 - ref_dN) < 1e-3, f"Attractor dN mismatch: {dN3} vs {ref_dN}")
-            require(abs(pb3 - ref_phi) < 1e-4, f"Attractor phi mismatch: {pb3} vs {ref_phi}")
+        third = run["cycles"][-1]
+        check_return_map(third, c2)
         attractor_runs.append(
             {
                 "phi0_shift": phi0_s,
                 "rho_r0": rr0,
                 "dN_cycles_1_to_3": dNs,
-                "phi_bounce3_mod_P": pb3,
+                "phi_bounce3_mod_P": third["phi_bounce_mod_P"],
+                "phidot_bounce3": third["phidot_bounce"],
+                "rho_r_bounce3": third["rho_r_bounce"],
+                "rho_m_bounce3": third["rho_m_bounce"],
             }
         )
 
     # 10-order Reheating Stability Phase Diagram (including T_peak vs M_* audit)
     phase_scan = []
-    for c_g in [1e-10, 1e-8, 3e-8, 1e-6, 1e-4, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 2.0]:
-        res = simulate_hbb_cycles(
-            V_DE=V_DE_BENCH, c_gam_r=c_g, f_mat=1.40e-24, P=40.0, c_de=1.3, alpha=1100.0,
-            n_cycles=3, E_b_ref_GeV=E_B_BENCH_GEV,
-        )
+    for c_g in [4e-12, 1e-10, 1e-8, 3e-8, 7e-8, 8e-8, 9e-8, 1e-6, 1e-4, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 2.0]:
+        res = simulate_hbb_cycles(c_gam_r=c_g, n_cycles=3)
         require(res["closed"], f"Phase scan failed at c_gam_r={c_g}: {res}")
         last = res["cycles"][-1]
         regime = (
-            "full_HBB_plateau_attractor"
+            "HBB_eras_present"
             if (last["N_matter"] > 5.0 and last["N_dark_energy"] > 1.0)
-            else "radiation_quenched_trough_skip_regime"
+            else "incomplete_HBB"
         )
         phase_scan.append(
             {
                 "c_gam_r": c_g,
                 "dN_cycle3": last["dN_total"],
                 "N_kin": last["N_kination"],
+                "z_eq_est": last["z_eq_est"],
+                "rho_phi_today": last["rho_phi_today"],
                 "N_rad": last["N_radiation"],
                 "N_mat": last["N_matter"],
                 "N_DE": last["N_dark_energy"],
@@ -586,15 +627,17 @@ def section1_hot_big_bang_attractor() -> dict:
             }
         )
 
-    require(phase_scan[2]["peak_below_0p2_Mstar"], "Benchmark c_gam_r=3e-8 must satisfy T_peak < 0.2*M_*")
-    require(not phase_scan[3]["peak_below_0p2_Mstar"], "c_gam_r=1e-6 exceeds T_peak < 0.2*M_*")
-    require(phase_scan[6]["regime"] == "full_HBB_plateau_attractor", "c_gam_r=3e-2 should capture plateau")
-    require(phase_scan[7]["regime"] == "radiation_quenched_trough_skip_regime", "c_gam_r=1e-1 should skip plateau")
-
+    by_coupling = {row["c_gam_r"]: row for row in phase_scan}
+    require(by_coupling[8e-8]["peak_below_0p2_Mstar"], "Peak ceiling crossed too early")
+    require(not by_coupling[9e-8]["peak_below_0p2_Mstar"], "Peak ceiling crossed too late")
+    require(by_coupling[3e-2]["regime"] == "HBB_eras_present", "Missing plateau")
+    require(by_coupling[1e-1]["regime"] == "incomplete_HBB", "Expected quenched reheating")
     alpha_pk = c5["rho_r_peak"] / (c5["rho_reh"] ** (1.0 / 3.0))
     return {
         "benchmark_E_b_GeV": E_B_BENCH_GEV,
         "benchmark_V_DE_over_rho_c": V_DE_BENCH,
+        "benchmark_f_mat": F_MAT_BENCH,
+        "target_rho_DE_over_rho_c": RHO_DE_TARGET,
         "benchmark_alpha_pk": alpha_pk,
         "benchmark_5cycle_runs": bench["cycles"],
         "attractor_convergence_runs": attractor_runs,
@@ -605,11 +648,28 @@ def section1_hot_big_bang_attractor() -> dict:
     }
 
 
+def gw_energy_estimate(H_b: float, H_reh: float, slope: float = 3.0) -> tuple[float, float]:
+    """Return (peak, integral) in h² units for a *postulated* broken power law.
+
+    For f_reh < f < f_b assume Omega ~ f^slope, below f_reh ~ f^2,
+    with a sharp upper cutoff at f_b. Integrate down to zero (conservative
+    extension past the BBN horizon). No transfer from V2 is assumed here.
+    """
+    if not 0 < H_reh <= H_b or slope <= 0:
+        raise ValueError("Invalid kination scales or slope")
+    # Phenomenological normalization and relativistic-species dilution factor.
+    at_reh = (4.18e-5 / 24.0) * 0.39 * (2.0 / math.pi**2) * (H_b / M_PL_GEV)**2
+    log_span = (2.0 / 3.0) * math.log(H_b / H_reh)
+    peak = at_reh * math.exp(log_span)
+    area = peak * (-math.expm1(-slope * log_span) / slope
+                   + 0.5 * math.exp(-slope * log_span))
+    return peak, area
+
+
 def section2_two_sided_treh_eb_window(alpha_pk: float) -> dict:
-    """Compute exact two-sided window: BBN GW Delta N_eff < 0.3 vs strict T_peak <= 0.2 M_* & delayed T_reh <= 0.2 M_*."""
+    """Conditional temperature inequalities, not a fit or a scan of complete cycles."""
     g_star = G_STAR_REH
     g_s0 = 3.91
-    Omega_r0_h2 = 4.18e-5
     T0_GeV = 2.348e-13
     hbar_GeV_s = 6.582119569e-25
 
@@ -618,8 +678,6 @@ def section2_two_sided_treh_eb_window(alpha_pk: float) -> dict:
     c_H = math.sqrt(math.pi ** 2 * g_star / 90.0)
     c_k = (math.pi ** 2 * g_star / 30.0) ** 0.25
     T_eft_lim = 0.2 * M_STAR_MAX_GEV
-    # Standard Caprini-Figueroa adiabatic dilution factor (g_s0/g_*)^(1/3) ~ 0.39
-    pref = (Omega_r0_h2 / 24.0) * 0.39 * (2.0 / math.pi ** 2) / 3.0
     bbn_int_cap = 5.6e-6 * 0.3  # Delta N_eff < 0.3
 
     rows = []
@@ -628,14 +686,20 @@ def section2_two_sided_treh_eb_window(alpha_pk: float) -> dict:
         T_max_delayed = min(T_eft_lim, E_b / c_k)
         # Strict instantaneous-thermalization peak bound: rho_r_peak = alpha_pk * rho_reh^(1/3) <= (T_eft_lim*c_k/E_b)^4
         T_max_peak_limited = min(T_max_delayed, (T_eft_lim ** 3) * (c_k ** 2) / ((E_b ** 2) * (alpha_pk ** 0.75)))
-        rhs = bbn_int_cap / (pref * (H_b / M_PL_GEV) ** 2)
-        T_min_bbn = math.sqrt(H_b * M_PL_GEV / (c_H * rhs ** 1.5))
+        def lower_bound(slope):
+            def excess(logT):
+                H_r = c_H * math.exp(2 * logT) / M_PL_GEV
+                return gw_energy_estimate(H_b, H_r, slope)[1] / bbn_int_cap - 1.0
 
+            upper = math.log(math.sqrt(H_b * M_PL_GEV / c_H)) - 1e-10
+            return math.exp(brentq(excess, 0.0, upper))
+
+        T_min_bbn = lower_bound(3.0)
         ref_pts = {}
-        for T_ref in [4.5e10, 1e12]:
+        for T_ref in [T_REH_BENCH_GEV, 1e12]:
             H_reh = c_H * T_ref ** 2 / M_PL_GEV
             dN_kin = (1.0 / 3.0) * math.log(H_b / H_reh)
-            Om_gw_h2 = pref * (H_b / M_PL_GEV) ** 2 * (H_b / H_reh) ** (2.0 / 3.0)
+            Om_gw_h2, area = gw_energy_estimate(H_b, H_reh)
             f_b_Hz = (
                 (H_b / (2.0 * math.pi * hbar_GeV_s))
                 * (H_reh / H_b) ** (1.0 / 3.0)
@@ -646,7 +710,9 @@ def section2_two_sided_treh_eb_window(alpha_pk: float) -> dict:
             ref_pts[f"T_{T_ref:.1e}"] = {
                 "dN_kination": dN_kin,
                 "T_peak_est_GeV": T_pk_est,
+                "T_reh_GeV": T_ref,
                 "Omega_GW_0_h2_peak": Om_gw_h2,
+                "integrated_Omega_GW_h2": area,
                 "peak_freq_Hz": f_b_Hz,
             }
 
@@ -656,6 +722,7 @@ def section2_two_sided_treh_eb_window(alpha_pk: float) -> dict:
                 "H_b_GeV": H_b,
                 "M_star_over_H_b": M_STAR_MAX_GEV / H_b,
                 "T_reh_min_BBN_GeV": T_min_bbn,
+                "T_reh_min_BBN_slope1_GeV": lower_bound(1.0),
                 "T_reh_max_peak_EFT_GeV": T_max_peak_limited,
                 "T_reh_max_delayed_therm_GeV": T_max_delayed,
                 "open_decades_T_reh_peak_limited": (
@@ -669,26 +736,50 @@ def section2_two_sided_treh_eb_window(alpha_pk: float) -> dict:
             }
         )
 
-    require(rows[2]["open_decades_T_reh_peak_limited"] > 3.0, "Expected >3 decades peak-limited window at E_b=2.2e16")
-    require(rows[3]["open_decades_T_reh_peak_limited"] > 2.0, "Expected >2 decades peak-limited window at E_b=3.2e16")
+    require(all(row["T_reh_min_BBN_slope1_GeV"] > row["T_reh_min_BBN_GeV"] for row in rows),
+            "Flatter high-frequency branch should increase the BBN integral at fixed peak")
     require(not rows[5]["valid_semiclassical_eft"], "E_b=1e17 should violate H_b < M_*")
 
     return {
         "M_star_max_pulsar_GeV": M_STAR_MAX_GEV,
         "alpha_pk_used": alpha_pk,
+        "assumptions": "Fixed peak scaling from one cycle; broken GW power law (2,3), sharp high cutoff; not a joint HBB fit.",
+        "BBN_integral_cap_h2": bbn_int_cap,
         "E_b_max_for_Hb_lt_Mstar_GeV": E_b_max_Hb_eq_Mstar,
         "E_b_safe_10x_hierarchy_GeV": E_b_max_10x,
         "E_b_scan": rows,
     }
 
 
+def check_reheating_samples(background: dict, estimates: dict) -> dict:
+    """Intersect sampled cycle and temperature tests without inferring a continuous band."""
+    bounds = next(row for row in estimates["E_b_scan"] if row["E_b_GeV"] == background["benchmark_E_b_GeV"])
+    accepted = []
+    for row in background["reheating_phase_diagram"]:
+        rho, z = row["rho_phi_today"], row["z_eq_est"]
+        row["matches_calibration"] = (
+            rho is not None and z is not None
+            and abs(rho / RHO_DE_TARGET - 1) < 1e-6
+            and abs(z - Z_EQ_TARGET) < 0.01
+        )
+        row["in_conditional_temperature_window"] = (
+            bounds["valid_semiclassical_eft"]
+            and bounds["T_reh_min_BBN_GeV"] < row["T_reh_GeV"] < bounds["T_reh_max_peak_EFT_GeV"]
+        )
+        if (row["matches_calibration"] and row["in_conditional_temperature_window"]
+                and row["peak_below_0p2_Mstar"] and row["regime"] == "HBB_eras_present"):
+            accepted.append(row["c_gam_r"])
+    return {
+        "criteria": "Fixed benchmark inputs; HBB eras, density (relative 1e-6), equality (absolute 0.01), "
+                    "measured peak and conditional slope-3 temperature window.",
+        "sampled_c_gam_r_passing": accepted,
+    }
+
+
 def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
     """Map covariant linear P_R(k=0.01) + nonlinear delta-N f_NL^local across (c_ek, A_turn)."""
     k_pivot = 0.01
-    piv = compute_cmb_pivot_efolds(E_b_GeV=E_B_BENCH_GEV, T_reh_GeV=T_reh_bench_GeV, k_num=k_pivot)
-    dN_pivot_cmb = piv["dN_pivot"]
-
-    def solve_point(c_ek: float, A_turn: float, do_conv_check: bool = False) -> dict:
+    def solve_point(c_ek: float, A_turn: float) -> dict:
         eps_ek, _, b_all, W_all = make_twofield_ekpyrotic(c_ek=c_ek, A_turn=A_turn)
 
         t_init = -1e4
@@ -727,7 +818,12 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
         require(sol_bg.success and len(sol_bg.t_events[0]) == 1, "2-field bg ODE failed")
         t_end = float(sol_bg.t[-1])
 
-        # Exact covariant linear perturbation ODE (Q_s + R) at k_pivot = 0.01
+        # The scale factor was set to one at t_init, not at the bounce.
+        t_b = brentq(lambda t: sol_bg.sol(t)[5], t_init, t_end)
+        a_b = math.exp(sol_bg.sol(t_b)[0])
+        piv = compute_cmb_pivot_efolds(E_B_BENCH_GEV, T_reh_bench_GeV, k_pivot, a_b=a_b)
+
+        # One-way, large-scale curvature source as in V2 (not all metric gradients).
         t_s = max(t_init, -50.0 / k_pivot)
         ybg = sol_bg.sol(t_s)
         a_s = math.exp(float(ybg[0]))
@@ -786,7 +882,7 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
         require(sm_pre.success, "Free spectator pre-turn ODE failed")
         ds_pre = abs(sm_pre.y[0, -1] + 1j * sm_pre.y[1, -1])
 
-        # Exact nonlinear delta-N f_NL^local
+        # Separate-universe finite differences on a fixed final-density slice.
         def run_traj(sig0: float) -> float:
             v_s = W_all(phi_init, sig0)[0]
             phid0 = -math.sqrt(2.0 * (rho_init - float(v_s)))
@@ -797,19 +893,23 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
             require(s_traj.success and len(s_traj.t_events[0]) == 1, "delta-N trajectory failed")
             return float(s_traj.y[0, -1])
 
+        N0 = run_traj(0.0)
+
         def eval_fnl(ds: float) -> tuple[float, float]:
-            N0 = run_traj(0.0)
             Np = run_traj(+ds)
             Nm = run_traj(-ds)
             N_s = (Np - Nm) / (2.0 * ds)
             N_ss = (Np - 2.0 * N0 + Nm) / (ds * ds)
             return float(N_s), float((5.0 / 6.0) * N_ss / (N_s ** 2))
 
-        N_s, fNL = eval_fnl(1e-4)
-        conv_diff = None
-        if do_conv_check:
-            _, fNL_fine = eval_fnl(5e-5)
-            conv_diff = abs(fNL - fNL_fine)
+        # Very small steps lose precision in the second difference for weak turns.
+        # Compare both resolutions everywhere, then remove the leading O(ds²) term.
+        n_coarse, f_coarse = eval_fnl(5e-4)
+        n_fine, f_fine = eval_fnl(2.5e-4)
+        conv_diff = abs(f_coarse - f_fine)
+        require(conv_diff < 1e-2, f"delta-N step drift at {(c_ek, A_turn)}: {conv_diff}")
+        N_s = (4 * n_fine - n_coarse) / 3
+        fNL = (4 * f_fine - f_coarse) / 3
 
         P_R_deltaN = float((k_pivot ** 3 / (2.0 * math.pi ** 2)) * (abs(N_s) * ds_pre) ** 2)
         cov_over_deltaN = P_R_unit / P_R_deltaN
@@ -818,9 +918,10 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
             f"Covariant linear vs delta-N mismatch at ({c_ek}, {A_turn}): ratio={cov_over_deltaN}",
         )
 
-        cmb_ext = extrapolate_cmb_observables(
-            P_R_unit, P_t_num=4.12e-5, n_s=0.965, n_t=2.17, dN_pivot=dN_pivot_cmb
-        )
+        # Scalar continuation only. No tensor normalization is inferred on this grid.
+        P_R_cmb = P_R_unit * math.exp((1.0 - 0.965) * piv["dN_pivot"])
+        E_b_cmb = M_PL_GEV * (A_S_PLANCK / P_R_cmb)**0.25
+        H_b_cmb = E_b_cmb**2 / (math.sqrt(12.0) * M_PL_GEV)
 
         return {
             "c_ek": c_ek,
@@ -831,18 +932,21 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
             "E_b_GeV": E_b_GeV,
             "H_b_GeV": H_b_GeV,
             "M_star_over_H_b": M_STAR_MAX_GEV / H_b_GeV,
-            "E_b_GeV_at_k_CMB": cmb_ext["E_b_cmb_GeV"],
-            "M_star_over_H_b_at_k_CMB": M_STAR_MAX_GEV / cmb_ext["H_b_cmb_GeV"],
+            "a_b": a_b,
+            "dN_pivot": piv["dN_pivot"],
+            "E_b_GeV_at_k_CMB": E_b_cmb,
+            "M_star_over_H_b_at_k_CMB": M_STAR_MAX_GEV / H_b_cmb,
             "deltaN_N_s": N_s,
             "f_NL_local": fNL,
             "within_Planck_1sigma": abs(fNL - (-0.9)) <= 5.1,
+            "within_Planck_2sigma": abs(fNL + 0.9) <= 10.2,
             "step_convergence_diff": conv_diff,
         }
 
     scan = []
     for c_ek in [6.0, 8.0, 10.0, 12.0]:
         for A_turn in [0.40, 0.80, 1.20]:
-            scan.append(solve_point(c_ek, A_turn, do_conv_check=(c_ek == 6.0 and A_turn == 0.80)))
+            scan.append(solve_point(c_ek, A_turn))
 
     bench = [r for r in scan if r["c_ek"] == 6.0 and r["A_turn"] == 0.80][0]
     require(abs(bench["P_R_unit_k0p01"] - 0.03755) / 0.03755 < 1e-2, "Benchmark P_R mismatch")
@@ -853,11 +957,14 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
     require(sweet["M_star_over_H_b"] > 7.0 and sweet["M_star_over_H_b_at_k_CMB"] > 15.0, "Sweet spot EFT margin low")
     require(abs(sweet["f_NL_local"]) < 1.0, "Sweet spot |f_NL| >= 1")
 
-    E_bs = [r["E_b_GeV"] for r in scan if abs(r["f_NL_local"]) < 20.0]
-    E_bs_cmb = [r["E_b_GeV_at_k_CMB"] for r in scan if abs(r["f_NL_local"]) < 20.0]
+    E_bs = [r["E_b_GeV"] for r in scan if r["within_Planck_2sigma"]]
+    E_bs_cmb = [r["E_b_GeV_at_k_CMB"] for r in scan if r["within_Planck_2sigma"]]
+    f_values = [r["f_NL_local"] for r in scan if r["A_turn"] <= 0.8]
     return {
-        "derived_dN_pivot_from_k0p01_to_kCMB": dN_pivot_cmb,
-        "derived_ln_kb_over_kCMB": piv["ln_kb_over_kcmb"],
+        "pivot_assumptions": "Analytic thermal history at benchmark E_b and T_reh; n_s=0.965 assumed across grid.",
+        "benchmark_dN_pivot": bench["dN_pivot"],
+        "f_NL_range_sampled_A_le_0p80": [min(f_values), max(f_values)],
+        "energy_band_filter": "abs(f_NL + 0.9) <= 2 * 5.1",
         "band_E_b_GeV_min_max": [min(E_bs), max(E_bs)],
         "band_E_b_GeV_at_k_CMB_min_max": [min(E_bs_cmb), max(E_bs_cmb)],
         "grid": scan,
@@ -865,364 +972,205 @@ def section3_twofield_band(T_reh_bench_GeV: float) -> dict:
 
 
 def _run_v4_turnaround_perturbation_audit() -> dict:
-    """Integrate exact 2-basis scalar perturbations directly across V4's screened turnaround."""
-    V_DE = V_DE_BENCH
-    P, V_ek, c_de, alpha = 40.0, 0.25, 1.3, 1100.0
-    V_and_dV = make_periodic_hbb_potential(V_DE=V_DE, P=P, V_ek=V_ek, c_de=c_de, alpha=alpha)
-    delta0 = 1.0
-    x_s = 1e-3 * (V_DE / 0.69)
-    H_floor = math.sqrt(V_DE / 3.0)
-    c_gam_r, f_mat = 3e-8, 1.40e-24
-    c_gam_m = f_mat * c_gam_r
+    """Two scalar basis solutions on the same homogeneous fluid background as cycle 2.
 
-    def sf(rt: float) -> tuple[float, float, float]:
-        x = invert_screened_rho_to_x(rt, delta0, x_s)
-        ratio = x / x_s
-        e = math.exp(-ratio) if ratio < 700.0 else 0.0
-        return x, x + delta0 * e, 1.0 + 2.0 * delta0 * e
+    Use H_ref units to avoid underflow. The radiation and matter densities
+    are conserved in this low-H interval (the heating rate is negligible).
+    Their independent perturbations are NOT in this scalar diagnostic.
+    """
+    run = simulate_hbb_cycles(n_cycles=2, capture_turnaround=True)
+    require(run["closed"], "Could not recover cycle 2 turnaround")
+    x_s, outer, inner = run["turnaround_entry"]
+    potential = make_periodic_hbb_potential()
 
-    def rhs_b(_t, y, reh: bool = True):
-        ph, v, rr, rm, H, _N = y
-        rr = max(rr, 0.0)
-        rm = max(rm, 0.0)
-        V, dV = V_and_dV(ph)
-        rt = 0.5 * v * v + V + rr + rm
-        x, _, dr = sf(rt)
-        pr = v * v + (4.0 / 3.0) * rr + rm
-        dH = -0.5 * pr * (1.0 - 2.0 * x) / dr
-        dt = 1.0 / math.sqrt(H * H + 0.01 + 0.25 * abs(dH))
-        g = smooth_hubble_gate(H, 0.01) if reh else 0.0
-        gr, gm = c_gam_r * v * v * g, c_gam_m * v * v * g
-        return [v * dt, (-3.0 * H * v - dV - (gr + gm) * v) * dt, (-4.0 * H * rr + gr * v * v) * dt, (-3.0 * H * rm + gm * v * v) * dt, dH * dt, H * dt]
+    def background(entry):
+        phi, vel, ur, um, _ = entry
+        rho = 0.5 * vel**2 + potential(phi)[0] + math.exp(ur) + math.exp(um)
+        x0 = invert_screened_rho_to_x(rho, 1.0, x_s)
+        scale = x0 * (1.0 - x0) / 3.0
+        href = math.sqrt(scale)
+        y_in = [phi, vel / href, 1.0, 0.0]
 
-    def ev_eb(_t, y):
-        V, _ = V_and_dV(y[0])
-        return 0.5 * y[1] ** 2 + V + max(y[2], 0.0) + max(y[3], 0.0) - 0.90
+        def coefficients(y, k):
+            ph, v, h, n = y[:4]
+            V, grad = potential(ph)
+            V, grad = V / scale, grad / scale
+            r = math.exp(ur - 4.0 * n) / scale
+            m = math.exp(um - 3.0 * n) / scale
+            Y = 0.5 * v * v
+            total = Y + V + r + m
+            x = invert_screened_rho_to_x(total * scale, 1.0, x_s)
+            e = math.exp(-x / x_s)
+            dr = 1.0 + 2.0 * e
+            enthalpy_half = Y + 2.0 * r / 3.0 + 0.5 * m
+            dh = -enthalpy_half * (1.0 - 2.0 * x) / dr
+            A = h * h
+            dt = 1.0 / math.sqrt(A + 1.0 + 0.25 * abs(dh))
+            rhs = (v * dt, (-3.0 * h * v - grad) * dt, dh * dt, h * dt)
+            if k is None:
+                return rhs
 
-    ev_eb.direction = -1.0
-    ev_eb.terminal = True
+            # H times derivatives in H_ref units. Keep the fluid terms in Hdot and Hddot.
+            HYdot = -6.0 * A * Y - h * v * grad
+            HEdot = HYdot - A * (8.0 * r / 3.0 + 1.5 * m)
+            Hxdot = -6.0 * A * enthalpy_half * scale / dr
+            Hdrdot = -2.0 * e * (Hxdot / x_s)
+            HHddot = (-HEdot * (1.0 - 2.0 * x) + 2.0 * enthalpy_half * Hxdot - dh * Hdrdot) / dr
+            a = math.exp(n)
+            K = (k / a)**2
+            Q = Y * (K + 3.0 * Y) / (A * K + Y * (3.0 * A + dh + Y))
+            num = (
+                A * K**2
+                + (-6 * A * dh - HHddot - (dh / Y) * HYdot - 2 * HYdot
+                   + 2 * dh**2 + 3 * dh * Y + Y**2) * K
+                - Y * (12 * A * dh + 3 * A * Y + 3 * HHddot + 3 * HYdot
+                       - 2 * dh**2 - dh * Y + Y**2)
+            )
+            den = A * K**2 + Y * (6 * A + dh + Y) * K + 3 * Y**2 * (3 * A + dh + Y)
+            # Use rho(x(H)) to measure the residual even if total dips below zero.
+            x_h = 3.0 * A * scale  # x < 1e-111 here; O(x²) is below roundoff
+            rho_h = x_h - 2.0 * x_s * math.expm1(-x_h / x_s)
+            residual = abs(total - rho_h / scale) / (Y + abs(V) + r + m)
+            return rhs, dt, Q, num / den, a**3 * Q, K, residual
 
-    def rhs_alg(_t, y, sgn: float):
-        ph, v, ur, um, _N = y
-        rr = math.exp(min(max(ur, -700.0), 5.0))
-        rm = math.exp(min(max(um, -700.0), 5.0))
-        V, dV = V_and_dV(ph)
-        rt = 0.5 * v * v + V + rr + rm
-        x, _, _ = sf(rt)
-        H = sgn * math.sqrt(max(x * (1.0 - x), 0.0) / 3.0)
-        dt = 1.0 / max(abs(H), 1e-12 * H_floor)
-        g = smooth_hubble_gate(H, 0.01) if sgn > 0.0 else 0.0
-        gr, gm = c_gam_r * v * v * g, c_gam_m * v * v * g
-        sr = gr * v * v / rr if (rr > 1e-290 and gr > 0.0) else 0.0
-        sm = gm * v * v / rm if (rm > 1e-290 and gm > 0.0) else 0.0
-        return [v * dt, (-3.0 * H * v - dV - (gr + gm) * v) * dt, (-4.0 * H + sr) * dt, (-3.0 * H + sm) * dt, H * dt]
+        return href, y_in, coefficients
 
-    # Advance through Cycle 1 to Cycle 2 turnaround entry (x = 10 * x_s and s3 entry)
-    V0, _ = V_and_dV(0.0)
-    y_b = np.array([0.0, math.sqrt(2.0 * (1.0 + 2.0 * delta0 * x_s - V0)), 0.0, 0.0, 0.0, 0.0])
-    ye_in = None
-    ye_s3 = None
-    for cyc in (1, 2):
-        s1 = solve_ivp(lambda t, y: rhs_b(t, y, True), (0.0, 20.0), y_b, method="DOP853", rtol=1e-10, atol=[1e-11, 1e-11, 1e-18 * c_gam_r, 1e-18 * c_gam_m, 1e-11, 1e-11], events=ev_eb, max_step=0.05)
-        ye1 = s1.y_events[0][0]
-        if cyc == 2:
-            def ev_10xs(_t, y):
-                V, _ = V_and_dV(y[0])
-                rt = 0.5 * y[1] ** 2 + V + math.exp(min(max(y[2], -700.0), 5.0)) + math.exp(min(max(y[3], -700.0), 5.0))
-                return sf(rt)[0] - 10.0 * x_s
-            ev_10xs.direction = -1.0
-            ev_10xs.terminal = True
-            s2_in = solve_ivp(lambda t, y: rhs_alg(t, y, +1.0), (0.0, 600.0), [ye1[0], ye1[1], math.log(max(ye1[2], 1e-290)), math.log(max(ye1[3], 1e-290)), ye1[5]], method="DOP853", rtol=1e-9, atol=[1e-10, 1e-15 * H_floor, 1e-9, 1e-9, 1e-9], events=ev_10xs, max_step=0.5)
-            ye_in = s2_in.y_events[0][0]
+    def event(exit_h, terminal=True):
+        def hit(_tau, y):
+            return y[2] - exit_h
+        hit.direction = -1
+        hit.terminal = terminal
+        return hit
 
-        def ev_ta(_t, y):
-            V, _ = V_and_dV(y[0])
-            if V >= 0.0:
-                return 1.0
-            return 0.5 * y[1] ** 2 + V + math.exp(min(max(y[2], -700.0), 5.0)) + math.exp(min(max(y[3], -700.0), 5.0)) - 0.1 * (-V)
+    H_in, y_outer, bg_outer = background(outer)
+    He2, y_inner, bg_inner = background(inner)
+    ref = solve_ivp(lambda t, y: bg_outer(y, None), (0, 200), y_outer,
+                    method="DOP853", events=event(0), max_step=0.05, rtol=1e-11, atol=1e-13)
+    require(ref.success and ref.status == 1, "Missing turnaround at H=0")
+    N_ta = float(ref.y[3, -1])
 
-        ev_ta.direction = -1.0
-        ev_ta.terminal = True
-        s2 = solve_ivp(lambda t, y: rhs_alg(t, y, +1.0), (0.0, 600.0), [ye1[0], ye1[1], math.log(max(ye1[2], 1e-290)), math.log(max(ye1[3], 1e-290)), ye1[5]], method="DOP853", rtol=1e-9, atol=[1e-10, 1e-15 * H_floor, 1e-9, 1e-9, 1e-9], events=ev_ta, max_step=0.5)
-        ye2 = s2.y_events[0][0]
-        if cyc == 2:
-            ye_s3 = ye2
-            break
-        Ve2, _ = V_and_dV(ye2[0])
-        xe2 = sf(0.5 * ye2[1] ** 2 + Ve2 + math.exp(min(max(ye2[2], -700.0), 5.0)) + math.exp(min(max(ye2[3], -700.0), 5.0)))[0]
-        He2 = math.sqrt(max(xe2 * (1.0 - xe2), 0.0) / 3.0)
+    def integrate(bg, y0, k, *, transfer=False):
+        def rhs(_tau, y):
+            deriv, dt, _, cs2, b, K, _ = bg(y, k)
+            z1, p1, z2, p2 = y[4:]
+            return (*deriv, dt * p1 / b, -dt * b * cs2 * K * z1,
+                    dt * p2 / b, -dt * b * cs2 * K * z2)
 
-        def rhs_ta_c1(_t, y):
-            ph, v, ur, um, H, _N = y
-            rr = math.exp(min(max(ur, -700.0), 5.0))
-            rm = math.exp(min(max(um, -700.0), 5.0))
-            V, dV = V_and_dV(ph)
-            rt = 0.5 * v * v + V + rr + rm
-            x, _, dr = sf(rt)
-            pr = v * v + (4.0 / 3.0) * rr + rm
-            dH = -0.5 * pr * (1.0 - 2.0 * x) / dr
-            dt = 1.0 / math.sqrt(H * H + He2 * He2 + 0.25 * abs(dH))
-            return [v * dt, (-3.0 * H * v - dV) * dt, -4.0 * H * dt, -3.0 * H * dt, dH * dt, H * dt]
+        events = (event(-6, False), event(-12)) if transfer else event(-1)
+        sol = solve_ivp(rhs, (0, 200), [*y0, 1.0, 0.0, 0.0, 1.0], events=events,
+                        method="DOP853", rtol=1e-10, atol=1e-12, max_step=0.05,
+                        dense_output=not transfer)
+        require(sol.success and sol.status == 1, f"Mode integration failed at k={k}")
+        return sol
 
-        def ev_eta(_t, y):
-            return y[4] + He2
-
-        ev_eta.direction = -1.0
-        ev_eta.terminal = True
-        s3 = solve_ivp(rhs_ta_c1, (0.0, 50.0), [ye2[0], ye2[1], ye2[2], ye2[3], He2, ye2[4]], method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * He2, 1e-9, 1e-9, 1e-10 * He2, 1e-9], events=ev_eta, max_step=0.1)
-        ye3 = s3.y_events[0][0]
-
-        def ev_b(_t, y):
-            V, _ = V_and_dV(y[0])
-            return 0.5 * y[1] ** 2 + V + math.exp(min(max(y[2], -700.0), 5.0)) + math.exp(min(max(y[3], -700.0), 5.0)) - 0.90
-
-        ev_b.direction = 1.0
-        ev_b.terminal = True
-        s4 = solve_ivp(lambda t, y: rhs_alg(t, y, -1.0), (0.0, 600.0), [ye3[0], ye3[1], ye3[2], ye3[3], ye3[5]], method="DOP853", rtol=1e-9, atol=[1e-10, 1e-15 * H_floor, 1e-9, 1e-9, 1e-9], events=ev_b, max_step=0.5)
-        ye4 = s4.y_events[0][0]
-        Ve4, _ = V_and_dV(ye4[0])
-        rr4 = math.exp(min(max(ye4[2], -700.0), 5.0))
-        rm4 = math.exp(min(max(ye4[3], -700.0), 5.0))
-        xe4 = sf(0.5 * ye4[1] ** 2 + Ve4 + rr4 + rm4)[0]
-        He4 = -math.sqrt(max(xe4 * (1.0 - xe4), 0.0) / 3.0)
-
-        def ev_hb(_t, y):
-            return y[4]
-
-        ev_hb.direction = 1.0
-        ev_hb.terminal = True
-        s5 = solve_ivp(lambda t, y: rhs_b(t, y, False), (0.0, 20.0), [ye4[0], ye4[1], rr4, rm4, He4, ye4[4]], method="DOP853", rtol=1e-10, atol=[1e-11, 1e-11, 1e-18 * c_gam_r, 1e-18 * c_gam_m, 1e-11, 1e-11], events=ev_hb, max_step=0.05)
-        y_b = s5.y_events[0][0].copy()
-
-    # Background across screening transition x = 10 * x_s -> 0 -> -H_in
-    H_in = math.sqrt(10.0 * x_s / 3.0)
-    H2 = H_in * H_in
-
-    def rhs_ta_bg(_tau, y):
-        ph, v, H, N_rel = y
-        V, dV = V_and_dV(ph)
-        Y = 0.5 * v * v
-        x, _, dr = sf(Y + V)
-        dH = -Y * (1.0 - 2.0 * x) / dr
-        dt = 1.0 / math.sqrt(H * H + H_in * H_in + 0.25 * abs(dH))
-        return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt]
-
-    def ev_out(_t, y):
-        return y[2] + H_in
-
-    ev_out.direction = -1.0
-    ev_out.terminal = True
-    sbg = solve_ivp(rhs_ta_bg, (0.0, 200.0), [ye_in[0], ye_in[1], H_in, 0.0], events=ev_out, method="DOP853", rtol=1e-10, atol=[1e-11, 1e-11 * H_in, 1e-11 * H_in, 1e-10], max_step=0.05)
-    require(len(sbg.t_events[0]) == 1, "V4 turnaround background failed to exit")
-    N_ta = float(np.max(sbg.y[3]))
-    i_start = int(np.argmin(np.abs(sbg.y[3] - (N_ta - 0.5))))
-    y0_st = sbg.y[:, i_start]
-
-    def eval_bg_pert(ph, v, H, N_rel, k_over_H, H_ref):
-        H2_ref = H_ref * H_ref
-        V, dV = V_and_dV(ph)
-        Y = 0.5 * v * v
-        rt = Y + V
-        x, _, dr = sf(rt)
-        ratio = x / x_s
-        e = math.exp(-ratio) if ratio < 700.0 else 0.0
-        h = H / H_ref
-        A = h * h
-        Yh = Y / H2_ref
-        dVh = dV / H2_ref
-        vh = v / H_ref
-        Hdot_h = -Yh * (1.0 - 2.0 * x) / dr
-        gh = h * vh * dVh
-        HYdot_h = -6.0 * A * Yh - gh
-        Hxdot_h = -6.0 * A * Yh / dr
-        Hdrdot_h = (-2.0 * delta0 * (H2_ref / x_s)) * e * Hxdot_h
-        HHddot_h = -(HYdot_h * (1.0 - 2.0 * x) - 2.0 * Yh * Hxdot_h * H2_ref - Yh * (1.0 - 2.0 * x) * Hdrdot_h / dr) / dr
-        a = math.exp(N_rel)
-        Kh = (k_over_H / a) ** 2
-        Q_s = Yh * (Kh + 3.0 * Yh) / (A * Kh + Yh * (3.0 * A + Hdot_h + Yh))
-        N_val = (
-            A * Kh**2
-            + (-6 * A * Hdot_h - HHddot_h - (Hdot_h / Yh) * HYdot_h - 2 * HYdot_h + 2 * Hdot_h**2 + 3 * Hdot_h * Yh + Yh**2) * Kh
-            - Yh * (12 * A * Hdot_h + 3 * A * Yh + 3 * HHddot_h + 3 * HYdot_h - 2 * Hdot_h**2 - Hdot_h * Yh + Yh**2)
-        )
-        D_val = A * Kh**2 + Yh * (6 * A + Hdot_h + Yh) * Kh + 3 * Yh**2 * (3 * A + Hdot_h + Yh)
-        cs2 = N_val / D_val
-        return Q_s, cs2, (a**3) * Q_s, Kh, Hdot_h * H2_ref
-
-    def mode_stats(sol, k_over_H: float, H_ref: float, N_ref: float) -> tuple[float, float, float]:
-        """min Q_s, min c_s^2 and the cosmic-time fraction with c_s^2 < 0.
-
-        Samples the dense output 16x inside every adaptive step (the c_s^2 dip is too narrow for a uniform
-        grid) and weights by cosmic time: counting raw solver steps would make the fraction platform-dependent.
-        """
-        tau = np.append((sol.t[:-1, None] + np.diff(sol.t)[:, None] * np.arange(16) / 16.0).ravel(), sol.t[-1])
+    def mode_stats(bg, y0, k):
+        sol = integrate(bg, y0, k)
+        # Resolve narrow dips inside each adaptive step; integrate in cosmic time.
+        tau = np.append((sol.t[:-1, None] + np.diff(sol.t)[:, None] * np.arange(8) / 8).ravel(), sol.t[-1])
         ys = sol.sol(tau)
-        st = np.array([eval_bg_pert(*ys[:3, i], ys[3, i] - N_ref, k_over_H, H_ref) for i in range(len(tau))])
-        dt_dtau = 1.0 / np.sqrt(ys[2] ** 2 + H_ref * H_ref + 0.25 * np.abs(st[:, 4]))
-        dt = np.gradient(tau) * dt_dtau
-        return float(np.min(st[:, 0])), float(np.min(st[:, 1])), float(np.sum(dt[st[:, 1] < 0.0]) / np.sum(dt))
-
-    # Scan 1: physical modes normalized at turnaround (k_ta / H_in) across full screening transition
-    ta_norm_rows = []
-    for k_ta in [0.1, 1.0, 3.0, 10.0, 30.0, 100.0]:
-        def rhs_2b(_tau, y, kt=k_ta):
-            ph, v, H, N_rel, z1, p1, z2, p2 = y
-            V, dV = V_and_dV(ph)
-            _, cs2, b, Kh, dH = eval_bg_pert(ph, v, H, N_rel - N_ta, kt, H_in)
-            dt = 1.0 / math.sqrt(H * H + H2 + 0.25 * abs(dH))
-            dt_h = H_in * dt
-            return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt, (p1 / b) * dt_h, (-b * cs2 * Kh * z1) * dt_h, (p2 / b) * dt_h, (-b * cs2 * Kh * z2) * dt_h]
-
-        sol = solve_ivp(rhs_2b, (0.0, 100.0), [y0_st[0], y0_st[1], y0_st[2], y0_st[3], 1.0, 0.0, 0.0, 1.0], events=ev_out, method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * H_in, 1e-10 * H_in, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], max_step=0.05, dense_output=True)
-        require(sol.success and len(sol.t_events[0]) == 1, f"V4 turnaround perturbation failed at k_ta={k_ta}")
-        min_qs, min_cs2, frac_neg = mode_stats(sol, k_ta, H_in, N_ta)
-        w_err = float(np.max(np.abs(sol.y[4] * sol.y[7] - sol.y[6] * sol.y[5] - 1.0)))
-        require(w_err < 1e-6 and min_qs > 0.0, f"Ghost/Wronskian check failed at k_ta={k_ta}")
-        ta_norm_rows.append(
-            {
-                "k_ta_over_H_in": k_ta,
-                "wronskian_err": w_err,
-                "min_Qs": min_qs,
-                "min_cs2": min_cs2,
-                "frac_time_cs2_negative": frac_neg,
-                "max_abs_zeta1": float(np.max(np.abs(sol.y[4]))),
-                "zeta1_end": float(sol.y[4, -1]),
-            }
-        )
-
-    # Scan 2: inner s3 turnaround band (where k/H_e2 in [50..3000] exposes transient Jeans amplification)
-    Vs3, _ = V_and_dV(ye_s3[0])
-    xes3 = sf(0.5 * ye_s3[1] ** 2 + Vs3 + math.exp(min(max(ye_s3[2], -700.0), 5.0)) + math.exp(min(max(ye_s3[3], -700.0), 5.0)))[0]
-    He2 = math.sqrt(max(xes3 * (1.0 - xes3), 0.0) / 3.0)
-
-    def ev_s3_out(_t, y):
-        return y[2] + He2
-
-    ev_s3_out.direction = -1.0
-    ev_s3_out.terminal = True
-    s3_rows = []
-    for k_he in [10.0, 200.0, 500.0, 1000.0, 3000.0]:
-        def rhs_s3p(_tau, y, kh=k_he):
-            ph, v, H, N_rel, z1, p1, z2, p2 = y
-            V, dV = V_and_dV(ph)
-            _, cs2, b, Kh, dH = eval_bg_pert(ph, v, H, N_rel, kh, He2)
-            dt = 1.0 / math.sqrt(H * H + He2 * He2 + 0.25 * abs(dH))
-            dt_h = He2 * dt
-            return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt, (p1 / b) * dt_h, (-b * cs2 * Kh * z1) * dt_h, (p2 / b) * dt_h, (-b * cs2 * Kh * z2) * dt_h]
-
-        sol = solve_ivp(rhs_s3p, (0.0, 60.0), [ye_s3[0], ye_s3[1], He2, 0.0, 1.0, 0.0, 0.0, 1.0], events=ev_s3_out, method="DOP853", rtol=1e-9, atol=[1e-10, 1e-10 * He2, 1e-10 * He2, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], max_step=0.05, dense_output=True)
-        require(sol.success and len(sol.t_events[0]) == 1, f"V4 s3 perturbation failed at k/He2={k_he}")
-        min_qs, min_cs2, frac_neg = mode_stats(sol, k_he, He2, 0.0)
-        w_err = float(np.max(np.abs(sol.y[4] * sol.y[7] - sol.y[6] * sol.y[5] - 1.0)))
-        require(w_err < 1e-6 and min_qs > 0.0, f"Ghost/Wronskian check failed in s3 at k/He2={k_he}")
-        s3_rows.append(
-            {
-                "k_over_He2": k_he,
-                "wronskian_err": w_err,
-                "min_Qs": min_qs,
-                "min_cs2": min_cs2,
-                "frac_time_cs2_negative": frac_neg,
-                "max_abs_zeta1": float(np.max(np.abs(sol.y[4]))),
-                "zeta1_end": float(sol.y[4, -1]),
-            }
-        )
-
-    # Scan 3: full 2-basis transfer gain between endpoints where c_s^2 > 0.
-    # zeta_1 alone (zero initial momentum) misses the growth carried by the second solution, so take the
-    # largest singular value of the transfer matrix for the adiabatic amplitude sqrt(b*omega)*zeta, i.e. the
-    # worst case over initial phases (= 1 for adiabatic propagation). k is in units of H_in at entry (a = 1).
-    # All modes enter sub-horizon, but long ones exit super-horizon (a grows ~4 e-folds before H = 0), so
-    # k/(aH) is recorded at both ends and the gain of modes with k/(aH) >= 10 at both ends is quoted separately.
-    def wkb_scan(k_h: float, exit_factor: float) -> dict:
-        def rhs_w(_tau, y):
-            ph, v, H, N_rel, z1, p1, z2, p2 = y
-            V, dV = V_and_dV(ph)
-            _, cs2, b, Kh, dH = eval_bg_pert(ph, v, H, N_rel, k_h, H_in)
-            dt = 1.0 / math.sqrt(H * H + H2 + 0.25 * abs(dH))
-            dt_h = H_in * dt
-            return [v * dt, (-3.0 * H * v - dV) * dt, dH * dt, H * dt, (p1 / b) * dt_h, (-b * cs2 * Kh * z1) * dt_h, (p2 / b) * dt_h, (-b * cs2 * Kh * z2) * dt_h]
-
-        def ev_w(_t, y):
-            return y[2] + exit_factor * H_in
-
-        ev_w.direction = -1.0
-        ev_w.terminal = True
-        sol = solve_ivp(rhs_w, (0.0, 200.0), [ye_in[0], ye_in[1], H_in, 0.0, 1.0, 0.0, 0.0, 1.0], events=ev_w, method="DOP853", rtol=1e-10, atol=[1e-11, 1e-11 * H_in, 1e-11 * H_in, 1e-11, 1e-11, 1e-11, 1e-11, 1e-11], max_step=0.05)
-        require(sol.success and len(sol.t_events[0]) == 1, f"V4 WKB transfer failed at k/H_in={k_h}")
-        w, cs2_ends, k_over_aH = [], [], []
-        for i in (0, -1):
-            _, cs2, b, Kh, _ = eval_bg_pert(*sol.y[:4, i], k_h, H_in)
-            require(cs2 > 0.0, f"WKB endpoint has c_s^2 <= 0 at k/H_in={k_h}")
-            w.append(math.sqrt(b * math.sqrt(cs2 * Kh)))
-            cs2_ends.append(float(cs2))
-            k_over_aH.append(float(math.sqrt(Kh) / abs(sol.y[2, i] / H_in)))
-        z1, p1, z2, p2 = sol.y[4:, -1]
-        transfer = np.array([[z1 * w[1] / w[0], z2 * w[1] * w[0]], [p1 / (w[1] * w[0]), p2 * w[0] / w[1]]])
-        det_err = abs(float(np.linalg.det(transfer)) - 1.0)
-        require(det_err < 1e-5, f"WKB transfer determinant drift at k/H_in={k_h}: {det_err}")
+        dt, qs, cs2, _, _, residual = np.array([bg(y, k)[1:] for y in ys.T]).T
+        weights = np.diff(tau) * (dt[1:] + dt[:-1]) * 0.5
+        negative = (cs2 < 0).astype(float)
+        fraction = weights @ (negative[:-1] + negative[1:]) / (2 * weights.sum())
+        wronskian = ys[4] * ys[7] - ys[5] * ys[6]
+        err = float(np.max(np.abs(wronskian - 1)))
+        require(err < 1e-6 and min(qs) > 0, f"Scalar kinetic or Wronskian check failed at k={k}")
+        require(max(residual) < 1e-5, f"Background constraint failed at k={k}")
         return {
-            "k_over_H_in_at_entry": k_h,
-            "k_over_aH_entry_exit": k_over_aH,
-            "cs2_entry_exit": cs2_ends,
-            "wkb_det_err": det_err,
-            "wkb_amplitude_gain": float(np.linalg.norm(transfer, 2)),
+            "wronskian_err": err,
+            "background_constraint_error": float(max(residual)),
+            "min_Qs": float(min(qs)),
+            "min_cs2": float(min(cs2)),
+            "frac_time_cs2_negative": float(fraction),
+            "max_abs_zeta1": float(np.max(np.abs(ys[4]))),
+            "max_abs_zeta2": float(np.max(np.abs(ys[6]))),
+            "zeta1_end": float(ys[4, -1]),
         }
 
-    gain_rows = []
-    for k_h in [30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]:
-        row, late = wkb_scan(k_h, 6.0), wkb_scan(k_h, 12.0)
-        row["wkb_amplitude_gain_late_exit"] = late["wkb_amplitude_gain"]
-        row["sub_horizon_at_both_ends"] = bool(min(row["k_over_aH_entry_exit"] + late["k_over_aH_entry_exit"]) >= 10.0)
-        require(
-            abs(late["wkb_amplitude_gain"] / row["wkb_amplitude_gain"] - 1.0) < 0.10,
-            f"Amplitude gain depends on exit point at k/H_in={k_h}",
-        )
-        gain_rows.append(row)
+    def endpoint(y, k):
+        # These are instantaneous oscillator coordinates, not necessarily WKB states.
+        def normalization(state):
+            deriv, dt, _, cs2, b, K, _ = bg_outer(state, k)
+            require(cs2 > 0, f"Nonoscillatory endpoint at k={k}")
+            omega = math.sqrt(cs2 * K)
+            return math.sqrt(b * omega), omega, math.sqrt(K) / abs(state[2]), cs2, np.array(deriv) / dt
 
-    min_cs2_overall = min(min(r["min_cs2"] for r in ta_norm_rows), min(r["min_cs2"] for r in s3_rows))
-    max_z1_overall = max(max(r["max_abs_zeta1"] for r in ta_norm_rows), max(r["max_abs_zeta1"] for r in s3_rows))
-    max_gain = max(r["wkb_amplitude_gain"] for r in gain_rows)
-    max_gain_sub = max(r["wkb_amplitude_gain"] for r in gain_rows if r["sub_horizon_at_both_ends"])
-    require(min_cs2_overall < -10.0 and max_z1_overall < 10.0, "Unexpected V4 turnaround Jeans behavior")
-    require(10.0 < max_gain < 100.0, f"Unexpected V4 turnaround amplitude gain: {max_gain}")
+        w, omega, ratio, cs2, velocity = normalization(y)
+        # |d ln(sqrt(b omega)) / dt| / omega along the background trajectory.
+        step = 1e-6 / max(1.0, float(np.max(np.abs(velocity))))
+        wp = normalization(y[:4] + step * velocity)[0]
+        wm = normalization(y[:4] - step * velocity)[0]
+        epsilon = abs(math.log(wp / wm)) / (2.0 * step * omega)
+        return w, float(ratio), float(cs2), epsilon
 
+    def gain_scan(k):
+        sol = integrate(bg_outer, y_outer, k, transfer=True)
+        wi, ki, ci, ei = endpoint(sol.y[:, 0], k)
+        gains, errors, eps, ratios, sounds = [], [], [ei], [ki], [ci]
+        for states in sol.y_events:
+            y = states[0]
+            wf, kf, cf, ef = endpoint(y, k)
+            z1, p1, z2, p2 = y[4:]
+            transfer = np.array([[z1 * wf / wi, z2 * wf * wi],
+                                 [p1 / (wf * wi), p2 * wi / wf]])
+            errors.append(abs(float(np.linalg.det(transfer)) - 1))
+            gains.append(float(np.linalg.norm(transfer, 2)))
+            eps.append(ef)
+            ratios.append(kf)
+            sounds.append(cf)
+        require(max(errors) < 1e-5, f"Determinant drift at k={k}")
+        return {
+            "k_over_H_in_at_entry": k,
+            "k_over_aH_entry_exit_late": ratios,
+            "cs2_entry_exit_late": sounds,
+            "adiabaticity_entry_exit_late": eps,
+            "wkb_det_err": max(errors),
+            "instantaneous_gain": gains[0],
+            "instantaneous_gain_late_exit": gains[1],
+            "sub_horizon_at_both_ends": min(ratios) >= 10,
+            "adiabatic_endpoints": max(eps) < 0.1,
+        }
+
+    full = [{"k_ta_over_H_in": k, **mode_stats(bg_outer, y_outer, k * math.exp(N_ta))}
+            for k in (0.1, 1.0, 3.0, 10.0, 30.0, 100.0)]
+    inner_modes = [{"k_over_He2": k, **mode_stats(bg_inner, y_inner, k)}
+                   for k in (10.0, 200.0, 500.0, 1000.0, 3000.0)]
+    gains = [gain_scan(k) for k in (30., 100., 300., 1000., 3000., 10000.)]
     return {
         "H_in_screening_transition": H_in,
         "He2_s3_entry": He2,
-        "min_cs2_overall": min_cs2_overall,
-        "max_abs_zeta1_overall": max_z1_overall,
-        "max_wkb_amplitude_gain": max_gain,
-        "max_wkb_amplitude_gain_sub_horizon": max_gain_sub,
-        "full_screening_transition_modes": ta_norm_rows,
-        "inner_s3_jeans_band_modes": s3_rows,
-        "wkb_transfer_modes": gain_rows,
+        "N_entry_to_turnaround": N_ta,
+        "min_cs2_overall": min(r["min_cs2"] for r in full + inner_modes),
+        "max_abs_zeta1_overall": max(r["max_abs_zeta1"] for r in full + inner_modes),
+        "max_instantaneous_gain": max(r["instantaneous_gain"] for r in gains),
+        "full_screening_transition_modes": full,
+        "inner_s3_jeans_band_modes": inner_modes,
+        "two_basis_transfer_modes": gains,
         "turnaround_jeans_note": (
-            f"On the actual V4 112-order background, Q_s > 0 everywhere (zero ghosts), while c_s^2 dips transiently "
-            f"to {min_cs2_overall:.2f} during the IR turnaround transition. The zero-momentum solution zeta_1 alone stays at "
-            f"max|zeta_1| = {max_z1_overall:.2f}, but the full 2-basis transfer matrix amplifies the WKB-normalized amplitude by up to "
-            f"{max_gain:.1f}x per turnaround ({max_gain_sub:.1f}x for modes with k/(aH) >= 10 at both ends): finite, but not O(1). "
-            f"The share due to c_s^2 < 0 versus background pumping is not separated, and accumulation over many cycles is not tested. c_s^2 > 0 returns because the screening transition ends; UV k^4/k^6 operators are not included here and are "
-            f"negligible at these near-Hubble scales (k << M_*)."
+            "Scalar diagnostic on a homogeneous fluid background, not coupled fluid perturbations. "
+            "Singular values in instantaneous oscillator coordinates at H/H_in=-6 and -12; "
+            "not asymptotic WKB amplification or a multi-cycle stability bound. No UV terms evolved."
         ),
     }
 
 
 def section4_thawing_de_and_geff_audit() -> dict:
-    """Extract (w_0, w_a), audit G_eff screening, and run V4 turnaround perturbation audit."""
+    """Refit the density and equality for each slope; compare distinct background responses."""
     de_scan = []
-    for c_de in [0.5, 0.8, 1.0, 1.2, 1.4]:
-        res = simulate_hbb_cycles(
-            V_DE=V_DE_BENCH, c_gam_r=3e-8, f_mat=1.40e-24, P=40.0, c_de=c_de, alpha=1100.0,
-            n_cycles=2, extract_w0_wa=True, E_b_ref_GeV=E_B_BENCH_GEV,
-        )
-        require(res["closed"], f"DE thawing scan failed at c_de={c_de}")
-        c2 = res["cycles"][-1]
+    for c_de in [0.5, 0.8, 1.0, 1.2, 1.3, 1.4]:
+        amplitude, branching, c2 = calibrate_hbb(c_de)
         w0, wa = c2["w0"], c2["wa"]
         require(w0 is not None and wa is not None, "Missing w0/wa")
         require(-1.0 < w0 < -0.85 and wa < 0.0, f"Unexpected (w0, wa) at c_de={c_de}: ({w0}, {wa})")
         de_scan.append(
             {
                 "c_de": c_de,
+                "V_DE_over_rho_c": amplitude,
+                "f_mat": branching,
+                "rho_phi_today": c2["rho_phi_today"],
+                "z_eq_est": c2["z_eq_est"],
+                "x_today": c2["x_today"],
+                "x_s": c2["x_s"],
                 "N_radiation": c2["N_radiation"],
                 "N_matter": c2["N_matter"],
                 "N_DE": c2["N_dark_energy"],
@@ -1232,28 +1180,26 @@ def section4_thawing_de_and_geff_audit() -> dict:
             }
         )
 
-    # Exact turnaround G_eff/G_N and IR screening audit
-    x_DE = V_DE_BENCH
-    x_today = x_DE / 0.69
-    x_s = 1e-3 * x_today  # turns on strictly in the future turnaround (x < x_today)
-    x_bbn = (2.20e16 / E_B_BENCH_GEV) ** 4 * 4.2e-78
-    x_cmb = 4.6e-103      # z = 1100
-
+    base = next(r for r in de_scan if r["c_de"] == 1.3)
+    x_s = base["x_s"]
+    # BBN and CMB are illustrative density inputs, not measured events in this calculation.
     epochs = {}
-    for name, x_val in [("BBN_1MeV", x_bbn), ("CMB_z1100", x_cmb), ("Today_z0", x_today), ("Turnaround_x0", 0.0)]:
-        ratio = x_val / x_s
-        screen = 2.0 * 1.0 * math.exp(-ratio) if ratio < 700.0 else 0.0
-        G_eff_over_GN = (1.0 - x_val) / (1.0 + screen)
+    for name, x in [("BBN_1MeV", 4.2e-78), ("CMB_z1100", 4.6e-103),
+                    ("Today_z0", base["x_today"]), ("Turnaround_x0", 0.0)]:
+        static, differential = screened_gravity_ratios(x, 1.0, x_s)
+        ratio = x / x_s
+        avg = -math.expm1(-ratio) / ratio if ratio else 1.0
         epochs[name] = {
-            "x_rho_over_rho_c": x_val,
-            "IR_screening_2delta0_exp": screen,
-            "G_cosmo_over_G_N_static": G_eff_over_GN,
-            "deviation_from_1": abs(G_eff_over_GN - 1.0),
+            "x": x,
+            "IR_screening_2delta0_exp": 2.0 * math.exp(-ratio),
+            "G_cosmo_over_G_N_static": static,
+            "d_3H2_d_rho": differential,
+            "static_deviation_from_1": (x + 2.0 * avg) / (1.0 + 2.0 * avg),
         }
-
-    require(epochs["BBN_1MeV"]["IR_screening_2delta0_exp"] == 0.0, "BBN screening nonzero")
-    require(epochs["Today_z0"]["IR_screening_2delta0_exp"] < 1e-300, "Today screening too large")
-    require(abs(epochs["Turnaround_x0"]["G_cosmo_over_G_N_static"] - 1.0 / 3.0) < 1e-12, "Turnaround G_eff != 1/3")
+    require(abs(epochs["Today_z0"]["G_cosmo_over_G_N_static"] - 1/1.002) < 1e-7,
+            "Incorrect physical screening scale")
+    require(abs(epochs["Turnaround_x0"]["G_cosmo_over_G_N_static"] - 1/3) < 1e-12,
+            "Incorrect zero-density limit")
 
     ta_audit = _run_v4_turnaround_perturbation_audit()
 
@@ -1261,11 +1207,7 @@ def section4_thawing_de_and_geff_audit() -> dict:
         "thawing_w0_wa_scan": de_scan,
         "screening_and_Geff_epochs": epochs,
         "turnaround_perturbation_audit": ta_audit,
-        "turnaround_threshold_rule": (
-            "UV turnaround stability c_s^2(H=0, UV) = 2*r_turn + 1 > 0 requires delta_0 > 0.5, "
-            "meaning future-turnaround G_eff/G_N = 1/(1 + 2*delta_0) < 0.5 (1/3 at delta_0 = 1), "
-            "while x_s = 1e-3 * x_today keeps IR screening < 1e-300 at BBN, CMB, and z = 0."
-        ),
+        "response_note": "Background 3H^2/rho and its differential counterpart are not a local Newton constant.",
     }
 
 
@@ -1274,12 +1216,16 @@ def main() -> None:
     s1 = section1_hot_big_bang_attractor()
     c5 = s1["benchmark_5cycle_runs"][-1]
     s2 = section2_two_sided_treh_eb_window(alpha_pk=s1["benchmark_alpha_pk"])
+    combined = check_reheating_samples(s1, s2)
+    require(3e-8 in combined["sampled_c_gam_r_passing"], "Benchmark failed joint reheating checks")
+    s2["sampled_intersection"] = combined
+    s2["ln_a0_over_ab_thermal_estimate"] = compute_cmb_pivot_efolds(
+        E_B_BENCH_GEV, c5["T_reh_GeV"])["ln_a0_over_ab"]
+    s2["ln_a0_over_ab_cycle5"] = c5["N_today"]
     s3 = section3_twofield_band(T_reh_bench_GeV=c5["T_reh_GeV"])
     s4 = section4_thawing_de_and_geff_audit()
     elapsed = time.time() - t0
 
-    eb_min, eb_max = s3["band_E_b_GeV_min_max"]
-    eb_cmb_min, eb_cmb_max = s3["band_E_b_GeV_at_k_CMB_min_max"]
     payload = {
         "model_status": "standalone_hot_big_bang_lqc_cuscuton_v4_not_NVG",
         "elapsed_seconds": round(elapsed, 2),
@@ -1287,28 +1233,16 @@ def main() -> None:
         "section2_two_sided_treh_eb_window": s2,
         "section3_twofield_band": s3,
         "section4_thawing_de_and_geff_audit": s4,
-        "calibrated_vs_predicted": {
-            "calibrated_inputs": [
-                (
-                    f"Bounce scale E_b in [{eb_min:.2e}, {eb_max:.2e}] GeV at numerical pivot k=0.01 "
-                    f"(or [{eb_cmb_min:.2e}, {eb_cmb_max:.2e}] GeV extrapolated to derived k_CMB = 0.05 Mpc^-1) fitted to Planck A_s = 2.10e-9."
-                ),
-                "Kinetic-coupling slope ratio beta/c_ek adjusted to Planck n_s = 0.9649 in the 2-field ekpyrotic sector.",
-                f"Dark energy scale V_DE/rho_c = {V_DE_BENCH:.2e} (consistent with E_b = {E_B_BENCH_GEV:.2e} GeV) and f_mat = 1.40e-24 adjusted to z_eq ~ 3400.",
-            ],
-            "genuine_predictions_and_consistency_tests": [
-                "54+ e-fold Hot Big Bang (Radiation + Matter) inside a closed zero-drift 5-cycle IR-screened X > 0 limit attractor.",
-                "Blue tensor tilt n_t ~ +2.17 with derived CMB-pivot r << 1e-55 (undetectable primordial B-modes at CMB scales).",
-                "GHz high-frequency kination GW background with >3 decades peak-limited T_reh window (T_peak < 0.2 M_*) at E_b = 2.2e16 GeV.",
-                "Canonical thawing Dark Energy (-0.99 <= w_0 <= -0.92, w_a < 0) without phantom crossing (parametrized by plateau slope c_de).",
-                "Local non-Gaussianity f_NL^local in [-6.8, +0.4] inside Planck 2-sigma for A_turn <= 0.80 (and |f_NL| < 1 at c_ek = 10, A_turn = 0.80).",
-            ],
+        "scope": {
+            "calibrated_inputs": ["E_b", "V_DE", "f_mat", "x_s/x_today", "beta/c_ek"],
+            "conditional_estimates": ["thermal pivot shift", "broken-power-law GW integral", "peak scaling"],
+            "not_tested": ["joint two-field HBB evolution", "fluid perturbations", "multi-cycle transfer"],
         },
     }
     out_json = resolve_out_json(OUT_JSON)
-    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
-    print("=== 1. 112-ORDER IR-SCREENED HOT BIG BANG CYCLIC ATTRACTOR ===")
+    print("=== 1. CALIBRATED IR-SCREENED HOT BIG BANG CYCLES ===")
     for c in s1["benchmark_5cycle_runs"]:
         print(
             f"  Cycle {c['cycle']}: dN={c['dN_total']:.4f} | kin={c['N_kination']:.2f}, "
@@ -1322,7 +1256,8 @@ def main() -> None:
             f"MAT={r['N_mat']:.2f}, DE={r['N_DE']:.2f} | T_reh={r['T_reh_GeV']:.2e}, T_pk={r['T_peak_GeV']:.2e} (pk<0.2M*: {r['peak_below_0p2_Mstar']}) | {r['regime']}"
         )
 
-    print("\n=== 2. TWO-SIDED T_reh / E_b WINDOW (BBN GW vs PEAK T_peak <= 0.2 M_*) ===")
+    print("\n=== 2. CONDITIONAL T_reh / E_b ESTIMATE (BBN GW vs PEAK T_peak <= 0.2 M_*) ===")
+    print(f"  Sampled couplings meeting all benchmark criteria: {combined['sampled_c_gam_r_passing']}")
     for r in s2["E_b_scan"]:
         print(
             f"  E_b={r['E_b_GeV']:.1e} GeV | M_*/H_b={r['M_star_over_H_b']:5.1f}x | "
@@ -1330,7 +1265,7 @@ def main() -> None:
         )
 
     print("\n=== 3. COVARIANT 2-FIELD (c_ek, A_turn) BAND & DELTA-N CROSS-CHECK ===")
-    print(f"  Derived dN_pivot(k=0.01 -> k_CMB) = {s3['derived_dN_pivot_from_k0p01_to_kCMB']:.2f}")
+    print(f"  Benchmark thermal estimate dN_pivot(k=0.01 -> k_CMB) = {s3['benchmark_dN_pivot']:.2f}")
     for r in s3["grid"]:
         print(
             f"  c_ek={r['c_ek']:4.1f}, A_t={r['A_turn']:.2f} | P_R={r['P_R_unit_k0p01']:.4e} "
@@ -1343,7 +1278,7 @@ def main() -> None:
     for r in s4["thawing_w0_wa_scan"]:
         print(f"  c_de={r['c_de']:.2f}: N_DE={r['N_DE']:.2f} | w0={r['w0']:.4f}, wa={r['wa']:.4f}")
     ta = s4["turnaround_perturbation_audit"]
-    print(f"  V4 turnaround audit: min_cs2={ta['min_cs2_overall']:.2f}, max|zeta_1|={ta['max_abs_zeta1_overall']:.2f}, max WKB gain={ta['max_wkb_amplitude_gain']:.1f}x")
+    print(f"  V4 turnaround audit: min_cs2={ta['min_cs2_overall']:.2f}, max|zeta_1|={ta['max_abs_zeta1_overall']:.2f}, max instantaneous gain={ta['max_instantaneous_gain']:.1f}x")
     print(f"\nALL V4 CHECKS PASSED in {elapsed:.1f}s -> {out_json}")
 
 

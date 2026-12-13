@@ -14,6 +14,8 @@ if str(VERIFICATION_DIR) not in sys.path:
     sys.path.insert(0, str(VERIFICATION_DIR))
 
 from cuscuton_common import (  # noqa: E402
+    E_B_BENCH_GEV,
+    T_REH_BENCH_GEV,
     compute_cmb_pivot_efolds,
     covariant_entropic_params,
     extrapolate_cmb_observables,
@@ -22,6 +24,7 @@ from cuscuton_common import (  # noqa: E402
     require,
     resolve_input_json,
     resolve_out_json,
+    screened_gravity_ratios,
     smooth_hubble_gate,
 )
 from run_verification import compare_with_reference  # noqa: E402
@@ -49,13 +52,25 @@ class TestCuscutonCommon(unittest.TestCase):
         x_s = 1e-3 * (1e-112 / 0.69)
         self.assertEqual(invert_screened_rho_to_x(0.0, delta0, x_s), 0.0)
         self.assertEqual(invert_screened_rho_to_x(-1e-120, delta0, x_s), 0.0)
-        for rho in [1e-117, 1e-115, 1e-112, 1e-50, 1.0]:
+        for rho in [1e-131, 1e-123, 1e-117, 1e-115, 1e-112, 1e-50, 1.0]:
             x = invert_screened_rho_to_x(rho, delta0, x_s)
             ratio = x / x_s
-            e = math.exp(-ratio) if ratio < 700.0 else 0.0
-            rho_reconstructed = x + 2.0 * delta0 * x_s * (1.0 - e)
+            rho_reconstructed = x - 2.0 * delta0 * x_s * math.expm1(-ratio)
             rel_err = abs(rho_reconstructed - rho) / rho
             self.assertLess(rel_err, 1e-13, f"Inversion failed at rho={rho}: rel_err={rel_err}")
+        self.assertAlmostEqual(invert_screened_rho_to_x(1e-131, 1.0, 1e-115) / 1e-131, 1/3)
+
+    def test_static_and_differential_gravity_are_distinct(self) -> None:
+        self.assertEqual(screened_gravity_ratios(0, 1, 0.002), (1/3, 1/3))
+        x, xs, h = 0.05, 0.002, 1e-6
+        static, differential = screened_gravity_ratios(x, 1, xs)
+
+        def density(y):
+            return y + 2 * xs * (1 - math.exp(-y / xs))
+
+        self.assertAlmostEqual(static, x * (1-x) / density(x), places=13)
+        self.assertAlmostEqual(differential, 2*h*(1-2*x) / (density(x+h) - density(x-h)), places=9)
+        self.assertGreater(abs(differential - static), 0.02)
 
     def test_smooth_hubble_gate_c3_continuity(self) -> None:
         self.assertEqual(smooth_hubble_gate(-0.1), 0.0)
@@ -88,6 +103,14 @@ class TestCuscutonCommon(unittest.TestCase):
             self.assertAlmostEqual(Wps, Wps_fd, places=5)
             self.assertEqual(Wss, 0.0)
 
+    def test_exponential_tails_do_not_flatten(self) -> None:
+        *_, potential = make_twofield_ekpyrotic(6.0, 0.8)
+        for phi in (-11.0, 11.0):
+            step = 1e-5
+            derivative = potential(phi, 0.0)[1]
+            fd = (potential(phi+step, 0.0)[0] - potential(phi-step, 0.0)[0]) / (2 * step)
+            self.assertAlmostEqual(fd / derivative, 1.0, places=7)
+
     def test_covariant_entropic_params_straight_limit(self) -> None:
         _, _, b_all, W_all = make_twofield_ekpyrotic(c_ek=6.0, A_turn=0.80)
         phi, phid = -0.15, -0.5
@@ -101,8 +124,15 @@ class TestCuscutonCommon(unittest.TestCase):
         self.assertAlmostEqual(R_fs, -2.0 * (bpp + bp * bp), places=14)
         self.assertAlmostEqual(m_eff2, W_NN + 0.5 * R_fs * phid * phid + 3.0 * thd * thd, places=12)
 
+    def test_pivot_invariant_under_rescaling_comoving_coordinates(self) -> None:
+        a = compute_cmb_pivot_efolds(2.2e16, 4.145e10, 0.01, a_b=0.4)
+        b = compute_cmb_pivot_efolds(2.2e16, 4.145e10, 0.025, a_b=1)
+        self.assertAlmostEqual(a["dN_pivot"], b["dN_pivot"], places=13)
+        with self.assertRaises(ValueError):
+            compute_cmb_pivot_efolds(2.2e16, 4.145e10, a_b=0.0)
+
     def test_extrapolate_cmb_observables_scaling(self) -> None:
-        piv = compute_cmb_pivot_efolds(E_b_GeV=2.20e16, T_reh_GeV=4.50e10, k_num=0.01)
+        piv = compute_cmb_pivot_efolds(E_b_GeV=E_B_BENCH_GEV, T_reh_GeV=T_REH_BENCH_GEV, k_num=0.01)
         self.assertGreater(piv["ln_kb_over_kcmb"], 58.0)
         self.assertLess(piv["ln_kb_over_kcmb"], 63.0)
         self.assertGreater(piv["dN_pivot"], 54.0)

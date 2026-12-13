@@ -5,7 +5,7 @@ cyclic attractor cosmology:
 
     H^2 = (rho / (3 M_Pl^2)) * (1 - rho / rho_c)
 
-coupled to a scalar field phi with an asymmetric periodic plateau-well
+coupled to a scalar field phi with an even periodic plateau-well
 potential V(phi), explicit radiation reheating, backreacted Bianchi I shear,
 direct 2-basis perturbation transfer across the limit-cycle bounce, and
 two-field entropic CMB spectral tilt diagnostics.
@@ -44,7 +44,7 @@ SKEW_PHASE = 0.4
 
 
 def V_and_Vp(phi: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
-    """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
+    """Smooth C^inf periodic even plateau-well potential V(phi) and dV/dphi."""
     return V_compact_periodic(phi, V_DE=V_DE, V_ek=V_EK, P=P_PERIOD, kappa=KAPPA_WELL, skew=SKEW_PHASE)
 
 
@@ -140,8 +140,6 @@ def section1_symbolic_theorem() -> dict:
     x, g = sp.symbols("x g", real=True)
     A_lqc = x * (1 - x) / 3
     Hdot_lqc = -Y * (1 - 2 * x)
-    HYdot_lqc = -6 * A_lqc * Y - g
-    HHddot_lqc = -HYdot_lqc * (1 - 2 * x) - 12 * A_lqc * Y**2
 
     Q_s_lqc = sp.factor(
         Q_s_bg.subs({H**2: A_lqc, Hdot: Hdot_lqc})
@@ -195,6 +193,14 @@ def section1_symbolic_theorem() -> dict:
     }
 
 
+def _bounce_states(bounces: np.ndarray, q_index: int) -> np.ndarray:
+    """Reject skipped, duplicated or reversed crossings of sin(q)=0."""
+    require(len(bounces) > 0 and
+            np.allclose(bounces[:, q_index], np.arange(len(bounces)) * math.pi, rtol=0, atol=1e-10),
+            "Missing, duplicate or reversed bounce")
+    return bounces
+
+
 def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
     """Integrate pure exact Lagrangian multi-cycle limit cycle (Gamma = 0)."""
     def rhs(_t: float, y: np.ndarray) -> list[float]:
@@ -211,6 +217,7 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
         rhs,
         (0.0, 500.0),
         [0.0, 0.0, phidot0, 0.0],
+        events=lambda _t, y: math.sin(y[3]),  # q = n*pi, including the initial bounce
         method="DOP853",
         rtol=1e-12,
         atol=1e-14,
@@ -218,8 +225,7 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
     )
     require(sol.success, "Pure Lagrangian ODE failed")
 
-    t = sol.t
-    ln_a, phi, phidot, q = sol.y
+    _, phi, phidot, q = sol.y
     H = (ALPHA_SQRT / 3.0) * np.sin(2.0 * q)
     x = np.cos(q) ** 2
     Y = 0.5 * phidot**2
@@ -227,9 +233,9 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
     max_err = float(np.max(np.abs((Y + v_arr) - x)))
     min_phidot = float(np.min(phidot))
 
-    n_bounces = int(math.floor(q[-1] / math.pi))
-    b_idx = [int(np.argmin(np.abs(q - n * math.pi))) for n in range(n_bounces + 1)]
-    dNs = np.diff([float(ln_a[i]) for i in b_idx])
+    bounces = _bounce_states(sol.y_events[0], 3)
+    n_bounces = len(bounces) - 1
+    dNs = np.diff(bounces[:, 0])
 
     require(n_bounces >= 80, f"Expected >= 80 bounces, got {n_bounces}")
     require(max_err < 1e-11, f"Constraint error too large: {max_err}")
@@ -241,7 +247,7 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
     gamma_lim = math.exp(-3.0 * dN_lim)
     require(dN_lim > 0.35 and gamma_lim < 0.35)
 
-    # Verify c_s^2(K) > 0.30 everywhere across all 85 cycles for wide range of K
+    # Test c_s^2(K) at solver samples for seven fixed K, not every K or time.
     g_arr = H * phidot * vp_arr
     cs2_summary = {}
     for K_val in [0.0, 1e-4, 1e-2, 0.1, 1.0, 10.0, 100.0]:
@@ -258,11 +264,11 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
     w_con_max = float(np.max(w_phi[mask_con]))
 
     # Limit cycle state at Bounce #10 (for Section 5 perturbation test)
-    idx10 = b_idx[10]
+    _, phi10, phidot10, _ = bounces[10]
     lc_state = {
         "bounce_index": 10,
-        "phi_mod_P": float(phi[idx10] % P_PERIOD),
-        "phidot": float(phidot[idx10]),
+        "phi_mod_P": float(phi10 % P_PERIOD),
+        "phidot": float(phidot10),
         "Delta_N_cycle": dN_lim,
     }
 
@@ -271,6 +277,7 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
         "t_span": [0.0, 500.0],
         "num_bounces": n_bounces,
         "max_abs_energy_constraint_error": max_err,
+        "restart_constraint_error": _restart_constraint_error(lc_state),
         "min_phidot": min_phidot,
         "max_contraction_w_phi": w_con_max,
         "last5_Delta_N_cycle": [float(v) for v in last5],
@@ -303,6 +310,7 @@ def section3_radiation_reheating_entropy() -> dict:
         rhs,
         (0.0, 500.0),
         [0.0, 0.0, phidot0, rho_r0, 0.0],
+        events=lambda _t, y: math.sin(y[4]),
         method="DOP853",
         rtol=1e-12,
         atol=1e-14,
@@ -310,17 +318,17 @@ def section3_radiation_reheating_entropy() -> dict:
     )
     require(sol.success, "Radiation reheating ODE failed")
 
-    ln_a, phi, phidot, rho_r, q = sol.y
+    _, phi, phidot, rho_r, q = sol.y
     v_arr, _ = V_and_Vp(phi)
     x = np.cos(q) ** 2
     max_err = float(np.max(np.abs((0.5 * phidot**2 + v_arr + rho_r) - x)))
     min_phidot = float(np.min(phidot))
 
-    n_bounces = int(math.floor(q[-1] / math.pi))
-    b_idx = [int(np.argmin(np.abs(q - n * math.pi))) for n in range(n_bounces + 1)]
-    dNs = np.diff([float(ln_a[i]) for i in b_idx])
-    rho_r_b = [float(rho_r[i]) for i in b_idx]
-    S_com_b = [math.exp(3.0 * float(ln_a[i])) * (float(rho_r[i]) ** 0.75) for i in b_idx]
+    bounces = _bounce_states(sol.y_events[0], 4)
+    n_bounces = len(bounces) - 1
+    dNs = np.diff(bounces[:, 0])
+    rho_r_b = bounces[:, 3].tolist()
+    S_com_b = [math.exp(3.0 * la) * rr**0.75 for la, rr in zip(bounces[:, 0], rho_r_b)]
     S_ratios = [S_com_b[i + 1] / S_com_b[i] for i in range(len(S_com_b) - 1)]
 
     require(n_bounces >= 70, f"Expected >= 70 bounces, got {n_bounces}")
@@ -365,6 +373,7 @@ def section4_bianchi1_backreaction() -> dict:
         rhs,
         (0.0, 200.0),
         [0.0, 0.0, phidot0, 0.0],
+        events=lambda _t, y: math.sin(y[3]),
         method="DOP853",
         rtol=1e-12,
         atol=1e-14,
@@ -376,18 +385,18 @@ def section4_bianchi1_backreaction() -> dict:
     v_arr, _ = V_and_Vp(phi)
     rho_sig_arr = Sigma0_sq * np.exp(-6.0 * ln_a)
     max_err = float(np.max(np.abs((0.5 * phidot**2 + v_arr + rho_sig_arr) - np.cos(q) ** 2)))
-    n_bounces = int(math.floor(q[-1] / math.pi))
+    bounces = _bounce_states(sol.y_events[0], 3)
+    n_bounces = len(bounces) - 1
     require(n_bounces >= 20, f"Expected >= 20 bounces, got {n_bounces}")
     require(max_err < 1e-11, f"Bianchi I constraint error too large: {max_err}")
 
     omega_sig_bounces = []
-    for n in range(min(n_bounces + 1, 13)):
-        idx = int(np.argmin(np.abs(q - n * math.pi)))
+    for n, ln_a_b in enumerate(bounces[:13, 0]):
         omega_sig_bounces.append(
             {
                 "bounce": n,
-                "ln_a": float(ln_a[idx]),
-                "Omega_sigma": float(Sigma0_sq * math.exp(-6.0 * float(ln_a[idx]))),
+                "ln_a": float(ln_a_b),
+                "Omega_sigma": float(Sigma0_sq * math.exp(-6.0 * ln_a_b)),
             }
         )
     require(omega_sig_bounces[11]["Omega_sigma"] < 1e-13, "Shear was not crushed below 1e-13")
@@ -401,8 +410,15 @@ def section4_bianchi1_backreaction() -> dict:
     }
 
 
+def _restart_constraint_error(lc_state: dict) -> float:
+    """Check the periodic representative of the scalar state at q=0."""
+    v, _ = V_and_Vp(lc_state["phi_mod_P"])
+    return abs(0.5 * lc_state["phidot"]**2 + float(v) - 1.0)
+
+
 def section5_direct_perturbation_transfer(lc_state: dict) -> dict:
     """Integrate 2-basis Hamiltonian perturbation system (zeta, Pi) on the limit cycle."""
+    require(_restart_constraint_error(lc_state) < 1e-10, "Off-constraint V1 bounce restart")
     phi_lc = lc_state["phi_mod_P"]
     phidot_lc = lc_state["phidot"]
 
@@ -458,7 +474,7 @@ def section5_direct_perturbation_transfer(lc_state: dict) -> dict:
             atol=1e-14,
             max_step=0.02,
         )
-        require(len(s_back.t_events[0]) == 1, f"Did not reach negative turnaround at k={k_val}")
+        require(s_back.success and len(s_back.t_events[0]) == 1, f"Did not reach the input slice at k={k_val}")
         t_start = float(s_back.t[-1])
         bg_start = s_back.y[:, -1]
 
@@ -501,15 +517,12 @@ def section5_direct_perturbation_transfer(lc_state: dict) -> dict:
 
 def section6_two_field_entropic_cmb_tilt() -> dict:
     """Analytical two-field New Ekpyrotic entropic spectral tilt diagnostics."""
-    # For V(phi, chi) ~ -V0 * exp(-c_ek * phi - beta * chi), fast-roll slow-roll param eps = c_ek^2 / 2
-    # Spectator scaling exponent in z''/z = alpha_z*(alpha_z - 1)/tau^2:
-    #   alpha_z = (1 - 2*eps*(beta/c_ek)) / (eps - 1)  (when beta ~ c_ek, alpha_z ~ -2 => scale invariant!)
-    # Exact spectral index: n_s - 1 = 3 - 2 * |alpha_z - 1/2| = 3 - (3*eps - 1 - 4*eps*(beta/c_ek))/(eps - 1) ... wait:
-    # Use exact alpha_z(eps, r_beta) with r_beta = beta / c_ek:
+    # Spectator with z = a*exp(-beta*phi); alpha_z = -1 is scale invariant.
+    # Solve for beta/c_ek from an input tilt; this is a calibration, not a prediction.
     ns_target = 0.9649  # Planck 2018 TT,TE,EE+lowE+lensing
     cases = []
     for eps in [10.0, 20.0, 50.0]:
-        # Near r_beta ~ 1, alpha_z < 0 so |alpha_z - 1/2| = 1/2 - alpha_z:
+        # Near r_beta ~ 1/2, alpha_z < 0 so |alpha_z - 1/2| = 1/2 - alpha_z:
         #   n_s - 1 = 3 - 2*(1/2 - alpha_z) = 2 + 2*alpha_z!
         # Setting n_s = ns_target => n_s - 1 = -0.0351 = 2 + 2*(1 - 2*eps*r)/(eps - 1)
         alpha_req = (ns_target - 3.0) / 2.0  # -1.01755
@@ -556,7 +569,7 @@ def main() -> None:
         "direct_perturbation_transfer": s5,
         "two_field_entropic_cmb_tilt": s6,
         "open_theoretical_problems": [
-            "X = (1/2) Psiddot^2 -> 0 at cosmological turnarounds (q -> +-pi/2), where Cuscuton UV cutoff & V_PsiPsi = 3(2 - 1/x)/(4 M_Pl^2) diverge negatively.",
+            "X = (1/2) Psidot^2 -> 0 at cosmological turnarounds (q -> +-pi/2), where V_PsiPsi = 3(2 - 1/x)/(4 M_Pl^2) diverges negatively.",
             "No UV completion of the non-analytic square-root kinetic term -sqrt(2X).",
             "rho_c is a free input scale, NOT derived from NVG parameters.",
             "Anisotropy verified dynamically in Bianchi I only; inhomogeneous Mixmaster / BKL beyond Bianchi I remains open.",
@@ -564,7 +577,7 @@ def main() -> None:
         ],
     }
     out_json = resolve_out_json(OUT_JSON)
-    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
     print("=== 1. SYMBOLIC GENERAL-V(phi) LQC-CUSCUTON THEOREM ===")
     print(f"Pure GR (arbitrary V) residual = {s1['cs2_pure_GR_arbitrary_V_residual']}")
@@ -576,7 +589,7 @@ def main() -> None:
     print("\n=== 2. PURE LAGRANGIAN LIMIT CYCLE (Gamma = 0, t in [0, 500]) ===")
     print(f"Bounces = {s2['num_bounces']}, max constraint err = {s2['max_abs_energy_constraint_error']:.2e}, min(phidot) = {s2['min_phidot']:.4f}")
     print(f"Derived Delta_N = {s2['limit_cycle_Delta_N']:.5f} => gamma = exp(-3*dN) = {s2['derived_gamma_exp_minus_3dN']:.5f}")
-    print(f"min c_s^2(K=0) across ALL 85 cycles = {s2['cs2_across_all_cycles']['0.0']['min_cs2']:.4f} (strictly > 0!)")
+    print(f"Sampled min c_s^2(K=0) = {s2['cs2_across_all_cycles']['0.0']['min_cs2']:.4f}")
 
     print("\n=== 3. RADIATION REHEATING & ENTROPY (Gamma = 0.008) ===")
     print(f"Bounces = {s3['num_bounces']}, Delta_N = {s3['limit_cycle_Delta_N']:.5f}, gamma = {s3['derived_gamma_exp_minus_3dN']:.5f}")
@@ -589,7 +602,7 @@ def main() -> None:
     for k_str, row in s5.items():
         print(f"  k = {k_str:4s}: Wronskian err = {row['max_wronskian_error']:.2e}, max|zeta_1| = {row['max_abs_zeta1']:.4f}, T_00 = {row['transfer_matrix_T'][0][0]:+.4f}")
 
-    print("\n=== 6. TWO-FIELD ENTROPIC CMB TILT (Planck n_s = 0.9649) ===")
+    print("\n=== 6. SPECTATOR TILT CALIBRATION (input n_s = 0.9649) ===")
     for c in s6["cases"]:
         print(f"  eps={c['epsilon_ek']:4.1f} (w={c['w_ek']:4.1f}): required beta/c_ek = {c['required_beta_over_c_ek']:.6f} -> n_s = {c['n_s']:.4f}")
     print(f"\nSaved JSON -> {out_json}")

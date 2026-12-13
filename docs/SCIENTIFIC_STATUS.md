@@ -1,47 +1,73 @@
-# Scientific Status, Provenance & Open Problems
+# Scientific status and scope of verification
 
-**Repository:** [cuscuton-cycles](https://github.com/infosave2007/cuscuton-cycles) · **Main README:** [README.md](../README.md) · [README_RU.md](../README_RU.md)
+[Overview](../README.md) · [Русское описание](../README_RU.md) · [Original audit](AUDIT_2026-12-13_RU.md) · [Change log](../CHANGELOG.md) · [Module registry](../verification/registry.json)
 
----
+**What a passing run establishes:** six specified calculations reproduce their numerical references and satisfy the checks in their scripts. It does not establish a unique action, a fully stable cyclic solution, or agreement with a joint observational likelihood. The [audit](AUDIT_2026-12-13_RU.md) describes the pre-fix revisions. The figures and numbers below refer to the recalculated working tree.
 
-## 1. Provenance & Clean Separation from Legacy NVG/VMF
+## 1. Provenance and conventions
 
-`cuscuton-cycles` is a **standalone effective field theory (EFT) cosmology project**. It is **not** derived from legacy Null-Vector Gravity (`NVG`) or Vacuum Mass Fraction (`VMF`) hadronic scales:
+This is a standalone effective model, not a derivation from Null-Vector Gravity (NVG), Vacuum Mass Fraction (VMF), nuclear scales or [regular black-hole phenomenology](https://github.com/infosave2007/regbh-bench). The critical density $\rho_c=E_b^4$ is free. An LQC-type background law is not an identification with a microscopic theory. See [Quintin & Yoshida](https://arxiv.org/abs/1911.06040) for the scalar perturbation comparison and [Afshordi & Giesel](https://arxiv.org/abs/2609.35222) for the distinction between background and perturbation dynamics.
 
-- Legacy NVG attempted to link nuclear physics ($\sim 0.8\,\text{GeV}$), regular black-hole cores ($\ell \approx 2.2\,\text{km}$), and cosmic bounces through one shared $\rho_c^{\text{NVG}}$. Independent checks showed that pushing a $2.2\,\text{km}$ bounce into cosmology fails *Planck* $A_s$ by a factor of $\sim 7.35\times 10^{66}$ and produces unstable closed-universe bounces (Task K).
-- Meanwhile, the LQC-style bounce law $3H^2 = \rho(1-\rho/\rho_c)$ arising in covariant cuscuton / khronometric completions (e.g., [Quintin & Yoshida 2019](https://arxiv.org/abs/1911.06040), Boruah et al. 2018, `arXiv:2609.35222` single-bounce constructions) is ghost-free and admits stable multi-cycle attractors when $\rho_c$ is set at the GUT scale ($E_b \sim 1.8\text{–}4.5\times 10^{16}\,\text{GeV}$).
-- Regular black-hole phenomenology ($\ell \approx 2.2\,\text{km}$) lives separately in [`infosave2007/regbh-bench`](https://github.com/infosave2007/regbh-bench). The two projects share **no parameters** beyond $G, \hbar, c$.
+Densities below are in units of $\rho_c$, Hubble rates in units of $E_b^2/M_{\rm Pl}$. The screened constraint and two distinct responses are
 
----
+$$\rho=x+2\delta_0x_s(1-e^{-x/x_s}),\qquad
+3H^2=x(1-x),\qquad
+\frac{3H^2}{\rho}=\frac{x(1-x)}{\rho(x)},\qquad
+\frac{d(3H^2)}{d\rho}=\frac{1-2x}{1+2\delta_0 e^{-x/x_s}}.$$
 
-## 2. Independent Peer-Verification Audit & What Was Corrected
+Setting $x=\rho$ is exact only without the screening term. At $x=0$ both responses are defined by continuity. At $x_0/x_s=1000$ the exponential is negligible but the density offset is not: the static ratio is 0.998004, the derivative approximately unity. The BBN and recombination entries in V4 use illustrative density inputs, not an integrated reaction or recombination history. Neither response is a measured perturbative Newton constant.
 
-Prior versions (`V2-Complete`, `v0.2.0`) underwent independent clean-room re-implementation and adversarial verification, followed by a `v0.3.0` deep numerical/code audit. The following points were caught and explicitly fixed:
+For $X=-\partial_\mu\Psi\,\partial^\mu\Psi/2>0$ and $\dot\Psi>0$, choose the future normal $u_\mu=-\partial_\mu\Psi/\sqrt{2X}$. Then $\theta=\nabla_\mu u^\mu=3H$ on FLRW. The phenomenological source
 
-1. **Modular two-sector architecture (`V1`–`V1c`, `V4` vs. `V2`–`V3`):** The 112-order periodic Hot Big Bang limit cycle (`V4` Sec. 1–2 & 4) uses a **single** scalar $\phi$ plus IR-screened cuscuton, while primordial $n_s$, $f_{\text{NL}}^{\text{local}}$, and $r$ are computed in a **separate 2-field constant-slope ekpyrotic sector** (`V2`–`V3`, `V4` Sec. 3). Combining both in one global 2-field 112-order Lagrangian remains an open problem.
-2. **ADM stability scope & turnaround Jeans windows (`V1`, `V1b`, `V4`):** Symbolic ADM gauge verification (`SymPy`) covers the scalar $\phi$ + cuscuton $\Psi$ sector (radiation and matter enter via the background Friedmann constraint without explicit fluid perturbations). $Q_s > 0$ holds everywhere (zero ghosts), whereas $c_s^2 \in [1/3, 3]$ holds strictly only in the unscreened massless bounce limit: potentials and IR screening introduce transient $c_s^2 < 0$ Jeans windows ($\min c_s^2 = 0.320$ in `V1`, $-4.21$ in `V1b`, and $-17.39$ at the 112-order `V4` turnaround). Direct 2-basis perturbation integration across `V4`'s actual turnaround gives finite but not $O(1)$ growth: the largest singular value of the WKB-normalized transfer matrix is `45×` per turnaround at $k/H_{\text{in}} = 300$, and `14×` for modes that stay sub-horizon ($k/aH \ge 10$) at both ends; moving the exit point by a factor of two in $H$ changes it by about 5%. The zero-momentum solution alone ($\max|\zeta_1| = 3.21$) understates this. $c_s^2 > 0$ returns because the screening transition ends: UV $k^4/k^6$ operators are not in this calculation and are negligible at near-Hubble scales. **Open:** the share due to $c_s^2 < 0$ versus background pumping, and accumulation over many cycles.
-3. **Genuine SymPy ADM+UV derivation ($z = 2$ at $H = 0$, $z = 3$ away from $H = 0$):** Replaced the hardcoded UV dispersion law in `V2` with an explicit symbolic 2nd-order ADM+UV derivation (`Qs_diff_symbolic = 0`, `C_cross_diff_symbolic = 0` proving zero extra DoF). Away from $H = 0$, $\omega^2(K \to \infty) \simeq \frac{8 H^2 c_6}{M_*^4 Y}\,K^3$ gives $z = 3$ Lifshitz scaling, whereas at the exact bounce and turnaround points ($H = 0$), $\omega^2(H=0, K \to \infty) \simeq \frac{16 Y c_6}{3 M_*^4}\,K^2$ scales as $z = 2$ ($\propto k^4$).
-4. **Self-consistent 112-order HBB benchmark & peak-limited $T_{\text{reh}}$ window (`v0.3.0`):** Upgraded `V4` to self-consistent $E_b = 2.20\times 10^{16}\,\text{GeV}$ and $V_{\text{DE}}/\rho_c = \rho_{\text{DE}}^{\text{obs}}/E_b^4 = 1.094\times 10^{-112}$ with $f_{\text{mat}} = 1.40\times 10^{-24}$ ($z_{\text{eq}} = 3413.6$) and $c_{\Gamma,r} = 3\times 10^{-8}$, yielding **54.65 e-folds of genuine Radiation (`47.01`) + Matter (`7.64`) domination** inside a 5-cycle limit attractor ($\Delta N = 70.7819$, wide-basin lock tested for $\phi_0 \in [-10, +10]$). Crucially, peak post-bounce temperature $T_{\text{peak}}$ exceeds equilibrium $T_{\text{reh}}$ and previously violated $0.2\,M_*$ when bounding only $T_{\text{reh}}$; capping instantaneous $T_{\text{peak}} \le 0.2\,M_* = 1.54\times 10^{14}\,\text{GeV}$ gives $T_{\text{peak}} = 1.201\times 10^{14}\,\text{GeV}$ ($T_{\text{reh}} = 4.504\times 10^{10}\,\text{GeV}$) and a strict **3.29-decade** window at $E_b = 2.20\times 10^{16}\,\text{GeV}$ (**2.31 decades** at $3.20\times 10^{16}\,\text{GeV}$).
-5. **IR turnaround screening integrated inside the 112-order ODE (`V4`):** `simulate_hbb_cycles` integrates the two-scale $C^\infty$ IR-screened law ($\delta_0 = 1$, $x_s = 10^{-3}\,x_{\text{today}}$) directly across all 5 branches via `invert_screened_rho_to_x`, verifying $\dot{\Psi}_{\text{turn}} \ge 9.85\times 10^{-116} > 0$ across all 5 cycles.
-6. **$C^3$-smooth reheating gate & derived CMB pivot (`V2`, `V3`, `V4`):** `S(H) = H^4 / (H^4 + H_sw^4) * Theta(H)` ($C^3$-smooth) paired with `dense_output` + `brentq` root-finding gives $z_{\text{eq}} = 3413.6$ and $(w_0, w_a)$ parametrized by plateau slope $c_{\text{de}} \in [0.5, 1.4]$. Rather than fixing $\Delta N_{\text{pivot}} = 51.6$ by hand, `compute_cmb_pivot_efolds` now derives $\ln(k_b/k_{\text{CMB}}) \approx 60.0$ ($\Delta N_{\text{pivot}} \approx 56.64$) from the `V4` expansion history, shifting $E_b(k_{\text{CMB}}) \in [1.67, 2.75]\times 10^{16}\,\text{GeV}$ and $r(k_{\text{CMB}}) \approx 7.2\times 10^{-58}$.
-7. **3+1D lattice boundary, curvature scan & `-O`-safe regression CI:** The `V3` `16³` test-field lattice cleanly dilutes gradients at $\text{amp} \le 10^{-3}$ ($\Phi = 0.0913$ at $10^{-5}$), while at $\text{amp} = 10^{-3}$ the unbackreacted diagnostic comoving Poisson ratio reaches $\Phi = 11.10$ (full 3+1D BSSN is still required at larger amplitudes). All 5 `k_scale` points in the `V1c` Bianchi IX curvature scan survived without stalling. All scripts now use `require()` (active under `python -O`), `V3` passes `axes=(0,1,2)` to `irfftn`, and `run_verification.py --check` performs numeric/structural regression comparison against the committed JSONs.
+$$Q_i=c_{\Gamma,i}(u^\mu\partial_\mu\phi)^4 S(\theta/3),\qquad
+S(h)=\Theta(h)\frac{h^4}{h^4+H_{\rm sw}^4}$$
 
----
+reduces to expansion-only heating. The switch is $C^3$ at zero. The code evolves homogeneous transfers, not a microscopic decay process or perturbed energy-momentum exchange.
 
-## 2B. Preemptive Clarifications for Peer Review
+## 2. What is calculated
 
-1. **Covariant local formulation of the reheating gate:** Because the two-scale IR-screened cuscuton maintains $X = -\frac{1}{2}g^{\mu\nu}\partial_\mu\Psi\partial_\nu\Psi > 0$ everywhere (verified dynamically at every turnaround down to $\dot{\Psi} \ge 9.85\times 10^{-116}$ in `V4`), the foliation unit normal $u_\mu = \partial_\mu\Psi / \sqrt{2X}$ is well-defined globally and determines a strictly local covariant expansion scalar $\theta = \nabla_\mu u^\mu$ ($\theta = 3H$ on FLRW). The $C^3$-smooth post-bounce reheating source is therefore written covariantly as
-   $$Q_{r,m} = c_{\Gamma,\{r,m\}}\,(u^\mu\partial_\mu\phi)^4\,S\!\left(\frac{\theta}{3}\right), \qquad S(x) = \frac{x^4}{x^4 + H_{\text{sw}}^4}\,\Theta(x),$$
-   requiring no non-local reference to a global Hubble parameter on an inhomogeneous background.
-2. **Fine-tuning vs. dynamical attractor (cosmological constant problem):** The vacuum hierarchy $V_{\text{DE}}/\rho_c = \rho_{\text{DE}}^{\text{obs}}/E_b^4 = 1.094\times 10^{-112}$ (at $E_b = 2.20\times 10^{16}\,\text{GeV}$) and matter branching ratio $f_{\text{mat}} = 1.40\times 10^{-24}$ ($z_{\text{eq}} \approx 3414$) are **calibrated EFT inputs**, not predictions. The suite demonstrates that *given* the observed dark-energy scale and matter-radiation ratio, the cyclic cuscuton dynamics forms a stable, zero-drift Hot Big Bang limit-cycle attractor; it does not claim to solve the cosmological constant problem.
-3. **Bounded basin of attraction & peak temperature ceiling:** Across 10 orders of magnitude in `V4`, plateau capture with genuine Matter and Dark Energy eras holds below $c_{\Gamma,r} \le 3\times 10^{-2}$ (above $c_{\Gamma,r} \ge 10^{-1}$, early radiation friction stalls $\phi$ before the plateau crest: `N_mat = N_DE = 0`), while the stricter instantaneous EFT bound $T_{\text{peak}} < 0.2\,M_* = 1.54\times 10^{14}\,\text{GeV}$ restricts derivative reheating to $c_{\Gamma,r} \le 3\times 10^{-8}$.
-4. **3+1D `16³` test-field lattice scope:** The `16³` lattice in `V3` is a compact-cycle ($P=4.0$) test-field benchmark with spatially averaged FLRW scale factor evolution (`smooth_3d_dilution` at cosmological $\text{amp} \le 10^{-3}$, nonlinear tachyonic fragmentation at $\text{amp} \ge 10^{-2}$). Ruling out inhomogeneous black-hole formation or fragmentation on realistic cycles requires full 3+1D BSSN numerical relativity (`64³–256³`) with local metric backreaction.
+| Calculation | Reproduced result | Limit of the inference |
+|---|---|---|
+| [V1](../research_notes/LQC_CUSCUTON_CYCLIC_ATTRACTOR_RU.md) | Symbolic scalar identities, 85/79 bounces, Bianchi I, mode restart at an event on the constraint surface | The massless unscreened $1/3\le c_s^2\le3$ result is not a bound for general potentials or screening. |
+| [V1b](../research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md) | 59 bounces, two independent solutions and cosmic-time intervals with $c_s^2<0$ | A no-go argument for a particular single-scale ansatz is not a classification of all theories. |
+| [V1c](../research_notes/LQC_CUSCUTON_DEEP_CLOSURE_RU.md) | Two kinetic deformations, 23 bounces in a Bianchi IX example, 45 sampled transfer points | The corrected shear convention changes the decay history. No universal monotonic IR bound follows from the grid. |
+| [V2](../research_notes/LQC_CUSCUTON_V2_COMPLETE_RU.md) | Quadratic spatial operators, 73.416 e-fold vacuum cycle, two-field conversion and 1D lattice | Separate potentials and initial conditions; no complete UV theory. |
+| [V3](../research_notes/LQC_CUSCUTON_V3_OBSERVABLES_RU.md) | Single-source finite differences, comoving density on two 3D grids, validated V2 normalization | A test field in an averaged metric is not local gravitational backreaction. |
+| [V4](../research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md) | Five periodic-background cycles; scans over seven starts, 15 couplings, six slopes, 12 separate two-field points | Finite samples with different controls. Not one coupled evolution or a posterior distribution. |
 
----
+### Background calibration
 
-## 3. Open Theoretical Problems (for Future `V5`)
+For the V4 periodic model, $E_b=2.20\times10^{16}$ GeV, $c_{\Gamma,r}=3\times10^{-8}$ and the screening ratio are fixed. The post-equality root $\Omega_\phi=0.69$ defines today. At each slope the potential amplitude and matter source ratio are adjusted so that
 
-1. **Unified single Lagrangian** combining the 2-field ekpyrotic conversion sector (with $\sigma$ stabilized on the DE plateau) and the 112-order periodic HBB limit cycle in one global potential.
-2. **Microscopic UV origin** of the periodic scalar potential $V(\phi)$ and derivative reheating coupling $c_{\Gamma,r}$ (and smooth preheating channel without relying on a phenomenological Hubble gate).
-3. **Full 3+1D numerical relativity (BSSN/ADM)** with local metric backreaction across both bounce and turnaround.
-4. **Joint Bayesian MCMC fit** of thawing $(w_0, w_a)$ against DESI DR2 / Euclid / CMB / SNe datasets to quantify any preference for phantom-crossing dark energy.
+$$\rho_{\phi,0}E_b^4=(2.25\times10^{-12}\ {\rm GeV})^4,\qquad
+1+z_{\rm eq}=\exp(N_0-N_{\rm eq})=3414.6.$$
+
+These are calibration targets, not predictions or a solution of the cosmological constant problem. At $c_{\rm de}=1.3$ the fitted amplitude is $1.15714\times10^{-111}$ and the field density today is $1.09406\times10^{-112}$. Cycle 1 is transient. On cycles 2–5 the net expansion is 72.6770 e-folds and the radiation and matter intervals sum to 54.1090. The return test compares the phase modulo the period, field velocity, both fluid densities at $H=0$ and net expansion. It does not establish contraction of the return map in a neighborhood of the sampled states.
+
+The radiation crossing and the maximum of $\rho_r$ give different temperatures. The value $4.14537\times10^{10}$ GeV used in V2–V3 is checked against V4. The analytic thermal approximation gives $\ln(a_0/a_b)=62.5940$ versus 62.5865 on the numerical cycle. This difference is not folded into a precision error bar. The epoch fit $w(a)=w_0+w_a(1-a)$ fixes the intercept to the measured value and uses only the last 0.5 e-fold before today.
+
+### Scalar dynamics and UV terms
+
+The V2 operator is defined on constant-$\phi$ slices, with $\delta\Psi$ retained. This is not the same as constructing intrinsic curvature on the reheating normal's constant-$\Psi$ slices. For $K=k^2/a^2$, $Y=\dot\phi^2/2$ and $r=\dot H/Y$, the high-$K$ contribution of the specified operator at exactly $H=0$ is
+
+$$\omega^2\sim\frac{8(1+r)Yc_6}{M_*^4}K^2.$$
+
+The coefficients are $16Yc_6/M_*^4$ for $r=1$ and $16Yc_6/(3M_*^4)$ for $r=-1/3$. At fixed nonzero $H$ the leading term is $8H^2c_6K^3/(YM_*^4)$. Unchanged kinetic and mixed coefficients in this quadratic scalar calculation do not establish the nonlinear degree-of-freedom count.
+
+V4 reuses the second cycle's background with homogeneous radiation and matter. It does **not** evolve their perturbations, an independent entropy sector or the V2 UV operators. The scalar diagnostic gives $\min c_s^2=-20.07$ across the two sampling windows. The observed recovery of positive $c_s^2$ at the transfer endpoints is not attributed to the absent UV terms.
+
+The canonical transfer preserves its determinant within tolerance, yet can have large singular values. At $k/H_{\rm in}=100$ the largest one changes from 47.87 to 44.59 when the exit changes from $H/H_{\rm in}=-6$ to $-12$. Only two of six modes have $k/(a|H|)\ge10$ on **all three** slices. Even the highest sampled mode fails the endpoint adiabaticity test. The result depends on the basis and interval; neither multiplication of these gains across cycles nor a bound on multi-cycle growth is justified.
+
+## 3. Observational comparisons
+
+- **Scalar amplitude and tilt.** The slope ratio is calibrated with reference to [Planck VI](https://arxiv.org/abs/1807.06209). The V2 box spans only $\ln(0.025/0.003)=2.12$ in log wavenumber. Conversion uses a one-way large-scale curvature source, not all finite-$k$ metric gradients; see [Gordon et al.](https://arxiv.org/pdf/astro-ph/0009131#page=5). For finite $k$ the condition $k\ll a|H|$ cannot hold at $H=0$.
+- **CMB pivot.** Keep $k/a_b$ invariant when changing comoving coordinates. The scale labelled $H_b$ in the analytic formulas is $E_b^2/(\sqrt{12}M_{\rm Pl})$, not $H$ at the bounce. V2 and V3 use $k=0.0097428772$ with $a_b=0.414773$. At fixed thermal inputs a 57.519 e-fold power-law continuation gives $r_{\rm CMB}=9.77\times10^{-59}$ at $q=0.35\pi$ and $2.28\times10^{-59}$ at $0.45\pi$. The V4 grid uses $k=0.01$, its own $a_b$ per row and a fixed assumed $n_s=0.965$. The inferred energy scales are not iterated into a new thermal history. V1c's pre-conversion $P_t/P_{\delta\sigma}$ is not the tensor-to-curvature ratio constrained by [BICEP/Keck](https://arxiv.org/abs/2110.00483).
+- **Local non-Gaussianity.** Ten of 12 points satisfy the one-dimensional filter $\lvert f_{\rm NL}+0.9\rvert\le10.2$ based on [Planck IX](https://arxiv.org/abs/1905.05697). The two exceptions are $(6,1.2)$ and $(8,1.2)$. The range at $A_{\rm turn}\le0.8$ is [−6.807, +5.672]. A $\delta N$ estimate is not a full bispectrum.
+- **GW energy.** The [BBN integral](https://arxiv.org/pdf/gr-qc/9909001#page=44) is evaluated for a postulated broken power law, not the V2 tensor spectrum. At fixed normalization, changing the high-frequency exponent from 3 to 1 shifts the lower temperature estimate from $4.91\times10^7$ to $1.12\times10^8$ GeV. The upper estimate $8.73\times10^{10}$ GeV assumes a fixed peak scaling and $T_{\rm peak}<0.2M_*$. A point with $T_{\rm reh}=5.14\times10^7$ GeV has no matter era despite passing the first temperature filter. The adopted $M_*$ ceiling is an external assumption, not derived from pulsar data here.
+- **Lattices.** With $\delta q=-\bar{\dot\phi}\delta\phi$, the [comoving density](https://arxiv.org/pdf/astro-ph/0009131#page=2) is $\delta\rho-3H\delta q$. At amplitude $10^{-3}$ the V3 linear Poisson diagnostic reaches about 16, far outside the small-potential regime. In V2, the high-amplitude final gradient density shifts from 0.191 at 64 sites to 0.105 at 128/256 sites. Neither calculation predicts collapse or rules it out.
+
+## 4. Numerical controls and remaining work
+
+The [runner](../verification/run_verification.py) checks ordered identities, mandatory tests, artifact structure and finite numbers. Integer counts, strings, booleans and types must match exactly. The default floating tolerance is 2% relative; only `zeta1_end` and `frac_time_cs2_negative` have nonzero absolute floors. Named numerical residuals have explicit upper bounds instead of relative comparisons to round-off noise. Runtime is not a performance target. Module-specific invariants can be much tighter. PNG hashes check provenance of the input JSON, not pixel equality across renderers.
+
+A stronger physical claim would require a shared periodic two-field action, a consistent perturbation derivation with fluids and specified foliation, a controlled multi-cycle transfer calculation, and nonlinear evolution with local metric backreaction. Microphysical reheating, a tensor transfer function, thermal history at each fitted scale and a joint observational likelihood remain open.

@@ -6,41 +6,69 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.12'
+            dependencies: locked
+          - python: '3.13'
+            dependencies: latest
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-        cache: 'pip'
-        cache-dependency-path: |
-          requirements.txt
-          requirements-figures.txt
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: 'requirements*.txt'
 
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -r requirements.txt -r requirements-figures.txt
-        python -m pip check
+      - name: Install dependencies
+        run: |
+          if [ "${{ matrix.dependencies }}" = locked ]; then
+            python -m pip install --only-binary=:all: --require-hashes -r requirements-locked.txt
+          else
+            python -m pip install -r requirements.txt -r requirements-figures.txt
+          fi
+          python -m pip check
+          { python -VV; python -m pip freeze; } | tee versions.log
 
-    - name: Run unit tests
-      run: |
-        python -m unittest discover -s verification -p "test_*.py" -v
+      - name: Verify checked-in PNGs before regenerating them
+        run: python -c 'from verification.run_verification import verify_figures_exist; verify_figures_exist(check_source=True)'
 
-    - name: Run -O safety check
-      run: |
-        python -O verification/run_verification.py --only v1_cyclic_attractor --check
+      - name: Check optimized execution
+        run: python -O verification/run_verification.py --only v1_cyclic_attractor --check
 
-    - name: Run figure generation check
-      run: |
-        MPLBACKEND=Agg python verification/generate_figures.py
+      - name: Run unit tests and V1–V4 regression checks
+        shell: bash
+        run: python -u verification/run_verification.py --check 2>&1 | tee regression.log
 
-    - name: Run full verification suite (V1-V4, non-mutating check)
-      run: |
-        python verification/run_verification.py --check
+      - name: Generate and validate figures
+        run: |
+          python verification/generate_figures.py
+          python -c 'from verification.run_verification import verify_figures_exist; verify_figures_exist(check_source=True)'
+
+      - name: Save dependency versions and regression diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-${{ matrix.dependencies }}
+          path: |
+            versions.log
+            regression.log
+          retention-days: 14

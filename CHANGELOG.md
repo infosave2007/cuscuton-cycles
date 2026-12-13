@@ -4,11 +4,23 @@ All notable changes to **cuscuton-cycles** will be documented in this file.
 
 ## [Unreleased]
 
-### Fixed
-- **`--check` regression comparison:** removed the blanket `abs_tol = 1e-9`, which hid any change in physically tiny values (`V_DE ~ 1e-112`, `min_Psidot ~ 1e-115`, `r_CMB ~ 1e-57`). Values are now compared relatively, with absolute tolerances only for near-zero mode amplitudes and time fractions; `NaN` is reported; unit tests added.
-- **Platform-dependent `V4` diagnostics (CI failure):** `frac_cs2_negative` counted solver steps; it is replaced by the cosmic-time fraction `frac_time_cs2_negative`.
-- **`V4` turnaround growth was understated:** the previous "bounded $O(1)$" claim used only the zero-momentum solution $\zeta_1$ ($\le 3.21$). The full 2-basis transfer matrix gives a WKB amplitude gain of up to `45×` per turnaround (`14×` for modes with $k/aH \ge 10$ at both ends). Docs no longer credit UV dispersion for restoring $c_s^2 > 0$: it returns when the screening transition ends.
-- **`python -O` check:** `run_verification.py` now passes `-O` to the module and unit-test subprocesses.
+This section supersedes the numerical claims in the historical release notes below. See the [pre-fix audit](docs/AUDIT_2026-12-13_RU.md) and [current scientific scope](docs/SCIENTIFIC_STATUS.md). All six JSON references and the three figures have been regenerated. No new release is implied.
+
+### Physics and numerical corrections
+
+- **V1–V1c:** Restart transfer calculations at the bounce event, check the constraint after restart, integrate two basis states and measure negative-$c_s^2$ intervals in cosmic time. Correct the Bianchi IX shear and force normalization (23 bounces in the reference case), distinguish $P$ from $P_X$ and expand the screening scan to 45 points. The scan does not support general monotonicity.
+- **Shared kernels:** Preserve accuracy when $\rho\ll x_s$, evaluate potential derivatives without exponent clipping and distinguish $3H^2/\rho$ from $d(3H^2)/d\rho$. Use a future-directed normal for expansion-only heating.
+- **V2–V3:** Specify the constant-$\phi$ foliation and distinguish the two $H=0$ dispersion coefficients. Use the actual mode and bounce scale factor for the CMB pivot and report final-slice dependence. Require a validated V2 spectrum in V3. Correct the sign of the comoving-density term, compare lattice resolutions and separate input bounds from numerical tests.
+- **V4 background:** Fit the field density and equality simultaneously, refit six slopes and fix the local equation-of-state intercept. Locate epochs and the radiation peak using dense output. Track the full homogeneous return state and distinguish solver failure from exhaustion of the integration interval. The recalibrated cycle gives $\Delta N=72.6770$, 54.1090 radiation + matter e-folds and $T_{\rm reh}=4.14537\times10^{10}$ GeV.
+- **V4 interpretation:** Integrate an explicit conditional GW spectrum, compare two slopes and intersect the temperature bounds with the sampled cycle criteria. Recompute all 12 two-field rows with step refinement and one consistent filter. The eight points with $A_{\rm turn}\le0.8$ span $f_{\rm NL}=[-6.807,+5.672]$.
+- **V4 turnaround:** Keep the background fluid densities, measure the constraint and integrate both scalar basis solutions. The largest sampled instantaneous singular value is 47.87, not an asymptotic WKB gain. Endpoint adiabaticity, exit-time sensitivity and missing perturbation sectors are explicit.
+
+### Verification and artifacts
+
+- `--check` rejects nonfinite numbers, duplicate keys, type or counter changes, missing tests and incorrect module artifacts. Tiny physical values use relative comparisons; named residuals have explicit limits. Optimized Python flags propagate to child processes.
+- Stage all outputs in a fresh directory, respect `CUSCUTON_OUTPUT_DIR` for publication and avoid publishing solver results when another selected module fails. Filtered V3 runs use the repository V2 reference.
+- Add tests for event accuracy, return-state drift, grid and scale conventions, integral normalization and failure paths. Add a hashed Python 3.12 lock, a separate compatibility job, and PNG provenance checks before and after plotting.
+- **Artifact compatibility:** Several keys and meanings changed. `frac_time_cs2_negative` is a time fraction; `N_contraction` now covers the entire contraction; `instantaneous_gain` is endpoint dependent. V3 requires V2 spectrum schema 2. Do not mix pre- and post-audit JSON files.
 
 ## [0.3.0] - 2026-12-13
 

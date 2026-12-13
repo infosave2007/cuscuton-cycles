@@ -15,6 +15,9 @@ M_PL_GEV = 2.435e18
 A_S_PLANCK = 2.10e-9
 M_STAR_MAX_GEV = math.sqrt(1e-7) * M_PL_GEV  # 7.70014e14 GeV from pulsar alpha_H < 1e-7
 RHO_DE_OBS_GEV4 = (2.25e-12) ** 4  # 2.56289e-47 GeV^4 observed dark-energy density
+E_B_BENCH_GEV = 2.20e16
+# Radiation temperature at Omega_r=1/2 in the V4 benchmark; checked by V4.
+T_REH_BENCH_GEV = 4.14537214e10
 T0_CMB_GEV = 2.348e-13
 G_STAR_REH = 106.75
 G_S0 = 3.91
@@ -55,7 +58,7 @@ def V_compact_periodic(
     kappa: float = 2.5,
     skew: float = 0.4,
 ) -> tuple[np.ndarray | float, np.ndarray | float]:
-    """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
+    """Even periodic plateau-well potential; skew reshapes the well without breaking parity."""
     u = 2.0 * np.pi * phi / P
     us = u - skew * np.sin(u)
     dus_dphi = (2.0 * np.pi / P) * (1.0 - skew * np.cos(u))
@@ -78,8 +81,18 @@ def cuscuton_screened_bg(
     f = x + delta0 * e
     drho_dx = 1.0 + 2.0 * delta0 * e
     H = (ALPHA_SQRT / 3.0) * s2q
-    rho_q = x + 2.0 * delta0 * x_s * (1.0 - e)
+    rho_q = x - 2.0 * delta0 * x_s * np.expm1(-x / x_s)
     return x, c2q, s2q, e, f, drho_dx, H, rho_q
+
+
+def screened_gravity_ratios(x: float, delta0: float, x_s: float) -> tuple[float, float]:
+    """Background 3H²/rho and d(3H²)/d rho, not a perturbative Newton constant."""
+    if delta0 == 0 or x_s <= 0:
+        return 1.0 - x, 1.0 - 2.0 * x
+    u = x / x_s
+    avg = -math.expm1(-u) / u if u else 1.0
+    return ((1.0 - x) / (1.0 + 2.0 * delta0 * avg),
+            (1.0 - 2.0 * x) / (1.0 + 2.0 * delta0 * math.exp(-u)))
 
 
 def invert_screened_rho_to_x(rho: float, delta0: float, x_s: float) -> float:
@@ -95,17 +108,17 @@ def invert_screened_rho_to_x(rho: float, delta0: float, x_s: float) -> float:
     for _ in range(12):
         ratio = x / x_s
         e = math.exp(-ratio) if ratio < 700.0 else 0.0
-        fx = x + 2.0 * delta0 * x_s * (1.0 - e) - rho
+        fx = x - 2.0 * delta0 * x_s * math.expm1(-ratio) - rho
+        if abs(fx) <= 1e-14 * rho:
+            return x
         dfx = 1.0 + 2.0 * delta0 * e
         dx = fx / dfx
         x = max(0.0, x - dx)
-        if abs(dx) <= 1e-14 * max(x, x_s):
-            break
-    return x
+    raise ArithmeticError(f"Screened density inversion failed at rho={rho}, x_s={x_s}, delta0={delta0}")
 
 
 def smooth_hubble_gate(H: float, H_sw: float = 0.01) -> float:
-    """C^3-smooth post-bounce activation switch at H = 0 (zero for H <= 0)."""
+    """S(theta/3), with future normal u_mu=-d_mu Psi/sqrt(2X) for positive Psidot."""
     if H <= 0.0:
         return 0.0
     h2 = H * H
@@ -136,17 +149,15 @@ def make_twofield_ekpyrotic(
         return b, bp, bpp
 
     def W_all(phi: float, sig: float) -> tuple[float, float, float, float, float, float]:
-        a1 = max(-60.0, min(60.0, c_ek * phi))
-        a2 = max(-60.0, min(60.0, -c_ek2 * phi))
-        e1, e2 = math.exp(a1), math.exp(a2)
+        # Factor out the largest exponent: no overflow or artificial flat tails.
+        a1, a2 = c_ek * phi, -c_ek2 * phi
+        shift = max(a1, a2)
+        e1, e2 = math.exp(a1 - shift), math.exp(a2 - shift)
         denom = e1 + e2
-        V_ek_val = -V0 / denom
-        V_ek_p = V0 * (c_ek * e1 - c_ek2 * e2) / (denom**2)
-        V_ek_pp = (
-            V0
-            * ((c_ek**2 * e1 + c_ek2**2 * e2) * denom - 2.0 * (c_ek * e1 - c_ek2 * e2) ** 2)
-            / (denom**3)
-        )
+        slope = (c_ek * e1 - c_ek2 * e2) / denom
+        V_ek_val = -V0 * math.exp(-shift) / denom
+        V_ek_p = -V_ek_val * slope
+        V_ek_pp = V_ek_val * (2.0 * slope**2 - (c_ek**2 * e1 + c_ek2**2 * e2) / denom)
         phi_c, w_t = -0.15, 0.15
         u = (phi - phi_c) / w_t
         g = math.exp(-0.5 * u * u)
@@ -195,8 +206,12 @@ def compute_cmb_pivot_efolds(
     E_b_GeV: float,
     T_reh_GeV: float,
     k_num: float = 0.01,
+    *,
+    a_b: float = 1.0,
 ) -> dict[str, float]:
-    """Derive exact e-fold distance from numerical box mode k_num to k_CMB = 0.05 Mpc^-1."""
+    """Estimate ln(k_num/k_CMB) using kination and adiabatic expansion, not a V4 ODE integral."""
+    if min(E_b_GeV, T_reh_GeV, k_num, a_b) <= 0:
+        raise ValueError("Pivot scales and the bounce scale factor must be positive")
     H_b = E_b_GeV**2 / (math.sqrt(12.0) * M_PL_GEV)
     H_reh = math.sqrt(math.pi**2 * G_STAR_REH / 90.0) * (T_reh_GeV**2) / M_PL_GEV
     ln_a0_over_ab = (
@@ -205,7 +220,7 @@ def compute_cmb_pivot_efolds(
         + (1.0 / 3.0) * math.log(G_STAR_REH / G_S0)
     )
     ln_kb_over_kcmb = math.log(H_b / K_CMB_PIVOT_GEV) - ln_a0_over_ab
-    dN_pivot = ln_kb_over_kcmb - math.log(math.sqrt(1.0 / 12.0) / k_num)
+    dN_pivot = ln_kb_over_kcmb - math.log(a_b / (math.sqrt(12.0) * k_num))
     return {
         "ln_a0_over_ab": ln_a0_over_ab,
         "ln_kb_over_kcmb": ln_kb_over_kcmb,
@@ -220,7 +235,7 @@ def extrapolate_cmb_observables(
     n_t: float,
     dN_pivot: float = 56.94,
 ) -> dict:
-    """Extrapolate numerical-box modes (~3.4 e-folds below H_b) to derived k_CMB = 0.05 Mpc^-1."""
+    """Power-law extrapolation; valid only conditionally on the assumed tilts and pivot."""
     P_R_cmb = P_R_num * math.exp(-(n_s - 1.0) * dN_pivot)
     P_t_cmb = P_t_num * math.exp(-n_t * dN_pivot)
     r_cmb = P_t_cmb / P_R_cmb
