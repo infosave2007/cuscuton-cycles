@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Русское описание](../README_RU.md) · [Original audit](AUDIT_2026-12-13_RU.md) · [Change log](../CHANGELOG.md) · [Module registry](../verification/registry.json)
 
-**What a passing run establishes:** six specified calculations reproduce their numerical references and satisfy the checks in their scripts. It does not establish a unique action, a fully stable cyclic solution, or agreement with a joint observational likelihood. The [audit](AUDIT_2026-12-13_RU.md) describes the pre-fix revisions. The figures and numbers below refer to the recalculated working tree.
+**What a passing run establishes:** eight specified calculations reproduce their numerical references and satisfy the checks in their scripts. It does not establish a unique action, a fully stable cyclic solution, or agreement with a joint observational likelihood. The [audit](AUDIT_2026-12-13_RU.md) describes the pre-fix revisions. The figures and numbers below refer to the recalculated working tree.
 
 ## 1. Provenance and conventions
 
@@ -29,11 +29,13 @@ reduces to expansion-only heating. The switch is $C^3$ at zero. The code evolves
 | Calculation | Reproduced result | Limit of the inference |
 |---|---|---|
 | [V1](../research_notes/LQC_CUSCUTON_CYCLIC_ATTRACTOR_RU.md) | Symbolic scalar identities, 85/79 bounces, Bianchi I, mode restart at an event on the constraint surface | The massless unscreened $1/3\le c_s^2\le3$ result is not a bound for general potentials or screening. |
-| [V1b](../research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md) | 59 bounces, two independent solutions and cosmic-time intervals with $c_s^2<0$ | A no-go argument for a particular single-scale ansatz is not a classification of all theories. |
+| [V1b](../research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md) | 59 bounces, regular turnaround equations equivalent to the $\zeta$ equation, a reflectionless short-wave limit and 45-cycle transfer | Linear, one canonical scalar plus the cuscuton. No fluid perturbations, nonlinear strong coupling or proof for all backgrounds. |
 | [V1c](../research_notes/LQC_CUSCUTON_DEEP_CLOSURE_RU.md) | Two kinetic deformations, 23 bounces in a Bianchi IX example, 45 sampled transfer points | The corrected shear convention changes the decay history. No universal monotonic IR bound follows from the grid. |
 | [V2](../research_notes/LQC_CUSCUTON_V2_COMPLETE_RU.md) | Quadratic spatial operators, 73.416 e-fold vacuum cycle, two-field conversion and 1D lattice | Separate potentials and initial conditions; no complete UV theory. |
 | [V3](../research_notes/LQC_CUSCUTON_V3_OBSERVABLES_RU.md) | Single-source finite differences, comoving density on two 3D grids, validated V2 normalization | A test field in an averaged metric is not local gravitational backreaction. |
 | [V4](../research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md) | Five periodic-background cycles; scans over 20 starts, 15 fixed-input and 11 refitted couplings, six slopes, 12 separate two-field points | Finite samples with different controls. Not one coupled evolution or a posterior distribution. |
+| [V5](../research_notes/LQC_CUSCUTON_V5_TURNAROUND_RU.md) | Scalar, radiation and matter transfer of $\zeta$ through the V4 turnaround; 11 nonlinear plane-symmetric runs with constraint monitoring | Classical, chosen initial data. Nonlinear runs contain the scalar only. |
+| [V6](../research_notes/LQC_CUSCUTON_V6_FULL_CYCLE_RU.md) | Linear scalar, radiation and matter perturbations through up to three complete V4 cycles with reheating; tree-level vacuum amplitudes | Six wavenumbers up to $1000k_0$, perfect fluids, unit initial $\zeta$. No primordial spectrum, loops or nonlinear structure. |
 
 ### Background calibration
 
@@ -48,7 +50,15 @@ The radiation crossing and the maximum of $\rho_r$ give different temperatures. 
 
 ### Scalar dynamics and UV terms
 
-The V1 coefficients $Q_s$ and $c_s^2$ agree identically with Eqs. (2.25)–(2.26) of [Dehghani, Geshnizjani & Quintin](https://arxiv.org/abs/2503.01992) for arbitrary $V$, $H$, $\dot H$ and $\ddot H$. This checks the quadratic action for one canonical scalar plus the cuscuton against a published derivation. It is a reproduction, not a new formula. That paper studies a single bounce; its stability conclusions do not extend to the screened turnaround, where this project finds $c_s^2<0$, or to many cycles.
+The V1 coefficients $Q_s$ and $c_s^2$ agree identically with Eqs. (2.25)–(2.26) of [Dehghani, Geshnizjani & Quintin](https://arxiv.org/abs/2503.01992) for arbitrary $V$, $H$, $\dot H$ and $\ddot H$. This checks the quadratic action for one canonical scalar plus the cuscuton against a published derivation. It is a reproduction, not a new formula. That paper studies a single bounce; its stability conclusions do not extend to the screened turnaround, where the comoving $c_s^2$ is negative, or to many cycles.
+
+**Regular turnaround variables.** Let $u=\delta\phi$ and let $z$ be the curvature perturbation on slices with $\delta\Psi=0$. There the cuscuton equation sets $\delta\theta=0$. With $v=\dot\phi$ and $S=K+3Y$,
+
+$$\dot u=\frac{V'}{v}u+\frac{2K}{vS}\left[(K-Y)z-V'u\right],\qquad
+\dot z=\frac{H(3V'u-4Kz)}{S}-\frac{v}{2}u,\qquad
+\zeta=z-\frac{H}{v}u.$$
+
+V1b proves symbolically that this system is equivalent to the comoving $\zeta$ equation for arbitrary $H,\dot H,\ddot H$. It contains neither $\dot H$ nor $1/H$, so the linear transfer is finite wherever $\dot\phi\ne0$, and its short-wave limit has unit speed at every time. Near $H=0$ the comoving equation has the exact short-wave solution $\zeta\propto(s-i/r)e^{is}$, $s=\sqrt K\,t$, $r=\dot H/Y$: no reflection, even for $-1<r<-1/2$ where $c_s^2(K\to\infty)=2r+1<0$. Negative comoving $c_s^2$ at $H=0$ is therefore not a criterion for excluding $\delta_0\le1/2$. Other criteria are not removed: as $\delta_0\to0$, $\dot\Psi\to0$ at the turnaround and only a tree-level quantum estimate is available (V6). The derivation covers one canonical scalar plus the cuscuton; we do not claim that it is new to the literature.
 
 The V2 operator is defined on constant-$\phi$ slices, with $\delta\Psi$ retained. This is not the same as constructing intrinsic curvature on the reheating normal's constant-$\Psi$ slices. For $K=k^2/a^2$, $Y=\dot\phi^2/2$ and $r=\dot H/Y$, the high-$K$ contribution of the specified operator at exactly $H=0$ is
 
@@ -58,7 +68,21 @@ The coefficients are $16Yc_6/M_*^4$ for $r=1$ and $16Yc_6/(3M_*^4)$ for $r=-1/3$
 
 V4 reuses the second cycle's background with homogeneous radiation and matter. It does **not** evolve their perturbations, an independent entropy sector or the V2 UV operators. The scalar diagnostic gives $\min c_s^2=-20.07$ across the two sampling windows. The observed recovery of positive $c_s^2$ at the transfer endpoints is not attributed to the absent UV terms.
 
-The canonical transfer preserves its determinant within tolerance, yet can have large singular values. At $k/H_{\rm in}=100$ the largest one changes from 47.87 to 44.59 when the exit changes from $H/H_{\rm in}=-6$ to $-12$. Only two of six modes have $k/(a|H|)\ge10$ on **all three** slices. Even the highest sampled mode fails the endpoint adiabaticity test. The result depends on the basis and interval; neither multiplication of these gains across cycles nor a bound on multi-cycle growth is justified.
+In the regular variables the V4 gain at $H/H_{\rm in}=-6$ is 8.5–29.5 for the six sampled modes. This is growth of the canonical amplitude, not of the curvature (see V5 below), and it is not a cuscuton effect: from the same field state with $\delta_0=0$ (general relativity) the gains at $k/H_{\rm in}=100,300,1000$ are 10.4, 21.7 and 23.3, against 21.5, 28.8 and 29.5 at $\delta_0=1$. The cause is the steep edge of $V$, where $V''/H_{\rm in}^2$ falls from $-1.9\times10^6$ at $H=0$ to $-6.6\times10^8$ at the first exit. Waves with $K\gg|V''|$ are not amplified: the gain at $H=0$ is 1.155 for $K/|V''|=6.0$. Strong screening does prolong the stay at the edge. Up to $H=0$ the $k/H_{\rm in}=100$ gain is 20.3 at $\delta_0=1$ but 1.024 at $\delta_0=0.3$. The benchmark keeps $\delta_0=1$; a weaker value would need a new calibration; V6 gives only a tree-level quantum estimate.
+
+**V5: fluids and nonlinearity.** On slices with $\delta\Psi=\delta\theta=0$, radiation and matter enter through
+
+$$\alpha=\frac{-4Kz+3V'u+\tfrac32\sum_i(\delta\rho_i-\delta p_i)}{K+3Y+\tfrac32\sum_i(\rho+p)_i},$$
+
+again without $1/H$ or $\dot H$. Energy conservation and the trace-free Einstein equation are verified symbolically. For canonical scalar data of random phase at the V4 entry, the rms $\zeta$ at the exit is 1.049–1.493 times its initial value for $k/H_{\rm in}=0.1$–1 and 0.027–0.584 for $k/H_{\rm in}=2$–1000. Without the cuscuton the largest ratio is 1.536. Matter is $2.0\times10^{-9}$ of the scalar kinetic energy at entry; a unit matter contrast changes $\zeta$ by at most $4\times10^{-10}$, and by $3.4\times10^{-3}$ when both fluids are increased by $10^7$. A constant long-wave $\zeta$ shifts as $k^2$ ($9.2\times10^{-5}$ at $k/H_{\rm in}=0.01$). Since $k/a$ at a given phase falls by $e^{72.677}$ per cycle, such shifts at later turnarounds form a rapidly convergent series. This argument covers turnarounds only, not bounces or reheating.
+
+In the nonlinear problem the lapse obeys $(D^2-M^2)N=3\dot H-\tfrac32\mu^2\dot\Psi$, with $M^2=K_{ij}K^{ij}+\tfrac12(\rho+S)-U$. On the background the right side is $-3Y$ for any $\delta_0$, so the classical equations do not become singular as $\delta_0\to0$. Eight runs with $\delta_0=1,0.3,0.05,0$ keep $N>0$ and $M^2>0$. Three runs on the V4 potential edge reduce the relative kinetic contrast, from 0.42–1.21 to below $2\times10^{-3}$. The difference from linear theory scales as the second power of amplitude. Initial data were chosen with uniform $\phi$ and zero shear; for amplitude 1 at $k=1$ such data do not exist. Uniform expansion also makes all points turn around on one slice by construction. These runs do not determine the quantum cutoff.
+
+**V6: complete cycles and quantum estimate.** Adding the perturbed exchange $F_i=c_i\dot\phi^3S(H)$ preserves both constraints symbolically. For unit $\zeta$ at the bounce, $\zeta$ at the next bounce is 1.000, 0.811, $1.10\times10^{-3}$ and $2.82\times10^{-6}$ at $k/k_0=10^{-3},1,100,1000$, where $k_0=aH$ today. Three modes followed for two more cycles change by less than $10^{-6}$ relative. $\Phi/\zeta$ is $-2/3$ in the radiation era and close to $-3/5$ in the matter era; the radiation transfer agrees with the analytic function within $1.3\times10^{-4}$. Radiation–matter entropy in the growing mode is below $10^{-12}\zeta$. The other initial mode displaces the frozen scalar and shifts its own $\zeta$ by 11% at $k=10^{-3}k_0$ during dark-energy domination.
+
+On constant-$\Psi$ slices the cuscuton enters the action only as functions of time, and $[u,z]=i\hbar\dot\phi/[2a^3(K+3Y)]$. Vacuum modes reach $H=0$ with amplitudes set by $\sqrt\hbar\,\dot\phi$, independent of $\delta_0$ in the short-wave limit. Tensor fluctuations reach unity at $k/a\simeq2.2M_{\rm Pl}$. This tree-level estimate shows no additional low cutoff; it does not address loops. The present Hubble scale had $k/a=0.033M_{\rm Pl}$ at the previous bounce, and modes with $k>30k_0$ exceeded $M_{\rm Pl}$. Observable fluctuations therefore cannot be followed classically through many earlier cycles.
+
+The canonical transfer preserves its determinant within tolerance, yet can have large singular values. At $k/H_{\rm in}=100$ the largest one changes from 47.87 to 44.59 when the exit changes from $H/H_{\rm in}=-6$ to $-12$. Only two of six modes have $k/(a|H|)\ge10$ on **all three** slices. Even the highest sampled mode fails the endpoint adiabaticity test. The result depends on the basis and interval; neither multiplication of these gains across cycles nor a bound on multi-cycle growth is justified; V6 follows $\zeta$ directly instead. In the V1b toy cycle, where the mode can be followed directly, $\zeta$ freezes after leaving the horizon: four wavenumbers over 45 cycles change by less than 1% during the last five.
 
 ## 3. Observational comparisons
 
@@ -73,4 +97,4 @@ The canonical transfer preserves its determinant within tolerance, yet can have 
 
 The [runner](../verification/run_verification.py) checks ordered identities, mandatory tests, artifact structure and finite numbers. Integer counts, strings, booleans and types must match exactly. The default floating tolerance is 2% relative; only `zeta1_end` and `frac_time_cs2_negative` have nonzero absolute floors. Named numerical residuals have explicit upper bounds instead of relative comparisons to round-off noise. Runtime is not a performance target. Module-specific invariants can be much tighter. PNG hashes check provenance of the input JSON, not pixel equality across renderers.
 
-A stronger physical claim would require a shared periodic two-field action, a consistent perturbation derivation with fluids and specified foliation, a controlled multi-cycle transfer calculation, and nonlinear evolution with local metric backreaction. Microphysical reheating, a tensor transfer function, thermal history at each fitted scale and a joint observational likelihood remain open.
+A stronger physical claim would require a shared periodic two-field action, a primordial spectrum generated in the V4 model, loop corrections including the stability of the cuscuton structure, a treatment of modes that were Planckian at earlier bounces, and nonlinear evolution beyond plane symmetry with fluids. Microphysical reheating, a tensor transfer function, thermal history at each fitted scale and a joint observational likelihood remain open.

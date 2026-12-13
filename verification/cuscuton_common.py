@@ -117,6 +117,34 @@ def invert_screened_rho_to_x(rho: float, delta0: float, x_s: float) -> float:
     raise ArithmeticError(f"Screened density inversion failed at rho={rho}, x_s={x_s}, delta0={delta0}")
 
 
+def cuscuton_frame_rates(H, K, v, Vp) -> tuple:
+    """Scalar perturbations on constant-Psi slices: d(u, z)/dt = A (u, z).
+
+    u=delta phi and z is the curvature perturbation where delta Psi=0; v=phidot,
+    K=k^2/a^2, M_Pl=1. The cuscuton equation sets delta theta=0 on these slices.
+    No Hdot and no division by H occur, so A is finite wherever v != 0.
+    Returns A_uu, A_uz, A_zu, A_zz.
+    """
+    Y = v * v / 2
+    S = K + 3 * Y
+    return (Vp / v - 2 * K * Vp / (v * S), 2 * K * (K - Y) / (v * S),
+            3 * H * Vp / S - v / 2, -4 * H * K / S)
+
+
+def cuscuton_frame_to_comoving(H, Hdot, K, v, a3) -> tuple:
+    """Rows of (zeta, p=a^3 Q_s zetadot) in terms of (u, z)."""
+    Y = v * v / 2
+    c = -a3 * (K + 3 * Y) / (4 * (H * H * K + Y * (3 * H * H + Hdot + Y)))
+    return ((-H / v, 1), (c * v * (6 * H * H + 2 * Hdot + v * v), c * 4 * H * K))
+
+
+def cuscuton_frame_norm(K: float, v: float, a3: float) -> np.ndarray:
+    """Diagonal of the canonical map making a short-wave (u, z) transfer a rotation."""
+    g = a3 * (K + 1.5 * v * v) / v
+    s = v / (2.0 * math.sqrt(K))
+    return np.array([math.sqrt(g * s), math.sqrt(g / s)])
+
+
 def smooth_hubble_gate(H: float, H_sw: float = 0.01) -> float:
     """S(theta/3), with future normal u_mu=-d_mu Psi/sqrt(2X) for positive Psidot."""
     if H <= 0.0:

@@ -5,6 +5,10 @@ All notable changes to **cuscuton-cycles** will be documented in this file.
 ## [Unreleased]
 
 - **V1:** Add a symbolic control against the general-potential scalar coefficients of [Dehghani, Geshnizjani & Quintin](https://arxiv.org/abs/2503.01992), Eqs. (2.25)–(2.26). Both residuals vanish identically. No existing result changes.
+- **V1b:** Derive and check symbolically a scalar system on constant-$\Psi$ slices that is equivalent to the comoving $\zeta$ equation but regular at $H=0$ and free of $\dot H$. Short waves cross the turnaround without reflection although comoving $c_s^2$ can be negative. Add a turnaround scan and a 45-cycle transfer. The earlier exclusion of $\delta_0\le1/2$ based on $c_s^2<0$ is withdrawn.
+- **V4:** Report turnaround gains in the regular variables (8.5–29.5 at the first exit, instead of the coordinate-dependent 47.87) and four screening strengths. The growth persists at a similar level without the cuscuton modification and is attributed to the steep edge of $V$. Earlier values are unchanged.
+- **V5 (new):** Add radiation and matter perturbations at the turnaround, measure the comoving curvature directly and evolve nonlinear plane-symmetric metric and scalar perturbations through $H=0$. The rms $\zeta$ grows by at most 1.49 on the sampled grid; all 11 nonlinear runs satisfy both constraints.
+- **V6 (new):** Evolve scalar, radiation and matter perturbations through complete V4 cycles with reheating. Growing-mode $\zeta$ is not amplified and stays constant in later cycles. Add a tree-level quantum estimate at the turnaround; loops remain open. The suite now has eight modules.
 - **Citation:** Record the Zenodo DOI of version 0.4.0 in `CITATION.cff`. The main DOI still covers all versions.
 
 ## [0.4.0] - 2026-12-13

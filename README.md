@@ -7,7 +7,7 @@
 
 **Русская версия:** [README_RU.md](README_RU.md) · **Scientific Status & Audit Trail:** [docs/SCIENTIFIC_STATUS.md](docs/SCIENTIFIC_STATUS.md) · **Verification Registry:** [verification/registry.json](verification/registry.json)
 
-This repository contains six reproducible calculations in cyclic cosmology. The main numerical result is **five consecutive cycles of a homogeneous model** with radiation and matter. After the first transient, the net change in $\ln a$ and the bounce phase repeat to numerical tolerance. This is not a proof of a global attractor or stability under inhomogeneous perturbations.
+This repository contains eight reproducible calculations in cyclic cosmology. The main numerical result is **five consecutive cycles of a homogeneous model** with radiation and matter. After the first transient, the net change in $\ln a$ and the bounce phase repeat to numerical tolerance. This is not a proof of a global attractor or stability under inhomogeneous perturbations.
 
 There are **two distinct models**. A periodic scalar drives the Hot Big Bang background in V4. A separate two-field potential is used for conversion estimates in V2, V3 and section 3 of V4. No simulation evolves both together. The EFT scale $\rho_c=E_b^4$ is a free input, independent of legacy NVG/VMF scales.
 
@@ -25,7 +25,7 @@ python -m pip check
 python verification/run_verification.py --check
 ```
 
-`--check` runs unit tests and all six calculations in a temporary directory. It compares results to the working tree's JSON references without overwriting them. Allow several minutes. A filtered `--only` run skips unit tests; running V3 alone requires the V2 reference.
+`--check` runs unit tests and all eight calculations in a temporary directory. It compares results to the working tree's JSON references without overwriting them. Allow several minutes. A filtered `--only` run skips unit tests; running V3 alone requires the V2 reference.
 
 ```bash
 python -m unittest discover -s verification -p 'test_*.py' -v
@@ -64,7 +64,8 @@ Both temperatures use the **radiation density** and assume prompt thermalization
 
 ## Interpretation and limitations
 
-- **Turnaround.** The sampled scalar modes have $Q_s>0$ but reach $\min c_s^2\simeq-20.07$. The maximum $|\zeta_1|=3.14$ for one initial state does not bound the two-basis transfer. The largest sampled singular value in instantaneous oscillator coordinates is 47.87. None of six modes passes the adiabaticity test at every endpoint. This is not an asymptotic WKB gain. Independent fluid perturbations and UV terms are not evolved.
+- **Turnaround.** The negative comoving $c_s^2$ (down to −20.07) is not a gradient instability: on uniform-expansion slices the same mode obeys equations regular at $H=0$, and short waves cross without amplification. V5 adds radiation and matter perturbations. Through the V4 turnaround the rms comoving curvature $\zeta$ grows by at most 1.49 on the sampled grid and falls for short waves. The V4 gain of up to 29.8 is growth of the canonical normalization on the steep edge of $V$, present also without the cuscuton. Nonlinear plane-symmetric runs with density spreads up to 66% of the kinetic energy cross $H=0$ with both constraints below $2\times10^{-9}$. General 3D geometry remains open.
+- **Complete cycles.** V6 evolves linear perturbations from bounce to bounce with reheating. Growing-mode $\zeta$ is not amplified for the six sampled modes and stays constant in the later cycles tested. The standard radiation- and matter-era potentials are recovered. A tree-level estimate finds no strong coupling at the turnaround as $\delta_0\to0$. However, scales with $k>30k_0$ were above the reduced Planck mass at the previous bounce, so the model does not yet explain the origin of observed fluctuations.
 - **Non-Gaussianity.** At eight grid points with $A_{\rm turn}\le0.8$, the single-source $\delta N$ estimate of $f_{\rm NL}^{\rm local}$ ranges from −6.807 to +5.672. At $(c_{\rm ek},A_{\rm turn})=(8,1.2)$ it reaches +116.31. The grid cannot establish a continuous allowed region.
 - **CMB normalization.** V2 uses the actual nearest mode $k=0.00974288$ and $a_b=0.414773$. An analytic thermal history gives a shift of 57.519 e-folds. Continuing constant tilts across this interval gives $r_{\rm CMB}\simeq9.77\times10^{-59}$ or $2.28\times10^{-59}$ depending on the final slice. These are extrapolations, not directly evolved CMB modes.
 - **Gravitational waves.** The conditional $T_{\rm reh}$ interval of $4.91\times10^7$–$8.73\times10^{10}$ GeV assumes a spectral shape and peak scaling. It contains examples without a matter era. Requiring the eras, measured peak cap and original calibration as well leaves only the benchmark among 15 sampled couplings. The other parameters were not refitted in that scan.
@@ -78,10 +79,12 @@ Both temperatures use the **radiation density** and assume prompt thermalization
 | Technical note (Russian) | Scope |
 |---|---|
 | [V1](research_notes/LQC_CUSCUTON_CYCLIC_ATTRACTOR_RU.md) | Quadratic scalar action, 85 and 79 bounces, Bianchi I, two basis modes |
-| [V1b](research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md) | Screening, 59 bounces and cosmic time with $c_s^2<0$ |
+| [V1b](research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md) | Screening, 59 bounces, regular turnaround equations and 45-cycle scalar transfer |
 | [V1c](research_notes/LQC_CUSCUTON_DEEP_CLOSURE_RU.md) | Two $P(X)$ examples, Bianchi IX and a 45-point transfer scan |
 | [V2](research_notes/LQC_CUSCUTON_V2_COMPLETE_RU.md) | Spatial operators on constant-$\phi$ slices, vacuum cycle, ten modes and 64/128/256-site lattices |
 | [V3](research_notes/LQC_CUSCUTON_V3_OBSERVABLES_RU.md) | $\delta N$, Poisson diagnostic at $12^3$ and $16^3$, validated V2 spectrum |
 | [V4](research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md) | Five cycles, reheating scan, spectral estimates, two-field grid and turnaround |
+| [V5](research_notes/LQC_CUSCUTON_V5_TURNAROUND_RU.md) | Turnaround with radiation and matter, physical curvature, nonlinear plane-symmetric evolution |
+| [V6](research_notes/LQC_CUSCUTON_V6_FULL_CYCLE_RU.md) | Perturbations through complete V4 cycles with reheating; tree-level quantum estimate |
 
 [Scripts and JSON](verification/registry.json) · [Scope and references](docs/SCIENTIFIC_STATUS.md) · [Citation](CITATION.cff) · [MIT](LICENSE)

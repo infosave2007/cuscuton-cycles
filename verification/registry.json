@@ -16,12 +16,12 @@
     {
       "order": 2,
       "id": "v1b_turnaround_closure",
-      "title": "Screened turnaround and finite-time scalar transfer",
+      "title": "Screened turnaround, regular scalar equations and multi-cycle transfer",
       "script": "verification/research_lqc_cuscuton_turnaround_closure.py",
       "output_json": "verification/research_lqc_cuscuton_turnaround_closure.json",
       "report_ru": "research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md",
       "status": "numerical_benchmark",
-      "summary": "Single-scale obstruction within the tested ansatz; 59 bounces with IR screening. Background responses, both basis modes and cosmic-time weighting of negative sound-speed squared."
+      "summary": "59 bounces with IR screening; both basis modes and cosmic-time weighting of negative comoving sound-speed squared. Equivalent scalar system regular at H=0, reflectionless short-wave limit, turnaround gain scan and 45-cycle transfer."
     },
     {
       "order": 3,
@@ -62,6 +62,26 @@
       "report_ru": "research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md",
       "status": "numerical_benchmark",
       "summary": "Five cycles; 20 sampled starts and a local return-map test; independently fitted density and equality for six slopes and 11 reheating couplings. Event-based temperatures, a conditional GW integral, a separate two-field grid and scalar transfer on a homogeneous fluid background."
+    },
+    {
+      "order": 7,
+      "id": "v5_turnaround",
+      "title": "Turnaround with fluids, physical curvature and nonlinear inhomogeneity",
+      "script": "verification/research_lqc_cuscuton_v5_turnaround.py",
+      "output_json": "verification/research_lqc_cuscuton_v5_turnaround.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V5_TURNAROUND_RU.md",
+      "status": "numerical_benchmark",
+      "summary": "Regular scalar, radiation and matter system on uniform-expansion slices; curvature transfer through the V4 turnaround with a no-cuscuton control. Nonlinear plane-symmetric metric and scalar evolution with both constraints, including the V4 potential edge."
+    },
+    {
+      "order": 8,
+      "id": "v6_full_cycle",
+      "title": "Perturbations through complete V4 cycles and a quantum estimate",
+      "script": "verification/research_lqc_cuscuton_v6_full_cycle.py",
+      "output_json": "verification/research_lqc_cuscuton_v6_full_cycle.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V6_FULL_CYCLE_RU.md",
+      "status": "numerical_benchmark",
+      "summary": "Linear scalar, radiation and matter perturbations with reheating exchange, evolved bounce to bounce over up to three V4 cycles. Tree-level vacuum amplitudes in variables regular at H=0 and the physical scale of observable modes at the previous bounce."
     }
   ]
 }

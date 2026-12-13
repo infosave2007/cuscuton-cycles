@@ -29,6 +29,9 @@ from cuscuton_common import (
     T_REH_BENCH_GEV,
     compute_cmb_pivot_efolds,
     covariant_entropic_params,
+    cuscuton_frame_norm,
+    cuscuton_frame_rates,
+    cuscuton_frame_to_comoving,
     invert_screened_rho_to_x,
     make_twofield_ekpyrotic,
     require,
@@ -1206,9 +1209,18 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
         epsilon = abs(math.log(wp / wm)) / (2.0 * step * omega)
         return w, float(ratio), float(cs2), epsilon
 
+    def frame(y, k):
+        """(zeta, p) to canonically normalized constant-Psi variables, regular at H=0."""
+        rhs, dt, _, _, _, K, _ = bg_outer(y, k)
+        v, h, a3 = y[1], y[2], math.exp(3.0 * y[3])
+        to_comoving = np.array(cuscuton_frame_to_comoving(h, rhs[2] / dt, K, v, a3))
+        return np.diag(cuscuton_frame_norm(K, v, a3)) @ np.linalg.inv(to_comoving)
+
     def gain_scan(k):
         sol = integrate(bg_outer, y_outer, k, transfer=True)
         wi, ki, ci, ei = endpoint(sol.y[:, 0], k)
+        first = frame(sol.y[:, 0], k)
+        frame_gains = []
         gains, errors, eps, ratios, sounds = [], [], [ei], [ki], [ci]
         for states in sol.y_events:
             y = states[0]
@@ -1221,6 +1233,9 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
             eps.append(ef)
             ratios.append(kf)
             sounds.append(cf)
+            regular = frame(y, k) @ np.array([[z1, z2], [p1, p2]]) @ np.linalg.inv(first)
+            errors.append(abs(float(np.linalg.det(regular)) - 1))
+            frame_gains.append(float(np.linalg.norm(regular, 2)))
         require(max(errors) < 1e-5, f"Determinant drift at k={k}")
         return {
             "k_over_H_in_at_entry": k,
@@ -1230,15 +1245,70 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
             "wkb_det_err": max(errors),
             "instantaneous_gain": gains[0],
             "instantaneous_gain_late_exit": gains[1],
+            "constant_psi_gain": frame_gains[0],
+            "constant_psi_gain_late_exit": frame_gains[1],
             "sub_horizon_at_both_ends": min(ratios) >= 10,
             "adiabatic_endpoints": max(eps) < 0.1,
         }
+
+    def direct_gain(k, delta0, exits):
+        """Integrate the regular constant-Psi system from the same field state at H=H_in.
+
+        Homogeneous radiation and matter are dropped: they are below 1e-8 of Y here.
+        delta0=0 is general relativity without the cuscuton modification. Keeping the
+        entry state fixed amounts to shifting V by the constant 2*(1-delta0)*x_s; V' is unchanged.
+        """
+        w = x_s / H_in**2
+
+        def rhs(_tau, y):
+            ph, v, h, n = y[:4]
+            grad = potential(ph)[1] / H_in**2
+            dh = -0.5 * v * v / (1.0 + 2.0 * delta0 * math.exp(-3.0 * h * h / w))
+            uu, uz, zu, zz = cuscuton_frame_rates(h, (k * math.exp(-n))**2, v, grad)
+            dt = 1.0 / math.sqrt(h * h + 1.0 + 0.25 * abs(dh))
+            return [dt * d for d in (v, -3.0 * h * v - grad, dh, h, uu * y[4] + uz * y[5], zu * y[4] + zz * y[5],
+                                     uu * y[6] + uz * y[7], zu * y[6] + zz * y[7])]
+
+        events = [event(h, h == exits[-1]) for h in exits]
+        sol = solve_ivp(rhs, (0, 300), [*y_outer, 1.0, 0.0, 0.0, 1.0], events=events,
+                        method="DOP853", rtol=1e-10, atol=1e-13, max_step=0.05)
+        require(sol.success and sol.status == 1, f"Regular transfer failed at k={k}, delta0={delta0}")
+
+        def norm(y):
+            return cuscuton_frame_norm((k * math.exp(-y[3]))**2, y[1], math.exp(3.0 * y[3]))
+
+        gains = []
+        for states in sol.y_events:
+            T = norm(states[0])[:, None] * states[0][4:].reshape(2, 2).T / norm(sol.y[:, 0])
+            require(abs(np.linalg.det(T) - 1) < 1e-5, f"Regular determinant drift at k={k}")
+            gains.append(float(np.linalg.norm(T, 2)))
+        y = sol.y_events[0][0]
+        step = 1e-4
+        curvature = (potential(y[0] + step)[1] - potential(y[0] - step)[1]) / (2 * step * H_in**2)
+        return gains, float((k * math.exp(-y[3]))**2 / abs(curvature))
 
     full = [{"k_ta_over_H_in": k, **mode_stats(bg_outer, y_outer, k * math.exp(N_ta))}
             for k in (0.1, 1.0, 3.0, 10.0, 30.0, 100.0)]
     inner_modes = [{"k_over_He2": k, **mode_stats(bg_inner, y_inner, k)}
                    for k in (10.0, 200.0, 500.0, 1000.0, 3000.0)]
     gains = [gain_scan(k) for k in (30., 100., 300., 1000., 3000., 10000.)]
+    # Separate causes: screening strength at fixed V, then waves shorter than the edge of V.
+    origin = []
+    for delta0 in (1.0, 0.3, 0.05, 0.0):
+        for k in (100.0, 300.0, 1000.0):
+            (at_turn, at_exit), _ = direct_gain(k, delta0, (0.0, -6.0))
+            if delta0 == 1.0:
+                converted = next(r["constant_psi_gain"] for r in gains if r["k_over_H_in_at_entry"] == k)
+                require(abs(at_exit / converted - 1) < 1e-3, f"Two V4 formulations disagree at k={k}")
+            origin.append({"delta0": delta0, "k_over_H_in_at_entry": k,
+                           "gain_at_H0": at_turn, "gain_at_exit": at_exit})
+    require(min(r["gain_at_exit"] for r in origin if r["delta0"] == 0.0) > 5,
+            "GR control no longer shows the potential-driven growth")
+    short = []
+    for k in (3000.0, 10000.0, 30000.0):
+        (at_turn,), ratio = direct_gain(k, 1.0, (0.0,))
+        short.append({"k_over_H_in_at_entry": k, "K_over_abs_Vpp_at_H0": ratio, "gain_at_H0": at_turn})
+    require(short[-1]["gain_at_H0"] < 1.3, "Short waves should cross the turnaround without amplification")
     return {
         "H_in_screening_transition": H_in,
         "He2_s3_entry": He2,
@@ -1249,10 +1319,14 @@ def _run_v4_turnaround_perturbation_audit() -> dict:
         "full_screening_transition_modes": full,
         "inner_s3_jeans_band_modes": inner_modes,
         "two_basis_transfer_modes": gains,
+        "growth_origin_same_potential": origin,
+        "short_wave_limit": short,
         "turnaround_jeans_note": (
             "Scalar diagnostic on a homogeneous fluid background, not coupled fluid perturbations. "
             "Singular values in instantaneous oscillator coordinates at H/H_in=-6 and -12; "
-            "not asymptotic WKB amplification or a multi-cycle stability bound. No UV terms evolved."
+            "not asymptotic WKB amplification or a multi-cycle stability bound. No UV terms evolved. "
+            "The constant-Psi gains use variables regular at H=0. Comparable growth at delta0=0 attributes it "
+            "to the steep edge of V, not to c_s^2<0."
         ),
     }
 
@@ -1390,6 +1464,10 @@ def main() -> None:
         print(f"  c_de={r['c_de']:.2f}: N_DE={r['N_DE']:.2f} | w0={r['w0']:.4f}, wa={r['wa']:.4f}")
     ta = s4["turnaround_perturbation_audit"]
     print(f"  V4 turnaround audit: min_cs2={ta['min_cs2_overall']:.2f}, max|zeta_1|={ta['max_abs_zeta1_overall']:.2f}, max instantaneous gain={ta['max_instantaneous_gain']:.1f}x")
+    for r in ta["growth_origin_same_potential"]:
+        print(f"    delta0={r['delta0']:.2f}, k={r['k_over_H_in_at_entry']:6.0f}: regular gain at H=0 {r['gain_at_H0']:.3f}, at exit {r['gain_at_exit']:.3f}")
+    for r in ta["short_wave_limit"]:
+        print(f"    K/|V''|={r['K_over_abs_Vpp_at_H0']:.3f}: gain at H=0 {r['gain_at_H0']:.3f}")
     print(f"\nALL V4 CHECKS PASSED in {elapsed:.1f}s -> {out_json}")
 
 

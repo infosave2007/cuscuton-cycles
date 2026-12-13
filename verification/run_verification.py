@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Canonical verification front door for cuscuton-cycles (V1-V4).
+"""Canonical verification front door for cuscuton-cycles (V1-V6).
 
 Run the selected solvers in dependency order, always in a fresh directory.
 In --check mode compare with the committed references. Otherwise publish
@@ -40,6 +40,8 @@ MODULE_SECTIONS = {
     "v2_complete": "section3_dynamic_2field_conversion",
     "v3_observables": "section1_nonlinear_fnl_local",
     "v4_hot_big_bang": "section1_hot_big_bang_attractor",
+    "v5_turnaround": "section3_nonlinear_turnaround",
+    "v6_full_cycle": "section2_full_cycles",
 }
 
 # Round-off diagnostics fluctuate between integrator builds. They are
@@ -51,6 +53,7 @@ DIAGNOSTIC_LIMITS = {
     "restart_constraint_error": 1e-10,
     "max_bg_constraint_error": 1e-11,
     "max_wronskian_error": 1e-8,
+    "max_relative_transfer_mismatch": 1e-8,
     "max_spectator_wronskian_error": 1e-6,
     "wronskian_err": 1e-6,
     "max_lattice_constraint_error_1d": 1e-6,
@@ -66,6 +69,9 @@ DIAGNOSTIC_LIMITS = {
     "background_constraint_error": 1e-5,
     "wkb_det_err": 1e-5,
     "phase_error_after_one_cycle": 1e-6,
+    "hamiltonian_error": 1e-6,
+    "momentum_error": 1e-6,
+    "radiation_transfer_max_difference": 1e-3,
 }
 
 
@@ -215,6 +221,8 @@ def run_unit_tests(env: dict[str, str]) -> float:
         "test_early.py",
         "test_observables.py",
         "test_v4.py",
+        "test_v5.py",
+        "test_v6.py",
     ):
         require((VERIFICATION_DIR / name).is_file(), f"Missing unit tests: {name}")
     t0 = time.time()

@@ -1,6 +1,6 @@
 {
   "model_status": "standalone_hot_big_bang_lqc_cuscuton_v4_not_NVG",
-  "elapsed_seconds": 159.7,
+  "elapsed_seconds": 226.15,
   "section1_hot_big_bang_attractor": {
     "benchmark_E_b_GeV": 2.2e+16,
     "benchmark_V_DE_over_rho_c": 1.15714313e-111,
@@ -1706,6 +1706,8 @@
           "wkb_det_err": 8.908296322829301e-11,
           "instantaneous_gain": 42.37566448015474,
           "instantaneous_gain_late_exit": 39.46829434003483,
+          "constant_psi_gain": 8.497479256516694,
+          "constant_psi_gain_late_exit": 8.499262586977807,
           "sub_horizon_at_both_ends": false,
           "adiabatic_endpoints": false
         },
@@ -1726,9 +1728,11 @@
             255.34715086565024,
             242.3640677787016
           ],
-          "wkb_det_err": 1.559739004619587e-10,
+          "wkb_det_err": 1.5597401148426115e-10,
           "instantaneous_gain": 47.87154172048411,
           "instantaneous_gain_late_exit": 44.58817334754327,
+          "constant_psi_gain": 21.477500985585106,
+          "constant_psi_gain_late_exit": 21.4843885464189,
           "sub_horizon_at_both_ends": false,
           "adiabatic_endpoints": false
         },
@@ -1752,6 +1756,8 @@
           "wkb_det_err": 1.2763528012271763e-09,
           "instantaneous_gain": 38.14761400695245,
           "instantaneous_gain_late_exit": 35.533267468229255,
+          "constant_psi_gain": 28.797613249261747,
+          "constant_psi_gain_late_exit": 28.833865521640465,
           "sub_horizon_at_both_ends": false,
           "adiabatic_endpoints": false
         },
@@ -1772,9 +1778,11 @@
             25.534737688971838,
             24.23645375761684
           ],
-          "wkb_det_err": 5.105882827649566e-09,
+          "wkb_det_err": 5.105883715827986e-09,
           "instantaneous_gain": 20.591476323280194,
           "instantaneous_gain_late_exit": 19.185373331940774,
+          "constant_psi_gain": 29.456603662899433,
+          "constant_psi_gain_late_exit": 29.805252066981026,
           "sub_horizon_at_both_ends": false,
           "adiabatic_endpoints": false
         },
@@ -1798,6 +1806,8 @@
           "wkb_det_err": 1.5978841472197303e-08,
           "instantaneous_gain": 8.27542369866972,
           "instantaneous_gain_late_exit": 7.7247700163494,
+          "constant_psi_gain": 26.26058816844578,
+          "constant_psi_gain_late_exit": 28.723585280808393,
           "sub_horizon_at_both_ends": true,
           "adiabatic_endpoints": false
         },
@@ -1821,11 +1831,104 @@
           "wkb_det_err": 5.473253084087304e-08,
           "instantaneous_gain": 2.863386889734631,
           "instantaneous_gain_late_exit": 2.7112247366578135,
+          "constant_psi_gain": 14.381375332889345,
+          "constant_psi_gain_late_exit": 21.32660717822526,
           "sub_horizon_at_both_ends": true,
           "adiabatic_endpoints": false
         }
       ],
-      "turnaround_jeans_note": "Scalar diagnostic on a homogeneous fluid background, not coupled fluid perturbations. Singular values in instantaneous oscillator coordinates at H/H_in=-6 and -12; not asymptotic WKB amplification or a multi-cycle stability bound. No UV terms evolved."
+      "growth_origin_same_potential": [
+        {
+          "delta0": 1.0,
+          "k_over_H_in_at_entry": 100.0,
+          "gain_at_H0": 20.298956976957253,
+          "gain_at_exit": 21.47750097011516
+        },
+        {
+          "delta0": 1.0,
+          "k_over_H_in_at_entry": 300.0,
+          "gain_at_H0": 20.0679303550671,
+          "gain_at_exit": 28.797613399226005
+        },
+        {
+          "delta0": 1.0,
+          "k_over_H_in_at_entry": 1000.0,
+          "gain_at_H0": 8.45304260853834,
+          "gain_at_exit": 29.45660403021983
+        },
+        {
+          "delta0": 0.3,
+          "k_over_H_in_at_entry": 100.0,
+          "gain_at_H0": 1.0236399717390303,
+          "gain_at_exit": 15.768671623237498
+        },
+        {
+          "delta0": 0.3,
+          "k_over_H_in_at_entry": 300.0,
+          "gain_at_H0": 1.0060870845815528,
+          "gain_at_exit": 26.008538358264637
+        },
+        {
+          "delta0": 0.3,
+          "k_over_H_in_at_entry": 1000.0,
+          "gain_at_H0": 1.0014327898822295,
+          "gain_at_exit": 27.144315206516016
+        },
+        {
+          "delta0": 0.05,
+          "k_over_H_in_at_entry": 100.0,
+          "gain_at_H0": 1.023549410355818,
+          "gain_at_exit": 11.537996141890968
+        },
+        {
+          "delta0": 0.05,
+          "k_over_H_in_at_entry": 300.0,
+          "gain_at_H0": 1.0042509015655186,
+          "gain_at_exit": 22.591431817742528
+        },
+        {
+          "delta0": 0.05,
+          "k_over_H_in_at_entry": 1000.0,
+          "gain_at_H0": 1.0017943763192543,
+          "gain_at_exit": 24.205445600664447
+        },
+        {
+          "delta0": 0.0,
+          "k_over_H_in_at_entry": 100.0,
+          "gain_at_H0": 1.0195282701483137,
+          "gain_at_exit": 10.423282397829473
+        },
+        {
+          "delta0": 0.0,
+          "k_over_H_in_at_entry": 300.0,
+          "gain_at_H0": 1.0081470804044634,
+          "gain_at_exit": 21.652192757899904
+        },
+        {
+          "delta0": 0.0,
+          "k_over_H_in_at_entry": 1000.0,
+          "gain_at_H0": 1.0012376068366682,
+          "gain_at_exit": 23.2550116362978
+        }
+      ],
+      "short_wave_limit": [
+        {
+          "k_over_H_in_at_entry": 3000.0,
+          "K_over_abs_Vpp_at_H0": 0.06014515071260934,
+          "gain_at_H0": 3.1930581998396113
+        },
+        {
+          "k_over_H_in_at_entry": 10000.0,
+          "K_over_abs_Vpp_at_H0": 0.6682794523903881,
+          "gain_at_H0": 1.5231534672528908
+        },
+        {
+          "k_over_H_in_at_entry": 30000.0,
+          "K_over_abs_Vpp_at_H0": 6.014515071209659,
+          "gain_at_H0": 1.1546842844518952
+        }
+      ],
+      "turnaround_jeans_note": "Scalar diagnostic on a homogeneous fluid background, not coupled fluid perturbations. Singular values in instantaneous oscillator coordinates at H/H_in=-6 and -12; not asymptotic WKB amplification or a multi-cycle stability bound. No UV terms evolved. The constant-Psi gains use variables regular at H=0. Comparable growth at delta0=0 attributes it to the steep edge of V, not to c_s^2<0."
     },
     "response_note": "Background 3H^2/rho and its differential counterpart are not a local Newton constant."
   },

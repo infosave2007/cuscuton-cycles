@@ -1,0 +1,175 @@
+{
+  "model_status": "standalone_lqc_cuscuton_v6_full_cycle_not_NVG",
+  "section1_symbolic_system": {
+    "energy_constraint_residual": 0,
+    "momentum_constraint_residual": 0,
+    "commutator": "[u,z]=i hbar v/(2 a^3 (K+3Y)); no 1/H, Hdot or delta0"
+  },
+  "section2_full_cycles": {
+    "k0_over_bounce_unit": 1.1017637844515299e-29,
+    "dN_total": 72.6770075713338,
+    "modes": [
+      {
+        "k_over_k0": 0.001,
+        "zeta_today": 0.99999998910887,
+        "zeta_turnaround": 0.9999997813078937,
+        "zeta_next_bounce": 0.9999997813078937,
+        "Phi_over_zeta_radiation": -0.6666666666656644,
+        "Phi_over_zeta_matter": -0.6013557787370646,
+        "second_mode_over_first_radiation": -11.168529233243797,
+        "second_mode_over_first_next_bounce": -12.418642186641398,
+        "second_mode_entropy_over_zeta": -6.573832051090969e-08,
+        "hamiltonian_error": 1.3071807945117177e-11,
+        "momentum_error": 3.4937407229416326e-11,
+        "cycles_integrated": 3
+      },
+      {
+        "k_over_k0": 0.1,
+        "zeta_today": 0.9998911728846188,
+        "zeta_turnaround": 0.997816324853762,
+        "zeta_next_bounce": 0.9978163248540937,
+        "Phi_over_zeta_radiation": -0.6666666666656647,
+        "Phi_over_zeta_matter": -0.6013561646083727,
+        "second_mode_over_first_radiation": -11.168529232172324,
+        "second_mode_over_first_next_bounce": -12.402336515344066,
+        "second_mode_entropy_over_zeta": -6.573832052973598e-08,
+        "hamiltonian_error": 1.4780326163996573e-11,
+        "momentum_error": 2.544573805402413e-11,
+        "cycles_integrated": 1
+      },
+      {
+        "k_over_k0": 1.0,
+        "zeta_today": 0.989904183714883,
+        "zeta_turnaround": 0.810593433964646,
+        "zeta_next_bounce": 0.8105934339915636,
+        "Phi_over_zeta_radiation": -0.6666666666656644,
+        "Phi_over_zeta_matter": -0.6013941410895302,
+        "second_mode_over_first_radiation": -11.168529231591036,
+        "second_mode_over_first_next_bounce": -11.376555623317282,
+        "second_mode_entropy_over_zeta": -6.573832052638837e-08,
+        "hamiltonian_error": 1.2475283458760698e-10,
+        "momentum_error": 1.3347937936508102e-10,
+        "cycles_integrated": 3
+      },
+      {
+        "k_over_k0": 10.0,
+        "zeta_today": 0.8776824958928436,
+        "zeta_turnaround": 0.04434527052237991,
+        "zeta_next_bounce": 0.04434527066965142,
+        "Phi_over_zeta_radiation": -0.6666666666656644,
+        "Phi_over_zeta_matter": -0.603376255764234,
+        "second_mode_over_first_radiation": -11.168529231172071,
+        "second_mode_over_first_next_bounce": -11.165749159438331,
+        "second_mode_entropy_over_zeta": -6.573832055204406e-08,
+        "hamiltonian_error": 8.101412128595685e-11,
+        "momentum_error": 2.693064702800298e-10,
+        "cycles_integrated": 1
+      },
+      {
+        "k_over_k0": 100.0,
+        "zeta_today": 0.43214444428043775,
+        "zeta_turnaround": 0.001098250195442762,
+        "zeta_next_bounce": 0.0010982505581456643,
+        "Phi_over_zeta_radiation": -0.6666666666656644,
+        "Phi_over_zeta_matter": -0.6023420182187438,
+        "second_mode_over_first_radiation": -11.1685292307143,
+        "second_mode_over_first_next_bounce": -11.16851879042417,
+        "second_mode_entropy_over_zeta": -6.573832055528297e-08,
+        "hamiltonian_error": 7.117322772767204e-09,
+        "momentum_error": 4.84548015327392e-10,
+        "cycles_integrated": 3
+      },
+      {
+        "k_over_k0": 1000.0,
+        "zeta_today": 0.0337595994270224,
+        "zeta_turnaround": 2.8161710476833865e-06,
+        "zeta_next_bounce": 2.8162271389262875e-06,
+        "Phi_over_zeta_radiation": -0.6666666666656644,
+        "Phi_over_zeta_matter": -0.6029274838042248,
+        "second_mode_over_first_radiation": -11.168529230604769,
+        "second_mode_over_first_next_bounce": -11.168456769583539,
+        "second_mode_entropy_over_zeta": -6.573832051006708e-08,
+        "hamiltonian_error": 5.56220555223297e-08,
+        "momentum_error": 4.009392202305752e-09,
+        "cycles_integrated": 1
+      }
+    ],
+    "radiation_transfer_max_difference": 0.00013054448843120847,
+    "note": "Unit initial zeta at the bounce; linear transfer, no primordial amplitude. Radiation is a perfect fluid without recombination or free streaming; matter is pressureless; large k would become nonlinear. The second mode (unit delta phi at the bounce) also displaces the frozen scalar, so its zeta shifts when dark energy dominates."
+  },
+  "section3_quantum_estimate": {
+    "effective_hbar": 6.663384297824769e-09,
+    "vacuum_at_turnaround": [
+      {
+        "delta0": 1.0,
+        "k_over_a_sqrtY": 7.93041031073471,
+        "z_over_shortwave": 1.0063001222921535,
+        "lapse_over_shortwave": 0.9604838243496845,
+        "shift_over_shortwave": 0.969888482761657
+      },
+      {
+        "delta0": 1.0,
+        "k_over_a_sqrtY": 79.30410310734807,
+        "z_over_shortwave": 1.0045908978060398,
+        "lapse_over_shortwave": 1.0041119236692961,
+        "shift_over_shortwave": 0.9949643185293479
+      },
+      {
+        "delta0": 0.3,
+        "k_over_a_sqrtY": 7.935022742868095,
+        "z_over_shortwave": 1.0916438296443327,
+        "lapse_over_shortwave": 1.0419970162402963,
+        "shift_over_shortwave": 0.8795227489064023
+      },
+      {
+        "delta0": 0.3,
+        "k_over_a_sqrtY": 79.35022742867274,
+        "z_over_shortwave": 0.9957673487883713,
+        "lapse_over_shortwave": 0.9952931331074089,
+        "shift_over_shortwave": 1.003789220905226
+      },
+      {
+        "delta0": 0.05,
+        "k_over_a_sqrtY": 7.936674599509013,
+        "z_over_shortwave": 1.10404127546021,
+        "lapse_over_shortwave": 1.053850587655989,
+        "shift_over_shortwave": 0.865120020844782
+      },
+      {
+        "delta0": 0.05,
+        "k_over_a_sqrtY": 79.36674599508122,
+        "z_over_shortwave": 1.0017592165578968,
+        "lapse_over_shortwave": 1.0012823458305649,
+        "shift_over_shortwave": 0.9978142170477367
+      },
+      {
+        "delta0": 0.0,
+        "k_over_a_sqrtY": 7.937005259841002,
+        "z_over_shortwave": 1.1050407925252703,
+        "lapse_over_shortwave": 1.0548086611740832,
+        "shift_over_shortwave": 0.8639718994260452
+      },
+      {
+        "delta0": 0.0,
+        "k_over_a_sqrtY": 79.37005259840996,
+        "z_over_shortwave": 0.9980221363993432,
+        "lapse_over_shortwave": 0.9975470842120834,
+        "shift_over_shortwave": 1.0015491783518164
+      }
+    ],
+    "bounce_largest_scalar_metric_rms": 3.6746210256824406e-05,
+    "bounce_tensor_rms_at_Hmax": 1.060771719173808e-05,
+    "tensor_rms_unity_at_k_over_MPl": 2.221441469079183,
+    "k0_at_last_bounce_over_MPl": 8.993648776603021e-34,
+    "k0_at_previous_bounce_over_MPl": 0.03289722557699125,
+    "k0_at_previous_bounce_over_Hmax": 1396.0547970836872,
+    "k_over_k0_planckian_at_previous_bounce": 30.397700184766133,
+    "note": "Tree-level vacuum size on uniform-expansion slices. Scalar metric fluctuations per ln k tend to constants ~sqrt(hbar) phidot, independent of delta0; tensor fluctuations reach unity near the reduced Planck scale. Loops and operators generated for the cuscuton are not computed."
+  },
+  "open_theoretical_questions": [
+    "Loop corrections and the radiative stability of the cuscuton structure.",
+    "Origin of observable modes that were Planckian at the previous bounce.",
+    "Primordial amplitude and tilt; the single V4 scalar does not supply the V1c two-field mechanism.",
+    "Nonlinear structure, recombination and free streaming."
+  ]
+}

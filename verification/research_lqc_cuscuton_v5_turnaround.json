@@ -1,0 +1,307 @@
+{
+  "model_status": "standalone_lqc_cuscuton_v5_turnaround_not_NVG",
+  "section1_symbolic_fluid_system": {
+    "lapse_perturbation": "-(8*K*z - 6*Vp*u - 3*dm - 2*dr)/(2*K + 3*rm + 4*rr + 3*v**2)",
+    "scalar_energy_residual": 0,
+    "trace_free_residual": 0,
+    "single_scalar_limit_matches_V1b": true,
+    "constant_curvature_solution_at_K0": true,
+    "regular_at_H0": "Every denominator is v or K+3Y+3(rho_r*4/3+rho_m)/2"
+  },
+  "section2_v4_physical_curvature": {
+    "matter_over_kinetic_at_entry": 1.9853074763299154e-09,
+    "radiation_over_kinetic_at_entry": 1.2642442223342954e-16,
+    "modes": [
+      {
+        "k_over_H_in": 0.1,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          1.049215721821005,
+          1.0492158227483976,
+          1.0492158227536001
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 1.0483025173862932,
+        "max_zeta_from_unit_fluid_contrast": 3.9798327806788195e-10
+      },
+      {
+        "k_over_H_in": 0.5,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          1.4487645881529336,
+          1.4487674411347244,
+          1.4487674412825795
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 1.4626008179754844,
+        "max_zeta_from_unit_fluid_contrast": 3.832112356641649e-10
+      },
+      {
+        "k_over_H_in": 0.7,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          1.4927810111556201,
+          1.492786500582897,
+          1.492786500867806
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 1.5357213789033524,
+        "max_zeta_from_unit_fluid_contrast": 3.682278538318676e-10
+      },
+      {
+        "k_over_H_in": 1.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          1.4084030963485021,
+          1.4084129956394797,
+          1.4084129961543508
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 1.5179492881606518,
+        "max_zeta_from_unit_fluid_contrast": 3.3610114645384933e-10
+      },
+      {
+        "k_over_H_in": 2.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          0.584066194881055,
+          0.5840762001659903,
+          0.5840762006974696
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 0.9576866287430917,
+        "max_zeta_from_unit_fluid_contrast": 1.6593316877053098e-10
+      },
+      {
+        "k_over_H_in": 10.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          0.059067740644784816,
+          0.05914101265823922,
+          0.05914101641658731
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 0.14434940139912594,
+        "max_zeta_from_unit_fluid_contrast": 4.142737753161585e-11
+      },
+      {
+        "k_over_H_in": 30.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          0.05361986774942333,
+          0.05420955404032257,
+          0.054209584433943046
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 0.12550841900343968,
+        "max_zeta_from_unit_fluid_contrast": 4.03850877514458e-11
+      },
+      {
+        "k_over_H_in": 100.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          0.0581639380080186,
+          0.06295391060260305,
+          0.06295417229266594
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 0.10869796222507372,
+        "max_zeta_from_unit_fluid_contrast": 4.041498031092303e-11
+      },
+      {
+        "k_over_H_in": 300.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          0.036211200185984005,
+          0.0502772076778014,
+          0.05027828723597641
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 0.07751214720672325,
+        "max_zeta_from_unit_fluid_contrast": 4.039691853361284e-11
+      },
+      {
+        "k_over_H_in": 1000.0,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          0.012854697692895396,
+          0.027084871570253716,
+          0.027088744130604595
+        ],
+        "zeta_rms_ratio_exit12_without_cuscuton": 0.030455226646767,
+        "max_zeta_from_unit_fluid_contrast": 4.009056741941615e-11
+      }
+    ],
+    "boost_1e7_matter_over_kinetic": 0.01985307476329915,
+    "boost_1e7_modes": [
+      {
+        "k_over_H_in": 1.0,
+        "zeta_rms_ratio_exit12": 1.406481905362437,
+        "max_zeta_from_unit_fluid_contrast": 0.003355000466216612
+      },
+      {
+        "k_over_H_in": 30.0,
+        "zeta_rms_ratio_exit12": 0.05358786462165557,
+        "max_zeta_from_unit_fluid_contrast": 0.0004169470164341611
+      },
+      {
+        "k_over_H_in": 300.0,
+        "zeta_rms_ratio_exit12": 0.05081302961819464,
+        "max_zeta_from_unit_fluid_contrast": 0.00041711254321851577
+      }
+    ],
+    "long_wave_zeta_shift": {
+      "0.01": 9.218011835687712e-05,
+      "0.02": 0.0003687061916509693,
+      "0.04": 0.0014745962346516261
+    },
+    "long_wave_shift_order_in_k": 1.9999441185160058,
+    "max_zeta_rms_ratio": 1.492786500867806,
+    "note": "Ratio of rms comoving curvature to its entry value for canonical scalar data of random phase. The constant-Psi gains up to 29.8 in V4 measure the growth of the canonical factor, not of zeta."
+  },
+  "section3_nonlinear_turnaround": {
+    "screening_scan": [
+      {
+        "delta0": 1.0,
+        "k": 1.0,
+        "curvature_amplitude": 0.3,
+        "hamiltonian_error": 1.7839987430344947e-09,
+        "momentum_error": 4.4229905229259804e-10,
+        "min_lapse": 0.8884027017071897,
+        "min_elliptic_mass2": 2.1214982366083937,
+        "density_spread_over_Y_at_H0": 0.6483102385625577,
+        "kinetic_contrast_start": 0.37586862895312606,
+        "kinetic_contrast_exit": 0.2961419804384977,
+        "max_shear_over_H_exit": 0.09329066123223495
+      },
+      {
+        "delta0": 1.0,
+        "k": 4.0,
+        "curvature_amplitude": 0.05,
+        "hamiltonian_error": 6.782319396092789e-12,
+        "momentum_error": 1.616429160657939e-12,
+        "min_lapse": 0.9064207984548532,
+        "min_elliptic_mass2": 2.19402306139593,
+        "density_spread_over_Y_at_H0": 0.3234225029609611,
+        "kinetic_contrast_start": 0.8204377385805863,
+        "kinetic_contrast_exit": 0.6729137387191506,
+        "max_shear_over_H_exit": 0.10659061023651872
+      },
+      {
+        "delta0": 0.3,
+        "k": 1.0,
+        "curvature_amplitude": 0.3,
+        "hamiltonian_error": 7.017307762344478e-10,
+        "momentum_error": 2.807418011757672e-10,
+        "min_lapse": 0.8893945983873153,
+        "min_elliptic_mass2": 2.1093335887294664,
+        "density_spread_over_Y_at_H0": 0.654327373077195,
+        "kinetic_contrast_start": 0.3772641603214271,
+        "kinetic_contrast_exit": 0.29976975474088247,
+        "max_shear_over_H_exit": 0.0825883557671433
+      },
+      {
+        "delta0": 0.3,
+        "k": 4.0,
+        "curvature_amplitude": 0.05,
+        "hamiltonian_error": 4.1846450613693074e-12,
+        "momentum_error": 1.4669660636611062e-12,
+        "min_lapse": 0.8996673116353535,
+        "min_elliptic_mass2": 2.4482103479258543,
+        "density_spread_over_Y_at_H0": 0.1336720010361837,
+        "kinetic_contrast_start": 0.8233784697850728,
+        "kinetic_contrast_exit": 0.7344077284584352,
+        "max_shear_over_H_exit": 0.06954944575432886
+      },
+      {
+        "delta0": 0.05,
+        "k": 1.0,
+        "curvature_amplitude": 0.3,
+        "hamiltonian_error": 6.280522913157953e-10,
+        "momentum_error": 1.871879282351e-10,
+        "min_lapse": 0.8896890229626048,
+        "min_elliptic_mass2": 2.1047435454145362,
+        "density_spread_over_Y_at_H0": 0.6565455169596723,
+        "kinetic_contrast_start": 0.37776507908580403,
+        "kinetic_contrast_exit": 0.30159627619932494,
+        "max_shear_over_H_exit": 0.07950108775504183
+      },
+      {
+        "delta0": 0.05,
+        "k": 4.0,
+        "curvature_amplitude": 0.05,
+        "hamiltonian_error": 4.093253357758152e-12,
+        "momentum_error": 1.3667368743128146e-12,
+        "min_lapse": 0.899869904664209,
+        "min_elliptic_mass2": 2.5807111545662313,
+        "density_spread_over_Y_at_H0": 0.09215235315030985,
+        "kinetic_contrast_start": 0.824433846438748,
+        "kinetic_contrast_exit": 0.7423711217619335,
+        "max_shear_over_H_exit": 0.06479687254268485
+      },
+      {
+        "delta0": 0.0,
+        "k": 1.0,
+        "curvature_amplitude": 0.3,
+        "hamiltonian_error": 6.122579628829528e-10,
+        "momentum_error": 1.6467681694250062e-10,
+        "min_lapse": 0.8897429234239163,
+        "min_elliptic_mass2": 2.1042473776794,
+        "density_spread_over_Y_at_H0": 0.6569926315808401,
+        "kinetic_contrast_start": 0.377865422505853,
+        "kinetic_contrast_exit": 0.3019958735176783,
+        "max_shear_over_H_exit": 0.07893772959565903
+      },
+      {
+        "delta0": 0.0,
+        "k": 4.0,
+        "curvature_amplitude": 0.05,
+        "hamiltonian_error": 3.109582989107354e-12,
+        "momentum_error": 1.1357858266621776e-12,
+        "min_lapse": 0.9000652982710029,
+        "min_elliptic_mass2": 2.6088282809992465,
+        "density_spread_over_Y_at_H0": 0.08599251847489041,
+        "kinetic_contrast_start": 0.8246452465111737,
+        "kinetic_contrast_exit": 0.7432496284241851,
+        "max_shear_over_H_exit": 0.06424487080162544
+      }
+    ],
+    "linear_limit": [
+      {
+        "k": 1.0,
+        "relative_difference_amplitude_1e-2": 0.0010479233619307138,
+        "order_in_amplitude": 2.0000966380835754
+      },
+      {
+        "k": 4.0,
+        "relative_difference_amplitude_1e-2": 0.0017622920484456905,
+        "order_in_amplitude": 2.0010737785470876
+      }
+    ],
+    "v4_potential_edge": [
+      {
+        "k_over_H_in": 1.0,
+        "curvature_amplitude": 0.05,
+        "hamiltonian_error": 4.668199203063939e-10,
+        "momentum_error": 2.2448018563499085e-13,
+        "min_lapse": 0.9295546381658363,
+        "min_elliptic_mass2": 0.15079572164025334,
+        "density_spread_over_Y_at_H0": 1.4015458203252342e-06,
+        "kinetic_contrast_start": 0.4221278661979946,
+        "kinetic_contrast_exit": 6.399260654913237e-05,
+        "max_shear_over_H_exit": 2.2920805360075274e-05
+      },
+      {
+        "k_over_H_in": 3.0,
+        "curvature_amplitude": 0.016,
+        "hamiltonian_error": 1.2980704210911764e-09,
+        "momentum_error": 2.165494258616448e-11,
+        "min_lapse": 0.8620080025198693,
+        "min_elliptic_mass2": 0.14846740774913897,
+        "density_spread_over_Y_at_H0": 1.6867489708968479e-06,
+        "kinetic_contrast_start": 1.2090321007802913,
+        "kinetic_contrast_exit": 0.0005725890832138578,
+        "max_shear_over_H_exit": 0.00021732308058049674
+      },
+      {
+        "k_over_H_in": 10.0,
+        "curvature_amplitude": 0.001,
+        "hamiltonian_error": 4.1042860625720197e-10,
+        "momentum_error": 7.751453375656024e-12,
+        "min_lapse": 0.8470963615884898,
+        "min_elliptic_mass2": 0.15045603135383592,
+        "density_spread_over_Y_at_H0": 1.4422093779668803e-05,
+        "kinetic_contrast_start": 0.8295865967219755,
+        "kinetic_contrast_exit": 0.0018317102500411597,
+        "max_shear_over_H_exit": 0.0005779766516167406
+      }
+    ],
+    "scope": "Plane symmetry, one scalar, no fluids. Uniform theta makes every point turn around together. Classical evolution only; not a quantum strong-coupling calculation."
+  },
+  "open_theoretical_questions": [
+    "Quantum loop corrections at the turnaround (V6 gives a tree-level estimate).",
+    "Nonlinear fluids over complete V4 cycles (V6 treats linear modes and reheating).",
+    "Nonlinear evolution without plane symmetry."
+  ]
+}

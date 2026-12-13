@@ -14,6 +14,7 @@ VERIFICATION_DIR = Path(__file__).resolve().parent
 if str(VERIFICATION_DIR) not in sys.path:
     sys.path.insert(0, str(VERIFICATION_DIR))
 
+import cuscuton_common as common  # noqa: E402
 import research_lqc_cuscuton_cyclic_attractor as v1  # noqa: E402
 import research_lqc_cuscuton_turnaround_closure as v1b  # noqa: E402
 import research_lqc_cuscuton_deep_closure as v1c  # noqa: E402
@@ -45,6 +46,30 @@ class TestPublishedScalarCoefficients(unittest.TestCase):
         reference = v1.published_scalar_coefficients(*args)[1]
         args[2] *= 1.1  # Hddot enters c_s^2 only
         self.assertGreater(abs(v1.published_scalar_coefficients(*args)[1] - reference), 1e-4)
+
+
+class TestRegularTurnaroundFrame(unittest.TestCase):
+    def test_equivalence_and_reflectionless_limit(self) -> None:
+        result = v1b.section4_regular_frame_theorem()
+        self.assertEqual(result["zeta_equation_residual"], 0)
+        self.assertEqual(result["short_wave_reflection"], 0)
+
+    def test_rates_are_finite_at_turnaround_and_for_long_waves(self) -> None:
+        for H in (0.0, 1e-12, -0.3):
+            for K in (0.0, 1.0, 1e12):
+                rates = common.cuscuton_frame_rates(H, K, 0.7, -0.2)
+                self.assertTrue(all(math.isfinite(r) for r in rates))
+
+    def test_negative_comoving_speed_does_not_amplify_short_waves(self) -> None:
+        # delta0=0.05 has comoving c_s^2(UV)=-0.82 at H=0.
+        gain, defect = v1b.turnaround_gain(100.0, 0.05, 1e-2)
+        self.assertLess(gain, 1.02)
+        self.assertLess(defect, 1e-9)
+
+    def test_screening_enters_only_through_the_background(self) -> None:
+        # Strong changes of the dip in comoving c_s^2 barely change the actual transfer.
+        gains = [v1b.turnaround_gain(30.0, d, 1e-2)[0] for d in (0.0, 0.05, 1.0)]
+        self.assertLess(max(gains) - min(gains), 0.06)
 
 
 class TestBounceEvents(unittest.TestCase):

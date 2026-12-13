@@ -11,6 +11,8 @@ turnaround hole in the flat LQC-Cuscuton cyclic cosmology:
 4. Continuous 2-basis canonical perturbation integration (zeta, Pi) right
    through 5 consecutive bounces AND 5 consecutive turnarounds (q in [0, 5*pi])
    for k in {0.01, 0.1, 1.0, 5.0, 20.0}.
+5. The same scalar mode on constant-Psi slices, where the equations are regular at
+   H = 0: symbolic equivalence, an independent transfer, turnaround gains and 45 cycles.
 
 Scientific honesty notice:
 - Standalone effective Cuscuton-cyclic cosmology (NOT derived from NVG's action;
@@ -32,6 +34,9 @@ from scipy.integrate import solve_ivp
 from cuscuton_common import (
     ALPHA_SQRT,
     V_compact_periodic,
+    cuscuton_frame_norm,
+    cuscuton_frame_rates,
+    cuscuton_frame_to_comoving,
     cuscuton_screened_bg,
     require,
     resolve_out_json,
@@ -382,18 +387,179 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
     return results
 
 
+def section4_regular_frame_theorem() -> dict:
+    """Equivalence of the constant-Psi system to the comoving zeta equation."""
+    H, K, v, Vp, Hd, Hdd, u, z = sp.symbols("H K v Vp Hd Hdd u z")
+    Y = v**2 / 2
+    vd = -3 * H * v - Vp
+    Yd = v * vd
+    uu, uz, zu, zz = cuscuton_frame_rates(H, K, v, Vp)
+
+    def ddt(e):
+        return (sp.diff(e, u) * (uu * u + uz * z) + sp.diff(e, z) * (zu * u + zz * z) + sp.diff(e, v) * vd
+                + sp.diff(e, H) * Hd + sp.diff(e, Hd) * Hdd - 2 * H * K * sp.diff(e, K))
+
+    # Comoving coefficients of section 1 with Hdot, Hddot left arbitrary.
+    D = H**2 * K + 3 * H**2 * Y + Hd * Y + Y**2
+    Q = Y * (K + 3 * Y) / D
+    num = (
+        H**2 * Y * K**2
+        + (-6 * H**2 * Hd * Y - H * Hdd * Y - H * Hd * Yd - 2 * H * Y * Yd + 2 * Hd**2 * Y + 3 * Hd * Y**2 + Y**3) * K
+        - Y**2 * (12 * H**2 * Hd + 3 * H**2 * Y + 3 * H * Hdd + 3 * H * Yd - 2 * Hd**2 - Hd * Y + Y**2)
+    )
+    cs2 = num / (Y * (H**2 * K**2 + Y * (6 * H**2 + Hd + Y) * K + 3 * Y**2 * (3 * H**2 + Hd + Y)))
+    (a, b), (c, d) = cuscuton_frame_to_comoving(H, Hd, K, v, sp.Integer(1))
+    zeta, p = a * u + b * z, c * u + d * z
+    require(sp.simplify(sp.together(Q * ddt(zeta) - p)) == 0, "Constant-Psi momentum map mismatch")
+    require(sp.simplify(sp.together(ddt(p) + 3 * H * p + Q * cs2 * K * zeta)) == 0,
+            "Constant-Psi system is not equivalent to the zeta equation")
+    # Liouville: a^3 (K+3Y)/v times the (u,z) determinant is conserved.
+    g = (K + 3 * Y) / v
+    require(sp.simplify(uu + zz + 3 * H + (sp.diff(g, v) * vd - 2 * H * K * sp.diff(g, K)) / g) == 0)
+    # Short waves: u'' + K u = 0 at leading order, whatever Hdot is.
+    require(sp.limit(uz * v / K, K, sp.oo) == 2 and sp.limit(zu, K, sp.oo) == -v / 2)
+
+    # Comoving equation for t=s/sqrt(K), K->oo, Hdot=rY: exact travelling waves.
+    s, r, e = sp.symbols("s r e")
+    scaled = {H: r * Y * s * e, Hd: r * Y, K: 1 / e**2}
+    q_uv = sp.limit(sp.simplify(Q.subs(scaled) * e**2), e, 0)
+    c_uv = sp.limit(sp.simplify(cs2.subs(scaled)), e, 0)
+    wave = (s - sp.I / r) * sp.exp(sp.I * s)
+    ode = sp.diff(q_uv * sp.diff(wave, s), s) + q_uv * c_uv * wave
+    require(sp.simplify(ode * sp.exp(-sp.I * s)) == 0, "Reflectionless short-wave solution failed")
+    return {
+        "A_uu": str(sp.factor(uu)),
+        "A_uz": str(sp.factor(uz)),
+        "A_zu": str(sp.factor(zu)),
+        "A_zz": str(sp.factor(zz)),
+        "zeta_equation_residual": 0,
+        "coefficients_contain_Hdot_or_inverse_H": False,
+        "short_wave_cs2_comoving": str(sp.factor(c_uv)),
+        "short_wave_solution_zeta": "(s - I/r)*exp(I*s), s=sqrt(K)*t",
+        "short_wave_reflection": 0,
+    }
+
+
+def _frame_rhs(rates: tuple, y: np.ndarray) -> list[float]:
+    uu, uz, zu, zz = rates
+    return [uu * y[0] + uz * y[1], zu * y[0] + zz * y[1], uu * y[2] + uz * y[3], zu * y[2] + zz * y[3]]
+
+
+def turnaround_gain(k: float, delta0: float, w: float, slope: float = 0.0, h_end: float = 3.0) -> tuple[float, float]:
+    """Largest singular value between H=+h_end and -h_end, and the determinant defect.
+
+    Low-density background 3H^2=x<<1 in units Y(H=0)=1, with constant V'=slope and w=x_s/Y(H=0).
+    """
+    def bg(v, H):
+        return [H, -3 * H * v - slope, -0.5 * v * v / (1 + 2 * delta0 * math.exp(-3 * H * H / w))]
+
+    options = dict(method="DOP853", rtol=1e-11, atol=1e-13, max_step=min(0.02, math.sqrt(w) / 10))
+
+    def reach(target):
+        def event(_t, y):
+            return y[2] - target
+        event.terminal = True
+        return event
+
+    back = solve_ivp(lambda _t, y: [-g for g in bg(y[1], y[2])], (0, 20), [0.0, math.sqrt(2.0), 0.0],
+                     events=reach(h_end), **options)
+    require(back.status == 1, "No expanding branch")
+
+    def rhs(_t, y):
+        K = (k * math.exp(-y[0]))**2
+        return bg(y[1], y[2]) + _frame_rhs(cuscuton_frame_rates(y[2], K, y[1], slope), y[3:])
+
+    sol = solve_ivp(rhs, (0, 20), [*back.y[:, -1], 1, 0, 0, 1], events=reach(-h_end), **options)
+    require(sol.status == 1, f"Turnaround transfer failed at k={k}")
+    norms = [cuscuton_frame_norm((k * math.exp(-y[0]))**2, y[1], math.exp(3 * y[0])) for y in sol.y.T[[0, -1]]]
+    T = norms[1][:, None] * sol.y[3:, -1].reshape(2, 2).T / norms[0]
+    return float(np.linalg.norm(T, 2)), abs(float(np.linalg.det(T)) - 1.0)
+
+
+def section5_regular_frame_numerics(lc_state: dict, comoving: dict) -> dict:
+    """Independent V1b transfer, idealized turnaround scan and 45 consecutive cycles."""
+    def transfer(k, n_cycles, max_step):
+        def rhs(_t, y):
+            n, phi, v, q = y[:4]
+            bg = cuscuton_bg(q)
+            H, vp = float(bg[6]), float(V_and_Vp(phi)[1])
+            rates = cuscuton_frame_rates(H, (k * math.exp(-n))**2, v, vp)
+            return [H, v, -3 * H * v - vp, ALPHA_SQRT * v * v / float(bg[5]), *_frame_rhs(rates, y[4:])]
+
+        def bounce(_t, y):
+            return math.sin(y[3])
+
+        def stop(_t, y):
+            return y[3] - n_cycles * math.pi - 0.1
+
+        stop.terminal = True
+        sol = solve_ivp(rhs, (0, 60 * n_cycles), [0, lc_state["phi_mod_P"], lc_state["phidot"], 0, 1, 0, 0, 1],
+                        events=(bounce, stop), method="DOP853", rtol=1e-11, atol=1e-13, max_step=max_step)
+        states = sol.y_events[0]
+        require(sol.status == 1 and len(states) == n_cycles + 1, f"Constant-Psi transfer failed at k={k}")
+
+        def to_comoving(y):
+            n, _phi, v, q = y[:4]
+            bg = cuscuton_bg(q)
+            return np.array(cuscuton_frame_to_comoving(
+                float(bg[6]), 0.5 * v * v * float(bg[1] / bg[5]), (k * math.exp(-n))**2, v, math.exp(3 * n)))
+
+        start = np.linalg.inv(to_comoving(states[0]))
+        return [to_comoving(y) @ y[4:].reshape(2, 2).T @ start for y in states]
+
+    worst = 0.0
+    for key, row in comoving.items():
+        old = np.array(row["transfer_matrix_T"])
+        worst = max(worst, float(np.max(np.abs(transfer(float(key), 5, 0.02)[-1] - old)) / np.max(np.abs(old))))
+    require(worst < 1e-8, f"Two formulations disagree: {worst}")
+
+    scan = []
+    for delta0, w in ((0.05, 1e-2), (0.5, 1e-2), (1.0, 1e-2), (1.0, 1e-3), (1.0, 1e-4), (5.0, 1e-3)):
+        rows = [turnaround_gain(k, delta0, w) for k in (3.0, 10.0, 30.0, 100.0, 300.0)]
+        require(max(err for _, err in rows) < 1e-9, "Symplectic defect")
+        gains = [g for g, _ in rows]
+        require(max(gains) < 2.0 and gains[-1] < 1.02, f"Unexpected turnaround gain: {gains}")
+        scan.append({
+            "delta0": delta0,
+            "x_s_over_Y_turn": w,
+            "cs2_UV_at_H0_comoving": 1.0 - 2.0 / (1.0 + 2.0 * delta0),
+            "gain_k_3_10_30_100_300": gains,
+        })
+
+    long_run = {}
+    for k in (1.0, 20.0, 200.0, 2000.0):
+        z = [float(t[0, 0]) for t in transfer(k, 45, 0.05)]
+        drift = max(abs(v / z[45] - 1.0) for v in z[40:])
+        require(drift < 0.01, f"zeta is still evolving at k={k}: {drift}")
+        long_run[str(k)] = {
+            "zeta1_at_bounces_5_15_25_35_45": [z[i] for i in (5, 15, 25, 35, 45)],
+            "max_abs_zeta1_at_bounces": max(map(abs, z)),
+            "last5_relative_drift_below": 0.01,
+        }
+    return {
+        "max_relative_transfer_mismatch": worst,
+        "idealized_turnaround_scan": scan,
+        "long_run_45_cycles": long_run,
+        "scope": "Linear, single canonical scalar plus cuscuton. No fluid, nonlinear or quantum-corrected modes.",
+    }
+
+
 def main() -> None:
     s1 = section1_symbolic_turnaround_theorem()
     s2, lc_state = section2_screened_limit_cycle()
     s3 = section3_continuous_5cycle_perturbations(lc_state)
+    s4 = section4_regular_frame_theorem()
+    s5 = section5_regular_frame_numerics(lc_state, s3)
 
     payload = {
         "model_status": "standalone_screened_lqc_cuscuton_turnaround_closure_not_NVG",
         "symbolic_turnaround_theorem": s1,
         "screened_X_pos_limit_cycle": s2,
         "continuous_5cycle_perturbations": s3,
+        "regular_frame_theorem": s4,
+        "regular_frame_numerics": s5,
         "open_theoretical_questions": [
-            "At the screened turnaround c_s^2(IR) = -5/9 and c_s^2(UV) = 1/3. The five sampled modes and five cycles do not establish a uniform or asymptotic bound.",
+            "The comoving c_s^2(IR) = -5/9 at the screened turnaround is not a gradient instability of the linear scalar mode. Fluids and classical nonlinearity are treated in V5; V6 gives a tree-level quantum estimate.",
             "No Planckian UV completion of the effective non-analytic -sqrt(2X) term.",
             "Inhomogeneous 3D / Mixmaster anisotropy beyond Bianchi I.",
             "Cosmological V_ek / V_DE scale hierarchy (~10^100) for a realistic >= 60-e-fold CMB window.",
@@ -423,6 +589,13 @@ def main() -> None:
               f"cs2_min={row['min_cs2']:+.3f} (frac time<0: {row['frac_time_cs2_negative']:.3f}), "
               f"max|z1|={row['max_abs_zeta1']:.4f}, max|z2|={row['max_abs_zeta2']:.4f}, "
               f"z1(5cy)={row['zeta1_after_5cycles']:+.4f}")
+    print("\n=== 4. REGULAR CONSTANT-PSI FORMULATION ===")
+    print(f"zeta equation reproduced identically; transfer mismatch={s5['max_relative_transfer_mismatch']:.1e}")
+    for row in s5["idealized_turnaround_scan"]:
+        print(f"  delta0={row['delta0']}, x_s/Y={row['x_s_over_Y_turn']:g}, comoving c_s^2(UV)={row['cs2_UV_at_H0_comoving']:+.2f}: "
+              "gain " + ", ".join(f"{g:.4f}" for g in row["gain_k_3_10_30_100_300"]))
+    for k_str, row in s5["long_run_45_cycles"].items():
+        print(f"  45 cycles, k={k_str}: " + ", ".join(f"{z:+.5f}" for z in row["zeta1_at_bounces_5_15_25_35_45"]))
     print(f"\nSaved JSON -> {out_json}")
 
 
