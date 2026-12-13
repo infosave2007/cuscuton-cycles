@@ -48,6 +48,8 @@ The radiation crossing and the maximum of $\rho_r$ give different temperatures. 
 
 ### Scalar dynamics and UV terms
 
+The V1 coefficients $Q_s$ and $c_s^2$ agree identically with Eqs. (2.25)–(2.26) of [Dehghani, Geshnizjani & Quintin](https://arxiv.org/abs/2503.01992) for arbitrary $V$, $H$, $\dot H$ and $\ddot H$. This checks the quadratic action for one canonical scalar plus the cuscuton against a published derivation. It is a reproduction, not a new formula. That paper studies a single bounce; its stability conclusions do not extend to the screened turnaround, where this project finds $c_s^2<0$, or to many cycles.
+
 The V2 operator is defined on constant-$\phi$ slices, with $\delta\Psi$ retained. This is not the same as constructing intrinsic curvature on the reheating normal's constant-$\Psi$ slices. For $K=k^2/a^2$, $Y=\dot\phi^2/2$ and $r=\dot H/Y$, the high-$K$ contribution of the specified operator at exactly $H=0$ is
 
 $$\omega^2\sim\frac{8(1+r)Yc_6}{M_*^4}K^2.$$
