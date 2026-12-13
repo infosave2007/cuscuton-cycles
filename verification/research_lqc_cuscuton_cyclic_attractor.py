@@ -30,6 +30,8 @@ import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
 
+from cuscuton_common import ALPHA_SQRT, V_compact_periodic, resolve_out_json
+
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_cyclic_attractor.json")
 
@@ -39,18 +41,11 @@ V_DE = 0.005
 V_EK = 0.40
 KAPPA_WELL = 2.5
 SKEW_PHASE = 0.4
-ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 
 
 def V_and_Vp(phi: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
     """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
-    u = 2.0 * np.pi * phi / P_PERIOD
-    us = u - SKEW_PHASE * np.sin(u)
-    dus_dphi = (2.0 * np.pi / P_PERIOD) * (1.0 - SKEW_PHASE * np.cos(u))
-    e = np.exp(KAPPA_WELL * (np.cos(us) - 1.0))
-    val = V_DE - (V_DE + V_EK) * e
-    dval = (V_DE + V_EK) * KAPPA_WELL * np.sin(us) * e * dus_dphi
-    return val, dval
+    return V_compact_periodic(phi, V_DE=V_DE, V_ek=V_EK, P=P_PERIOD, kappa=KAPPA_WELL, skew=SKEW_PHASE)
 
 
 def compute_cs2_Qs(
@@ -572,7 +567,8 @@ def main() -> None:
             "Cosmological V_ek / V_DE scale hierarchy (~10^100) for a realistic 60-e-fold CMB window vs O(1) toy parameters.",
         ],
     }
-    OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json = resolve_out_json(OUT_JSON)
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print("=== 1. SYMBOLIC GENERAL-V(phi) LQC-CUSCUTON THEOREM ===")
     print(f"Pure GR (arbitrary V) residual = {s1['cs2_pure_GR_arbitrary_V_residual']}")
@@ -600,7 +596,7 @@ def main() -> None:
     print("\n=== 6. TWO-FIELD ENTROPIC CMB TILT (Planck n_s = 0.9649) ===")
     for c in s6["cases"]:
         print(f"  eps={c['epsilon_ek']:4.1f} (w={c['w_ek']:4.1f}): required beta/c_ek = {c['required_beta_over_c_ek']:.6f} -> n_s = {c['n_s']:.4f}")
-    print(f"\nSaved JSON -> {OUT_JSON}")
+    print(f"\nSaved JSON -> {out_json}")
 
 
 if __name__ == "__main__":

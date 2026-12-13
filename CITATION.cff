@@ -8,8 +8,8 @@ authors:
     orcid: "https://orcid.org/0009-0001-1036-3265"
 repository-code: "https://github.com/infosave2007/cuscuton-cycles"
 license: MIT
-version: "0.1.0"
-date-released: "2026-12-12"
+version: "0.2.0"
+date-released: "2026-12-13"
 keywords:
   - cyclic-cosmology
   - cuscuton

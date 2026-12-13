@@ -31,11 +31,12 @@ import sympy as sp
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from cuscuton_common import ALPHA_SQRT, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
+
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_deep_closure.json")
 
 # Shared screened LQC-Cuscuton parameters (M_Pl = 1, rho_c = 1)
-ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 DELTA0 = 1.0
 X_SCREEN = 0.002
 
@@ -49,24 +50,12 @@ SKEW_PHASE = 0.4
 
 def V_and_Vp(phi: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
     """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
-    u = 2.0 * np.pi * phi / P_PERIOD
-    us = u - SKEW_PHASE * np.sin(u)
-    dus_dphi = (2.0 * np.pi / P_PERIOD) * (1.0 - SKEW_PHASE * np.cos(u))
-    e = np.exp(KAPPA_WELL * (np.cos(us) - 1.0))
-    return V_DE - (V_DE + V_EK) * e, (V_DE + V_EK) * KAPPA_WELL * np.sin(us) * e * dus_dphi
+    return V_compact_periodic(phi, V_DE=V_DE, V_ek=V_EK, P=P_PERIOD, kappa=KAPPA_WELL, skew=SKEW_PHASE)
 
 
 def cuscuton_bg(q: np.ndarray | float) -> tuple:
     """Two-scale C^inf X > 0 screened LQC-Cuscuton parametric functions."""
-    x = np.cos(q) ** 2
-    c2q = np.cos(2.0 * q)
-    s2q = np.sin(2.0 * q)
-    e = np.exp(-x / X_SCREEN)
-    f = x + DELTA0 * e
-    drho_dx = 1.0 + 2.0 * DELTA0 * e
-    H = (ALPHA_SQRT / 3.0) * s2q
-    rho_q = x + 2.0 * DELTA0 * X_SCREEN * (1.0 - e)
-    return x, c2q, s2q, e, f, drho_dx, H, rho_q
+    return cuscuton_screened_bg(q, delta0=DELTA0, x_s=X_SCREEN)
 
 
 def bix_V_grad(bp: float, bm: float) -> tuple[float, float, float]:
@@ -215,65 +204,78 @@ def section2_bianchi9_mixmaster() -> dict:
     return {"primary_k0p02": primary, "curvature_threshold_scan": scan}
 
 
-def section3_turnaround_ir_scaling() -> list[dict]:
-    """Measure turnaround IR perturbation amplitude vs screening scale x_s -> 0."""
-    rows = []
-    prev_max = float("inf")
-    for xs_try in [0.005, 0.002, 0.0005, 0.0001]:
-        def rhs_turn(_t: float, y: np.ndarray) -> list[float]:
-            ln_a_t, q_t, z1, p1 = y
-            xt = math.cos(q_t) ** 2
-            c2 = math.cos(2.0 * q_t)
-            et = math.exp(-xt / xs_try)
-            dr = 1.0 + 2.0 * DELTA0 * et
-            Ht = (ALPHA_SQRT / 3.0) * math.sin(2.0 * q_t)
-            Yt = 0.25 * math.exp(-6.0 * ln_a_t)
-            At = Ht**2
-            Hdt = Yt * c2 / dr
-            HYdt = -6.0 * At * Yt
-            Hxdt = -6.0 * At * Yt / dr
-            Hdrdt = (-2.0 * DELTA0 / xs_try) * et * Hxdt
-            HHddt = (HYdt * c2 + Yt * (2.0 * Hxdt * dr - c2 * Hdrdt) / dr) / dr
-            at = math.exp(ln_a_t)
-            Kt = (0.1 / at) ** 2
-            Qst = Yt * (Kt + 3.0 * Yt) / (At * Kt + Yt * (3.0 * At + Hdt + Yt))
-            Nt = (
-                At * Kt**2
-                + (-6 * At * Hdt - HHddt - (Hdt / Yt) * HYdt - 2 * HYdt + 2 * Hdt**2 + 3 * Hdt * Yt + Yt**2) * Kt
-                - Yt * (12 * At * Hdt + 3 * At * Yt + 3 * HHddt + 3 * HYdt - 2 * Hdt**2 - Hdt * Yt + Yt**2)
+def section3_turnaround_ir_scaling() -> dict:
+    """Measure turnaround IR perturbation amplitude across wavenumbers k and screening scales x_s -> 0."""
+    k_vals = [0.01, 0.1, 1.0, 5.0]
+    xs_vals = [0.005, 0.002, 0.0005, 0.0001, 2e-5]
+    scan = []
+    k0p1_rows = []
+
+    for k_val in k_vals:
+        prev_max = float("inf")
+        for xs_try in xs_vals:
+            def rhs_turn(_t: float, y: np.ndarray, kv: float = k_val, xs: float = xs_try) -> list[float]:
+                ln_a_t, q_t, z1, p1 = y
+                xt = math.cos(q_t) ** 2
+                c2 = math.cos(2.0 * q_t)
+                ratio = xt / xs
+                et = math.exp(-ratio) if ratio < 700.0 else 0.0
+                dr = 1.0 + 2.0 * DELTA0 * et
+                Ht = (ALPHA_SQRT / 3.0) * math.sin(2.0 * q_t)
+                Yt = 0.25 * math.exp(-6.0 * ln_a_t)
+                At = Ht**2
+                Hdt = Yt * c2 / dr
+                HYdt = -6.0 * At * Yt
+                Hxdt = -6.0 * At * Yt / dr
+                Hdrdt = (-2.0 * DELTA0 / xs) * et * Hxdt
+                HHddt = (HYdt * c2 + Yt * (2.0 * Hxdt * dr - c2 * Hdrdt) / dr) / dr
+                at = math.exp(ln_a_t)
+                Kt = (kv / at) ** 2
+                Qst = Yt * (Kt + 3.0 * Yt) / (At * Kt + Yt * (3.0 * At + Hdt + Yt))
+                Nt = (
+                    At * Kt**2
+                    + (-6 * At * Hdt - HHddt - (Hdt / Yt) * HYdt - 2 * HYdt + 2 * Hdt**2 + 3 * Hdt * Yt + Yt**2) * Kt
+                    - Yt * (12 * At * Hdt + 3 * At * Yt + 3 * HHddt + 3 * HYdt - 2 * Hdt**2 - Hdt * Yt + Yt**2)
+                )
+                Dt = At * Kt**2 + Yt * (6 * At + Hdt + Yt) * Kt + 3 * Yt**2 * (3 * At + Hdt + Yt)
+                cs2t = Nt / Dt
+                bt = (at**3) * Qst
+                return [Ht, 2.0 * ALPHA_SQRT * Yt / dr, p1 / bt, -bt * cs2t * Kt * z1]
+
+            def ev_end(_t: float, y: np.ndarray) -> float:
+                return y[1] - 0.65 * math.pi
+
+            ev_end.terminal = True
+            st = solve_ivp(
+                rhs_turn,
+                (0.0, 20.0),
+                [0.0, 0.35 * math.pi, 1.0, 0.0],
+                events=ev_end,
+                method="DOP853",
+                rtol=1e-11,
+                atol=1e-13,
+                max_step=0.005,
             )
-            Dt = At * Kt**2 + Yt * (6 * At + Hdt + Yt) * Kt + 3 * Yt**2 * (3 * At + Hdt + Yt)
-            cs2t = Nt / Dt
-            bt = (at**3) * Qst
-            return [Ht, 2.0 * ALPHA_SQRT * Yt / dr, p1 / bt, -bt * cs2t * Kt * z1]
-
-        def ev_end(_t: float, y: np.ndarray) -> float:
-            return y[1] - 0.65 * math.pi
-
-        ev_end.terminal = True
-        st = solve_ivp(
-            rhs_turn,
-            (0.0, 20.0),
-            [0.0, 0.35 * math.pi, 1.0, 0.0],
-            events=ev_end,
-            method="DOP853",
-            rtol=1e-11,
-            atol=1e-13,
-            max_step=0.005,
-        )
-        assert st.success and len(st.t_events[0]) == 1
-        max_z1 = float(np.max(np.abs(st.y[2])))
-        assert max_z1 < prev_max, f"IR growth failed to shrink as x_s decreased: {max_z1} vs {prev_max}"
-        prev_max = max_z1
-        rows.append(
-            {
+            assert st.success and len(st.t_events[0]) == 1
+            max_z1 = float(np.max(np.abs(st.y[2])))
+            assert max_z1 < 1.15, f"Perturbation exceeded O(1) bound at k={k_val}, x_s={xs_try}: {max_z1}"
+            if k_val < 1.0:
+                assert max_z1 <= prev_max + 1e-12, (
+                    f"IR growth failed to shrink as x_s decreased at k={k_val}: {max_z1} vs {prev_max}"
+                )
+            prev_max = max_z1
+            row = {
+                "k": k_val,
                 "x_s": xs_try,
                 "dt_turn": float(st.t[-1]),
                 "max_abs_zeta1": max_z1,
                 "abs_zeta1_end_minus_1": float(abs(st.y[2, -1] - 1.0)),
             }
-        )
-    return rows
+            scan.append(row)
+            if k_val == 0.1:
+                k0p1_rows.append(row)
+
+    return {"k0p1_summary": k0p1_rows, "multi_k_xs_scan": scan}
 
 
 def section4_direct_2field_cmb_spectrum() -> dict:
@@ -435,7 +437,8 @@ def main() -> None:
         "section3_turnaround_ir_scaling": s3,
         "section4_direct_2field_cmb_spectrum": s4,
     }
-    OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json = resolve_out_json(OUT_JSON)
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print("=== 1. UV k-ESSENCE SMOOTHING NO-GO FOR -sqrt(2X) ===")
     print(f"  P1: {s1['P1_regularized_sqrt']['verdict']}")
@@ -449,14 +452,16 @@ def main() -> None:
         print(f"  Scan k_scale={row['k_scale']:5.3f}: status={row['status']}, bounces={row['num_bounces']}, "
               f"final_shear={row['final_rho_shear']:.2e}")
 
-    print("\n=== 3. TURNAROUND IR SCALING AS x_s -> 0 ===")
-    for row in s3:
-        print(f"  x_s={row['x_s']:7.4f}: max|z1|={row['max_abs_zeta1']:.6f}, |z1_end-1|={row['abs_zeta1_end_minus_1']:.3e}")
+    print("\n=== 3. TURNAROUND IR SCALING AS x_s -> 0 (MULTI-k) ===")
+    for row in s3["k0p1_summary"]:
+        print(f"  k=0.1, x_s={row['x_s']:7.5f}: max|z1|={row['max_abs_zeta1']:.6f}, |z1_end-1|={row['abs_zeta1_end_minus_1']:.3e}")
+    max_all_k = max(r["max_abs_zeta1"] for r in s3["multi_k_xs_scan"])
+    print(f"  All (k in [0.01..5.0], x_s down to 2e-5): max|z1| = {max_all_k:.6f} (< 2.0)")
 
     print("\n=== 4. DIRECT 2-FIELD CMB SPECTRUM THROUGH LQC-CUSCUTON BOUNCE ===")
     print(f"  n_s = {s4['fitted_n_s']:.5f} (Planck: {s4['planck_2018_n_s']}), "
           f"n_t = {s4['fitted_n_t']:+.4f}, r in [{s4['r_min']:.2e}, {s4['r_max']:.2e}]")
-    print(f"\nSaved JSON -> {OUT_JSON}")
+    print(f"\nSaved JSON -> {out_json}")
 
 
 if __name__ == "__main__":

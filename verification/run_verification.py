@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -30,30 +32,33 @@ def load_registry() -> list[dict]:
     return modules
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Run cuscuton-cycles verification suite.")
-    parser.add_argument(
-        "--only",
-        type=str,
-        default=None,
-        help="Optional substring filter on module id or script filename.",
+def run_unit_tests(env: dict[str, str]) -> float:
+    test_file = VERIFICATION_DIR / "test_cuscuton_common.py"
+    if not test_file.exists():
+        return 0.0
+    t0 = time.time()
+    proc = subprocess.run(
+        [sys.executable, "-m", "unittest", str(test_file)],
+        cwd=str(ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
     )
-    args = parser.parse_args()
+    dt = time.time() - t0
+    if proc.returncode != 0:
+        print(f"[FAIL] unit tests ({test_file.name}) exited with {proc.returncode}")
+        print(proc.stdout)
+        print(proc.stderr, file=sys.stderr)
+        sys.exit(proc.returncode)
+    print(f"[PASS] {'unit_tests':<26} {dt:6.2f}s  (cuscuton_common)")
+    return dt
 
-    modules = load_registry()
-    if args.only:
-        modules = [
-            m for m in modules
-            if args.only in m["id"] or args.only in m["script"]
-        ]
-        assert modules, f"No modules matched filter --only={args.only!r}"
 
+def run_modules(modules: list[dict], output_dir: Path | None, env: dict[str, str]) -> list[dict]:
     results = []
-    t_total_start = time.time()
-
     for m in modules:
         script_path = ROOT / m["script"]
-        json_path = ROOT / m["output_json"]
+        json_path = (output_dir / Path(m["output_json"]).name) if output_dir else (ROOT / m["output_json"])
         report_path = ROOT / m["report_ru"]
 
         assert script_path.exists(), f"Missing script: {script_path}"
@@ -63,6 +68,7 @@ def main() -> None:
         proc = subprocess.run(
             [sys.executable, str(script_path)],
             cwd=str(ROOT),
+            env=env,
             capture_output=True,
             text=True,
         )
@@ -86,9 +92,52 @@ def main() -> None:
             }
         )
         print(f"[PASS] {m['id']:<26} {dt:6.2f}s  ({parsed['model_status']})")
+    return results
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run cuscuton-cycles verification suite.")
+    parser.add_argument(
+        "--only",
+        type=str,
+        default=None,
+        help="Optional substring filter on module id or script filename.",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Run verification writing JSON outputs into a temporary directory without modifying tracked files.",
+    )
+    args = parser.parse_args()
+
+    modules = load_registry()
+    if args.only:
+        modules = [
+            m for m in modules
+            if args.only in m["id"] or args.only in m["script"]
+        ]
+        assert modules, f"No modules matched filter --only={args.only!r}"
+
+    t_total_start = time.time()
+    env = os.environ.copy()
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{VERIFICATION_DIR}{os.pathsep}{existing_pp}" if existing_pp else str(VERIFICATION_DIR)
+
+    if args.check:
+        with tempfile.TemporaryDirectory(prefix="cuscuton_verify_") as tmpdir:
+            tmp_path = Path(tmpdir)
+            env["CUSCUTON_OUTPUT_DIR"] = str(tmp_path)
+            if not args.only:
+                run_unit_tests(env)
+            results = run_modules(modules, tmp_path, env)
+    else:
+        if not args.only:
+            run_unit_tests(env)
+        results = run_modules(modules, None, env)
 
     total_dt = time.time() - t_total_start
-    print(f"\nVerified {len(results)}/{len(modules)} modules in {total_dt:.2f}s cleanly.")
+    mode = "check-only" if args.check else "write"
+    print(f"\nVerified {len(results)}/{len(modules)} modules ({mode}) in {total_dt:.2f}s cleanly.")
 
 
 if __name__ == "__main__":

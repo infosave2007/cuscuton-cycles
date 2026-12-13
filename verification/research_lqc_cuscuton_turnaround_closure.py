@@ -30,11 +30,12 @@ import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
 
+from cuscuton_common import ALPHA_SQRT, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
+
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_turnaround_closure.json")
 
 # Two-scale screened Cuscuton parameters (M_Pl = 1, rho_c = 1)
-ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 DELTA0 = 1.0
 X_SCREEN = 0.002
 
@@ -48,26 +49,12 @@ SKEW_PHASE = 0.4
 
 def V_and_Vp(phi: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
     """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
-    u = 2.0 * np.pi * phi / P_PERIOD
-    us = u - SKEW_PHASE * np.sin(u)
-    dus_dphi = (2.0 * np.pi / P_PERIOD) * (1.0 - SKEW_PHASE * np.cos(u))
-    e = np.exp(KAPPA_WELL * (np.cos(us) - 1.0))
-    val = V_DE - (V_DE + V_EK) * e
-    dval = (V_DE + V_EK) * KAPPA_WELL * np.sin(us) * e * dus_dphi
-    return val, dval
+    return V_compact_periodic(phi, V_DE=V_DE, V_ek=V_EK, P=P_PERIOD, kappa=KAPPA_WELL, skew=SKEW_PHASE)
 
 
 def cuscuton_bg(q: np.ndarray | float) -> tuple:
     """Two-scale C^inf X > 0 screened LQC-Cuscuton parametric functions."""
-    x = np.cos(q) ** 2
-    c2q = np.cos(2.0 * q)
-    s2q = np.sin(2.0 * q)
-    e = np.exp(-x / X_SCREEN)
-    f = x + DELTA0 * e
-    drho_dx = 1.0 + 2.0 * DELTA0 * e
-    H = (ALPHA_SQRT / 3.0) * s2q
-    rho_q = x + 2.0 * DELTA0 * X_SCREEN * (1.0 - e)
-    return x, c2q, s2q, e, f, drho_dx, H, rho_q
+    return cuscuton_screened_bg(q, delta0=DELTA0, x_s=X_SCREEN)
 
 
 def section1_symbolic_turnaround_theorem() -> dict:
@@ -376,7 +363,8 @@ def main() -> None:
             "rho_c is a free gravity-scale input, not derived from NVG.",
         ],
     }
-    OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json = resolve_out_json(OUT_JSON)
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print("=== 1. SYMBOLIC TURNAROUND NO-GO & TWO-SCALE CLOSURE ===")
     print(f"H=0 laws: Q_s={s1['Q_s_H0']}, c_s^2(UV)={s1['cs2_H0_UV']}, c_s^2(IR)={s1['cs2_H0_IR']}")
@@ -396,7 +384,7 @@ def main() -> None:
         print(f"  k={k_str:4s}: W_err={row['max_wronskian_error']:.2e}, min_Qs={row['min_Qs']:.3f}, "
               f"cs2_min={row['min_cs2']:+.3f} (frac<0: {row['frac_steps_cs2_negative_Jeans']:.3f}), "
               f"max|z1|={row['max_abs_zeta1']:.4f}, z1(5cy)={row['zeta1_after_5cycles']:+.4f}")
-    print(f"\nSaved JSON -> {OUT_JSON}")
+    print(f"\nSaved JSON -> {out_json}")
 
 
 if __name__ == "__main__":

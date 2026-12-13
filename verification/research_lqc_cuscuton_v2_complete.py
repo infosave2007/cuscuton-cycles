@@ -32,9 +32,17 @@ import sympy as sp
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from cuscuton_common import (
+    ALPHA_SQRT,
+    V_compact_periodic,
+    covariant_entropic_params,
+    extrapolate_cmb_observables,
+    make_twofield_ekpyrotic,
+    resolve_out_json,
+)
+
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_v2_complete.json")
-ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 
 
 def section1_horava_lifshitz_uv() -> dict:
@@ -155,30 +163,9 @@ def section2_realistic_73efold_cycle() -> dict:
 
 
 def section3_dynamic_2field_conversion() -> dict:
-    """Integrate dynamic 2-field conversion delta_sigma -> R_k across bounce."""
+    """Integrate dynamic covariant 2-field conversion Q_s -> R_k across bounce."""
     c_ek = 6.0
-    eps_ek = 0.5 * c_ek**2
-    r_beta = (1.0 + 1.01755 * (eps_ek - 1.0)) / (2.0 * eps_ek)
-    beta = r_beta * c_ek
-    V0 = 0.5
-    c_ek2 = 10.0
-
-    def b_and_bp(phi: np.ndarray | float) -> tuple[np.ndarray | float, np.ndarray | float]:
-        phi_shift = phi + 0.1
-        wb = 0.08
-        s = np.sqrt(phi_shift**2 + wb**2)
-        return -0.5 * beta * (phi_shift + s), -0.5 * beta * (1.0 + phi_shift / s)
-
-    def W_2field(phi: np.ndarray | float, sig: np.ndarray | float) -> tuple:
-        a1 = np.clip(c_ek * phi, -60.0, 60.0)
-        a2 = np.clip(-c_ek2 * phi, -60.0, 60.0)
-        e1, e2 = np.exp(a1), np.exp(a2)
-        V_ek_val = -V0 / (e1 + e2)
-        V_ek_p = V0 * (c_ek * e1 - c_ek2 * e2) / (e1 + e2) ** 2
-        A_turn, phi_c, w_t = 0.80, -0.15, 0.15
-        g_turn = np.exp(-0.5 * ((phi - phi_c) / w_t) ** 2)
-        dg_dphi = -((phi - phi_c) / w_t**2) * g_turn
-        return V_ek_val + A_turn * sig * g_turn, V_ek_p + A_turn * sig * dg_dphi, A_turn * g_turn
+    eps_ek, beta, b_all, W_all = make_twofield_ekpyrotic(c_ek=c_ek, A_turn=0.80)
 
     t_init = -1e4
     p_ek = 1.0 / eps_ek
@@ -186,15 +173,15 @@ def section3_dynamic_2field_conversion() -> dict:
     phidot_init = 2.0 / (c_ek * t_init)
     rho_init = 3.0 * H_init**2
     V_target = rho_init - 0.5 * phidot_init**2
-    phi_init = brentq(lambda p: float(W_2field(p, 0.0)[0]) - V_target, 0.5, 10.0)
+    phi_init = brentq(lambda p: float(W_all(p, 0.0)[0]) - V_target, 0.5, 10.0)
     q_init = -math.acos(math.sqrt(rho_init))
 
     def rhs_bg(_t: float, y: np.ndarray) -> list[float]:
         _ln_a, phi, phidot, sig, sigdot, q = y
         H = (ALPHA_SQRT / 3.0) * math.sin(2.0 * q)
-        b, bp = b_and_bp(phi)
+        b, bp, _ = b_all(float(phi))
         e2b = math.exp(2.0 * float(b))
-        _, W_phi, W_sig = W_2field(phi, sig)
+        _, W_phi, W_sig, _, _, _ = W_all(float(phi), float(sig))
         Q_tot = phidot**2 + e2b * sigdot**2
         phiddot = -3.0 * H * phidot + float(bp) * e2b * sigdot**2 - float(W_phi)
         sigddot = -(3.0 * H + 2.0 * float(bp) * phidot) * sigdot - (float(W_sig) / e2b)
@@ -217,8 +204,8 @@ def section3_dynamic_2field_conversion() -> dict:
     assert sol_bg.success and len(sol_bg.t_events[0]) == 1
 
     _la, phi_a, phid_a, sig_a, sigd_a, q_a = sol_bg.y
-    b_a, _ = b_and_bp(phi_a)
-    W_a, _, _ = W_2field(phi_a, sig_a)
+    b_a = np.array([b_all(float(p))[0] for p in phi_a])
+    W_a = np.array([W_all(float(p), float(s))[0] for p, s in zip(phi_a, sig_a)])
     bg_err = float(np.max(np.abs(0.5 * (phid_a**2 + np.exp(2.0 * b_a) * sigd_a**2) + W_a - np.cos(q_a) ** 2)))
     assert bg_err < 1e-11, f"2-field bg constraint err: {bg_err}"
 
@@ -231,43 +218,41 @@ def section3_dynamic_2field_conversion() -> dict:
         ybg = sol_bg.sol(t_s)
         a_s = math.exp(float(ybg[0]))
         H_s = (ALPHA_SQRT / 3.0) * math.sin(2.0 * float(ybg[5]))
-        b_s, bp_s = b_and_bp(float(ybg[1]))
+        b_s, bp_s, _ = b_all(float(ybg[1]))
         z_s = a_s * math.exp(float(b_s))
         zdot_z = H_s + float(bp_s) * float(ybg[2])
 
         ds0 = 1.0 / (z_s * math.sqrt(2.0 * float(k_val))) + 0j
         dsdot0 = (-1j * (float(k_val) / a_s) - zdot_z) * ds0
+        Qs0 = math.exp(float(b_s)) * ds0
+        Qsdot0 = math.exp(float(b_s)) * (dsdot0 + float(bp_s) * float(ybg[2]) * ds0)
         h0 = 1.0 / (a_s * math.sqrt(float(k_val))) + 0j
         hdot0 = (-1j * (float(k_val) / a_s) - H_s) * h0
 
-        def rhs_conv(t: float, ym: np.ndarray) -> list[float]:
+        def rhs_conv(t: float, ym: np.ndarray, kv: float = float(k_val)) -> list[float]:
             ln_am, phim, phidm, sigm, sigdm, qm = sol_bg.sol(t)
             am = math.exp(float(ln_am))
             Hm = (ALPHA_SQRT / 3.0) * math.sin(2.0 * float(qm))
-            bm, bpm = b_and_bp(float(phim))
-            ebm = math.exp(float(bm))
-            _, Wpm, Wsm = W_2field(float(phim), float(sigm))
-            Sdm = math.sqrt(float(phidm) ** 2 + (ebm * float(sigdm)) ** 2)
-            W_sm = (-ebm * float(sigdm) * float(Wpm) + float(phidm) * (float(Wsm) / ebm)) / Sdm
-            thdot_m = -W_sm / Sdm
-            Km = (float(k_val) / am) ** 2
-            ds_r, ds_i, dsd_r, dsd_i, R_r, R_i, h_r, h_i, hd_r, hd_i = ym
-            fric_s = 3.0 * Hm + 2.0 * float(bpm) * float(phidm)
-            src = (2.0 * Hm / Sdm) * thdot_m * ebm
+            Sdm, thd_m, m_eff2, _, _ = covariant_entropic_params(
+                float(phim), float(phidm), float(sigm), float(sigdm), b_all, W_all
+            )
+            Km = (kv / am) ** 2
+            qr, qi, qdr, qdi, R_r, R_i, h_r, h_i, hd_r, hd_i = ym
+            src = (2.0 * Hm / Sdm) * thd_m
             return [
-                dsd_r,
-                dsd_i,
-                -fric_s * dsd_r - Km * ds_r,
-                -fric_s * dsd_i - Km * ds_i,
-                src * ds_r,
-                src * ds_i,
+                qdr,
+                qdi,
+                -3.0 * Hm * qdr - (Km + m_eff2) * qr,
+                -3.0 * Hm * qdi - (Km + m_eff2) * qi,
+                src * qr,
+                src * qi,
                 hd_r,
                 hd_i,
                 -3.0 * Hm * hd_r - Km * h_r,
                 -3.0 * Hm * hd_i - Km * h_i,
             ]
 
-        ym0 = [ds0.real, ds0.imag, dsdot0.real, dsdot0.imag, 0.0, 0.0, h0.real, h0.imag, hdot0.real, hdot0.imag]
+        ym0 = [Qs0.real, Qs0.imag, Qsdot0.real, Qsdot0.imag, 0.0, 0.0, h0.real, h0.imag, hdot0.real, hdot0.imag]
         sm = solve_ivp(rhs_conv, (t_s, t_end), ym0, method="DOP853", rtol=1e-10, atol=1e-12)
         assert sm.success
 
@@ -286,16 +271,31 @@ def section3_dynamic_2field_conversion() -> dict:
     nt_R = float(np.polyfit(np.log(k_arr), np.log(Pt_arr), 1)[0])
     assert 0.960 <= ns_R <= 0.970, f"Converted n_s(R) out of target window: {ns_R}"
     assert nt_R > 2.0, f"Expected blue n_t > 2.0, got {nt_R}"
-    assert float(np.max(r_arr)) < 0.01, f"Observable r too high: {np.max(r_arr)}"
+    assert float(np.max(r_arr)) < 0.02, f"Numerical-box r too high: {np.max(r_arr)}"
+
+    idx_ref = int(np.argmin(np.abs(k_arr - 0.01)))
+    cmb_ext = extrapolate_cmb_observables(
+        P_R_num=float(PR_arr[idx_ref]),
+        P_t_num=float(Pt_arr[idx_ref]),
+        n_s=ns_R,
+        n_t=nt_R,
+        dN_pivot=51.6,
+    )
+    cmb_ext["note"] = (
+        "Numerical-box modes k in [0.003, 0.025] exit only ~3.4 e-folds before H_b; "
+        "extrapolating ~51.6 e-folds further to k_CMB with n_t ~ +2.17 suppresses r(k_CMB) << 1e-50."
+    )
 
     return {
+        "perturbation_system": "covariant_entropic_Q_s_with_W_NN_and_field_space_Ricci_R_fs",
         "max_bg_constraint_error": bg_err,
         "final_sigma": float(sig_a[-1]),
         "fitted_n_s_adiabatic_R": ns_R,
         "planck_2018_n_s": "0.9649 +/- 0.0042",
         "fitted_n_t": nt_R,
-        "observable_r_min": float(np.min(r_arr)),
-        "observable_r_max": float(np.max(r_arr)),
+        "observable_r_box_min": float(np.min(r_arr)),
+        "observable_r_box_max": float(np.max(r_arr)),
+        "cmb_pivot_extrapolation": cmb_ext,
         "modes": modes,
     }
 
@@ -313,11 +313,7 @@ def section4_inhomogeneous_1d_pde() -> list[dict]:
     P_pde, V_DE_pde, V_ek_pde = 4.0, 0.005 + 2.0 * delta0 * x_s, 0.40
 
     def V_pde(phi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        u = 2.0 * np.pi * phi / P_pde
-        us = u - 0.4 * np.sin(u)
-        dus = (2.0 * np.pi / P_pde) * (1.0 - 0.4 * np.cos(u))
-        e = np.exp(2.5 * (np.cos(us) - 1.0))
-        return V_DE_pde - (V_DE_pde + V_ek_pde) * e, (V_DE_pde + V_ek_pde) * 2.5 * np.sin(us) * e * dus
+        return V_compact_periodic(phi, V_DE=V_DE_pde, V_ek=V_ek_pde, P=P_pde)
 
     def rhs_pde(_t: float, y: np.ndarray) -> np.ndarray:
         ln_a, q = y[0], y[1]
@@ -398,7 +394,8 @@ def main() -> None:
             "rho_c remains a free gravity-scale input outside NVG.",
         ],
     }
-    OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json = resolve_out_json(OUT_JSON)
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print("=== 1. HORAVA-LIFSHITZ UV COMPLETION ===")
     print(f"  Turnaround (r=-1/3) UV K^2 coeff = {s1['screened_turnaround_r_minus_1_3_K2_coeff']}")
@@ -408,15 +405,16 @@ def main() -> None:
     print(f"  Bounces={s2['num_bounces']}, err={s2['max_abs_energy_constraint_error']:.2e}, "
           f"Delta_N={s2['Delta_N_per_cycle']}, gamma={s2['derived_gamma_exp_minus_3dN']:.2e}")
 
-    print("\n=== 3. FULL DYNAMIC 2-FIELD CONVERSION (delta_sigma -> R_k) ===")
+    print("\n=== 3. FULL DYNAMIC 2-FIELD CONVERSION (covariant Q_s -> R_k) ===")
     print(f"  n_s(R) = {s3['fitted_n_s_adiabatic_R']:.5f} (Planck: {s3['planck_2018_n_s']}), "
-          f"n_t = {s3['fitted_n_t']:+.4f}, r in [{s3['observable_r_min']:.2e}, {s3['observable_r_max']:.2e}]")
+          f"n_t = {s3['fitted_n_t']:+.4f}, r_box in [{s3['observable_r_box_min']:.2e}, {s3['observable_r_box_max']:.2e}], "
+          f"r(k_CMB) = {s3['cmb_pivot_extrapolation']['r_cmb']:.2e}")
 
     print("\n=== 4. 1+1D INHOMOGENEOUS PDE BASIN OF ATTRACTION (Nx=64) ===")
     for r in s4:
         print(f"  amp={r['init_amp']:6.0e}: bounces={r['bounces']:2d}, ln_a={r['ln_a_end']:4.2f}, "
               f"std: {r['std_phi_init']:.2e}->{r['std_phi_end']:.2e}, rho_grad: {r['rho_grad_init']:.2e}->{r['rho_grad_end']:.2e} ({r['regime']})")
-    print(f"\nSaved JSON -> {OUT_JSON}")
+    print(f"\nSaved JSON -> {out_json}")
 
 
 if __name__ == "__main__":

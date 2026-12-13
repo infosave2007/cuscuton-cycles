@@ -31,37 +31,27 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
+from cuscuton_common import (
+    ALPHA_SQRT,
+    A_S_PLANCK,
+    M_PL_GEV,
+    M_STAR_MAX_GEV,
+    V_compact_periodic,
+    extrapolate_cmb_observables,
+    make_twofield_ekpyrotic,
+    resolve_input_json,
+    resolve_out_json,
+)
+
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_v3_observables.json")
 V2_JSON = Path(__file__).with_name("research_lqc_cuscuton_v2_complete.json")
-ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 
 
 def section1_nonlinear_fnl_local() -> dict:
     """Compute exact nonlinear delta-N f_NL^local with step convergence check."""
     c_ek = 6.0
-    eps_ek = 18.0
-    r_beta = (1.0 + 1.01755 * (eps_ek - 1.0)) / (2.0 * eps_ek)
-    beta = r_beta * c_ek
-    V0 = 0.5
-    c_ek2 = 10.0
-
-    def b_and_bp(phi: float) -> tuple[float, float]:
-        phi_shift = phi + 0.1
-        wb = 0.08
-        s = math.sqrt(phi_shift**2 + wb**2)
-        return -0.5 * beta * (phi_shift + s), -0.5 * beta * (1.0 + phi_shift / s)
-
-    def W_2field(phi: float, sig: float, A_turn: float) -> tuple[float, float, float]:
-        a1 = max(-60.0, min(60.0, c_ek * phi))
-        a2 = max(-60.0, min(60.0, -c_ek2 * phi))
-        e1, e2 = math.exp(a1), math.exp(a2)
-        V_ek_val = -V0 / (e1 + e2)
-        V_ek_p = V0 * (c_ek * e1 - c_ek2 * e2) / (e1 + e2) ** 2
-        phi_c, w_t = -0.15, 0.15
-        g_turn = math.exp(-0.5 * ((phi - phi_c) / w_t) ** 2)
-        dg_dphi = -((phi - phi_c) / w_t**2) * g_turn
-        return V_ek_val + A_turn * sig * g_turn, V_ek_p + A_turn * sig * dg_dphi, A_turn * g_turn
+    eps_ek, _, b_all, _ = make_twofield_ekpyrotic(c_ek=c_ek, A_turn=0.80)
 
     t_init = -1e4
     p_ek = 1.0 / eps_ek
@@ -69,19 +59,21 @@ def section1_nonlinear_fnl_local() -> dict:
     phidot_init_0 = 2.0 / (c_ek * t_init)
     rho_init = 3.0 * H_init**2
     V_target = rho_init - 0.5 * phidot_init_0**2
-    phi_init_0 = brentq(lambda p: W_2field(p, 0.0, 0.80)[0] - V_target, 0.5, 10.0)
+    _, _, _, W_ref = make_twofield_ekpyrotic(c_ek=c_ek, A_turn=0.80)
+    phi_init_0 = brentq(lambda p: W_ref(p, 0.0)[0] - V_target, 0.5, 10.0)
     q_init = -math.acos(math.sqrt(rho_init))
 
     def compute_N_of_sig(sig0: float, A_turn: float) -> float:
-        v_s, _, _ = W_2field(phi_init_0, sig0, A_turn)
+        _, _, _, W_all = make_twofield_ekpyrotic(c_ek=c_ek, A_turn=A_turn)
+        v_s = W_all(phi_init_0, sig0)[0]
         phid0 = -math.sqrt(2.0 * (rho_init - v_s))
 
         def rhs(_t: float, y: np.ndarray) -> list[float]:
             _la, phi, phid, sig, sigd, q = y
             H = (ALPHA_SQRT / 3.0) * math.sin(2.0 * q)
-            b, bp = b_and_bp(phi)
+            b, bp, _ = b_all(float(phi))
             e2b = math.exp(2.0 * b)
-            _, Wp, Ws = W_2field(phi, sig, A_turn)
+            _, Wp, Ws, _, _, _ = W_all(float(phi), float(sig))
             Qt = phid**2 + e2b * sigd**2
             return [
                 H,
@@ -151,11 +143,7 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
     P_p, V_DE_p, V_ek_p = 4.0, 0.005 + 2.0 * delta0 * x_s, 0.40
 
     def V_p(phi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        u = 2.0 * np.pi * phi / P_p
-        us = u - 0.4 * np.sin(u)
-        dus = (2.0 * np.pi / P_p) * (1.0 - 0.4 * np.cos(u))
-        e = np.exp(2.5 * (np.cos(us) - 1.0))
-        return V_DE_p - (V_DE_p + V_ek_p) * e, (V_DE_p + V_ek_p) * 2.5 * np.sin(us) * e * dus
+        return V_compact_periodic(phi, V_DE=V_DE_p, V_ek=V_ek_p, P=P_p)
 
     Ntot = N3**3
 
@@ -247,6 +235,21 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             assert max_Phi_all < 0.15, f"Poisson potential grew too large: {max_Phi_all}"
 
         regime = "smooth_3d_dilution" if rg_e < rg0 / 10.0 else "nonlinear_3d_fragmentation"
+        if max_Phi_all < 0.15:
+            poisson_note = (
+                "Perturbative test-field Poisson (Phi < 0.15 << 1) despite dividing by 2*(k/a)^2 "
+                "across ~15x expansion."
+            )
+        elif regime == "smooth_3d_dilution":
+            poisson_note = (
+                "Scalar gradients are strongly diluted (smooth_3d_dilution), but diagnostic test-field "
+                "Poisson without Einstein metric backreaction overestimates super-horizon Phi >= 0.15."
+            )
+        else:
+            poisson_note = (
+                "Test-field Poisson diagnostic breaks down (Phi >> 1) in the nonlinear fragmentation "
+                "regime; full 3+1D numerical relativity is required at amp >= 0.01."
+            )
         rows.append(
             {
                 "init_amp": amp,
@@ -260,10 +263,7 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
                 "max_abs_delta_rho_comoving": max_drho_m_all,
                 "max_abs_zeta_est": max_zeta_est_all,
                 "max_abs_comoving_Poisson_Phi": max_Phi_all,
-                "poisson_note": (
-                    "Test-field Poisson divides by 2*(k/a)^2 as a expands ~15x (overestimating "
-                    "super-horizon Phi relative to full Einstein gauge, yet still < 0.15 << 1)."
-                ),
+                "poisson_note": poisson_note,
                 "regime": regime,
             }
         )
@@ -272,24 +272,34 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
 
 def section3_physical_scale_and_khronometric_window() -> dict:
     """Fix bounce energy scale from Planck A_s and audit all 5 UV bounds."""
-    M_Pl_red_GeV = 2.435e18
-    A_s_planck = 2.10e-9
+    M_Pl_red_GeV = M_PL_GEV
+    A_s_planck = A_S_PLANCK
 
-    P_R_unit = 0.07027716441241341
-    if V2_JSON.exists():
-        v2 = json.loads(V2_JSON.read_text(encoding="utf-8"))
-        for m in v2.get("section3_dynamic_2field_conversion", {}).get("modes", []):
-            if abs(m["k"] - 0.01) < 0.002:
-                P_R_unit = float(m["P_R"])
-                break
+    P_R_unit = 0.03758821242058511
+    P_t_unit = 4.120092910974475e-5
+    n_s_fit = 0.965055
+    n_t_fit = 2.168796
+    v2_path = resolve_input_json(V2_JSON)
+    if v2_path.exists():
+        v2 = json.loads(v2_path.read_text(encoding="utf-8"))
+        sec3 = v2.get("section3_dynamic_2field_conversion", {})
+        n_s_fit = float(sec3.get("fitted_n_s_adiabatic_R", n_s_fit))
+        n_t_fit = float(sec3.get("fitted_n_t", n_t_fit))
+        modes = sec3.get("modes", [])
+        if modes:
+            best_m = min(modes, key=lambda m: abs(m["k"] - 0.01))
+            P_R_unit = float(best_m["P_R"])
+            P_t_unit = float(best_m["P_tensor"])
 
     rho_c_over_Mpl4 = A_s_planck / P_R_unit
     E_b_GeV = (rho_c_over_Mpl4**0.25) * M_Pl_red_GeV
     H_b_GeV = math.sqrt(rho_c_over_Mpl4 / 12.0) * M_Pl_red_GeV
+    cmb_scale = extrapolate_cmb_observables(P_R_unit, P_t_unit, n_s=n_s_fit, n_t=n_t_fit, dN_pivot=51.6)
 
     alpha_H_pulsar_max = 1e-7
-    M_star_max_GeV = math.sqrt(alpha_H_pulsar_max) * M_Pl_red_GeV
+    M_star_max_GeV = M_STAR_MAX_GEV
     assert H_b_GeV < M_star_max_GeV, "UV semiclassical window closed!"
+    assert cmb_scale["H_b_cmb_GeV"] < M_star_max_GeV, "CMB-pivot UV semiclassical window closed!"
 
     candidates = []
     for M_star_GeV in [1e12, 3e14, 1e16]:
@@ -318,9 +328,10 @@ def section3_physical_scale_and_khronometric_window() -> dict:
         "rho_c_over_M_Pl_4": rho_c_over_Mpl4,
         "bounce_energy_scale_E_b_GeV": E_b_GeV,
         "bounce_Hubble_H_b_GeV": H_b_GeV,
+        "cmb_pivot_extrapolated_scale": cmb_scale,
         "khronometric_observational_bounds": {
             "GW170817_c_T_equals_1": "PASS (beta_H = 0)",
-            "BBN_G_cosmo_over_G_N": "PASS (exact = 1 via IR screening x_s << 1e-4)",
+            "BBN_G_cosmo_over_G_N": "PASS (|G_cosmo/G_N - 1| < 1e-78 at physical BBN x_BBN ~ 9.5e-79 with IR screening x_s << x_today)",
             "GRB_090510_Lorentz": "M_* >= 1e11 GeV",
             "Pulsar_PPN_alpha2_plus_perturbativity": f"M_* < {M_star_max_GeV:.3e} GeV",
             "viable_UV_window_GeV": [H_b_GeV, M_star_max_GeV],
@@ -345,7 +356,8 @@ def main() -> None:
             "rho_c ~ 3e-8 M_Pl^4 (E_b ~ 3.2e16 GeV) is fixed by CMB amplitude A_s and is not derived from legacy NVG.",
         ],
     }
-    OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    out_json = resolve_out_json(OUT_JSON)
+    out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print("=== 1. EXACT NONLINEAR delta-N f_NL^local ===")
     for row in s1["A_turn_scan"]:
@@ -362,10 +374,11 @@ def main() -> None:
         )
 
     print("\n=== 3. GUT BOUNCE SCALE & KHRONOMETRIC WINDOW ===")
-    print(f"  E_b = {s3['bounce_energy_scale_E_b_GeV']:.3e} GeV, H_b = {s3['bounce_Hubble_H_b_GeV']:.3e} GeV << M_Pl")
+    print(f"  E_b(k=0.01) = {s3['bounce_energy_scale_E_b_GeV']:.3e} GeV, H_b = {s3['bounce_Hubble_H_b_GeV']:.3e} GeV << M_Pl")
+    print(f"  E_b(k_CMB)  = {s3['cmb_pivot_extrapolated_scale']['E_b_cmb_GeV']:.3e} GeV, H_b(k_CMB) = {s3['cmb_pivot_extrapolated_scale']['H_b_cmb_GeV']:.3e} GeV")
     for c in s3["M_star_benchmarks"]:
         print(f"  M_*={c['M_star_GeV']:.1e} GeV: alpha_H > {c['min_alpha_H_for_perturbativity']:.2e} => {c['status']}")
-    print(f"\nSaved JSON -> {OUT_JSON}")
+    print(f"\nSaved JSON -> {out_json}")
 
 
 if __name__ == "__main__":

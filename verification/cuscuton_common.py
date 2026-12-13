@@ -1,0 +1,205 @@
+"""Shared physics kernels, numerical helpers, and I/O routing for cuscuton-cycles."""
+
+from __future__ import annotations
+
+import math
+import os
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+
+
+ALPHA_SQRT = math.sqrt(3.0 / 4.0)
+M_PL_GEV = 2.435e18
+A_S_PLANCK = 2.10e-9
+M_STAR_MAX_GEV = math.sqrt(1e-7) * M_PL_GEV  # 7.70014e14 GeV from pulsar alpha_H < 1e-7
+
+
+def resolve_out_json(default_path: Path) -> Path:
+    """Route JSON output to CUSCUTON_OUTPUT_DIR when set (non-mutating --check mode)."""
+    env_dir = os.environ.get("CUSCUTON_OUTPUT_DIR")
+    if env_dir:
+        out_dir = Path(env_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        return out_dir / default_path.name
+    return default_path
+
+
+def resolve_input_json(default_path: Path) -> Path:
+    """Resolve an upstream JSON artifact, preferring CUSCUTON_OUTPUT_DIR when present."""
+    env_dir = os.environ.get("CUSCUTON_OUTPUT_DIR")
+    if env_dir:
+        candidate = Path(env_dir) / default_path.name
+        if candidate.exists():
+            return candidate
+    return default_path
+
+
+def V_compact_periodic(
+    phi: np.ndarray | float,
+    V_DE: float = 0.005,
+    V_ek: float = 0.40,
+    P: float = 4.0,
+    kappa: float = 2.5,
+    skew: float = 0.4,
+) -> tuple[np.ndarray | float, np.ndarray | float]:
+    """Smooth C^inf periodic asymmetric plateau-well potential V(phi) and dV/dphi."""
+    u = 2.0 * np.pi * phi / P
+    us = u - skew * np.sin(u)
+    dus_dphi = (2.0 * np.pi / P) * (1.0 - skew * np.cos(u))
+    e = np.exp(kappa * (np.cos(us) - 1.0))
+    val = V_DE - (V_DE + V_ek) * e
+    dval = (V_DE + V_ek) * kappa * np.sin(us) * e * dus_dphi
+    return val, dval
+
+
+def cuscuton_screened_bg(
+    q: np.ndarray | float,
+    delta0: float = 1.0,
+    x_s: float = 0.002,
+) -> tuple:
+    """Two-scale C^inf X > 0 screened LQC-Cuscuton parametric functions."""
+    x = np.cos(q) ** 2
+    c2q = np.cos(2.0 * q)
+    s2q = np.sin(2.0 * q)
+    e = np.exp(-x / x_s)
+    f = x + delta0 * e
+    drho_dx = 1.0 + 2.0 * delta0 * e
+    H = (ALPHA_SQRT / 3.0) * s2q
+    rho_q = x + 2.0 * delta0 * x_s * (1.0 - e)
+    return x, c2q, s2q, e, f, drho_dx, H, rho_q
+
+
+def invert_screened_rho_to_x(rho: float, delta0: float, x_s: float) -> float:
+    """Invert rho(x) = x + 2 * delta0 * x_s * (1 - exp(-x / x_s)) for x >= 0."""
+    if rho <= 0.0:
+        return 0.0
+    if delta0 == 0.0 or x_s <= 0.0:
+        return rho
+    if rho > 750.0 * x_s + 2.0 * delta0 * x_s:
+        return rho - 2.0 * delta0 * x_s
+
+    x = rho / (1.0 + 2.0 * delta0) if rho < x_s else max(rho - 2.0 * delta0 * x_s, 0.0)
+    for _ in range(12):
+        ratio = x / x_s
+        e = math.exp(-ratio) if ratio < 700.0 else 0.0
+        fx = x + 2.0 * delta0 * x_s * (1.0 - e) - rho
+        dfx = 1.0 + 2.0 * delta0 * e
+        dx = fx / dfx
+        x = max(0.0, x - dx)
+        if abs(dx) <= 1e-14 * max(x, x_s):
+            break
+    return x
+
+
+def smooth_hubble_gate(H: float, H_sw: float = 0.01) -> float:
+    """C^3-smooth post-bounce activation switch at H = 0 (zero for H <= 0)."""
+    if H <= 0.0:
+        return 0.0
+    h2 = H * H
+    h4 = h2 * h2
+    return h4 / (h4 + H_sw**4)
+
+
+def make_twofield_ekpyrotic(
+    c_ek: float,
+    A_turn: float,
+    V0: float = 0.5,
+    c_ek2: float | None = None,
+) -> tuple[float, float, Callable[[float], tuple[float, float, float]], Callable[[float, float], tuple[float, float, float, float, float, float]]]:
+    """Construct smooth 2-field ekpyrotic kinetic coupling b(phi) and potential W(phi, sig)."""
+    eps_ek = 0.5 * c_ek**2
+    r_beta = (1.0 + 1.01755 * (eps_ek - 1.0)) / (2.0 * eps_ek)
+    beta = r_beta * c_ek
+    if c_ek2 is None:
+        c_ek2 = 10.0 if c_ek == 6.0 else max(10.0, 1.5 * c_ek)
+
+    def b_all(phi: float) -> tuple[float, float, float]:
+        phi_shift = phi + 0.1
+        wb = 0.08
+        s = math.sqrt(phi_shift * phi_shift + wb * wb)
+        b = -0.5 * beta * (phi_shift + s)
+        bp = -0.5 * beta * (1.0 + phi_shift / s)
+        bpp = -0.5 * beta * (wb * wb / (s**3))
+        return b, bp, bpp
+
+    def W_all(phi: float, sig: float) -> tuple[float, float, float, float, float, float]:
+        a1 = max(-60.0, min(60.0, c_ek * phi))
+        a2 = max(-60.0, min(60.0, -c_ek2 * phi))
+        e1, e2 = math.exp(a1), math.exp(a2)
+        denom = e1 + e2
+        V_ek_val = -V0 / denom
+        V_ek_p = V0 * (c_ek * e1 - c_ek2 * e2) / (denom**2)
+        V_ek_pp = (
+            V0
+            * ((c_ek**2 * e1 + c_ek2**2 * e2) * denom - 2.0 * (c_ek * e1 - c_ek2 * e2) ** 2)
+            / (denom**3)
+        )
+        phi_c, w_t = -0.15, 0.15
+        u = (phi - phi_c) / w_t
+        g = math.exp(-0.5 * u * u)
+        gp = -(u / w_t) * g
+        gpp = ((u * u - 1.0) / (w_t * w_t)) * g
+        return (
+            V_ek_val + A_turn * sig * g,
+            V_ek_p + A_turn * sig * gp,
+            A_turn * g,
+            V_ek_pp + A_turn * sig * gpp,
+            A_turn * gp,
+            0.0,
+        )
+
+    return eps_ek, beta, b_all, W_all
+
+
+def covariant_entropic_params(
+    phi: float,
+    phid: float,
+    sig: float,
+    sigd: float,
+    b_all: Callable[[float], tuple[float, float, float]],
+    W_all: Callable[[float, float], tuple[float, float, float, float, float, float]],
+) -> tuple[float, float, float, float, float]:
+    """Compute exact covariant entropic turn rate and effective mass^2 (with R_fs & W_NN)."""
+    b, bp, bpp = b_all(phi)
+    eb = math.exp(b)
+    e2b = eb * eb
+    _, Wp, Ws, Wpp, Wps, Wss = W_all(phi, sig)
+    Sd = math.sqrt(phid**2 + e2b * sigd**2)
+    N_phi = -eb * sigd / Sd
+    N_sig = (phid / eb) / Sd
+    W_N = N_phi * Wp + N_sig * Ws
+    thd = -W_N / Sd
+    Dpp = Wpp
+    Dps = Wps - bp * Ws
+    Dss = Wss + bp * e2b * Wp
+    W_NN = N_phi * N_phi * Dpp + 2.0 * N_phi * N_sig * Dps + N_sig * N_sig * Dss
+    R_fs = -2.0 * (bpp + bp * bp)
+    m_eff2 = W_NN + 0.5 * R_fs * (Sd * Sd) + 3.0 * (thd * thd)
+    return Sd, thd, m_eff2, R_fs, W_NN
+
+
+def extrapolate_cmb_observables(
+    P_R_num: float,
+    P_t_num: float,
+    n_s: float,
+    n_t: float,
+    dN_pivot: float = 51.6,
+) -> dict:
+    """Extrapolate numerical-box modes (~3.4 e-folds below H_b) to k_CMB (~55 e-folds below H_b)."""
+    P_R_cmb = P_R_num * math.exp(-(n_s - 1.0) * dN_pivot)
+    P_t_cmb = P_t_num * math.exp(-n_t * dN_pivot)
+    r_cmb = P_t_cmb / P_R_cmb
+    rho_c_cmb_Mpl4 = A_S_PLANCK / P_R_cmb
+    E_b_cmb_GeV = (rho_c_cmb_Mpl4**0.25) * M_PL_GEV
+    H_b_cmb_GeV = math.sqrt(rho_c_cmb_Mpl4 / 12.0) * M_PL_GEV
+    return {
+        "dN_pivot": dN_pivot,
+        "P_R_cmb": P_R_cmb,
+        "P_t_cmb": P_t_cmb,
+        "r_cmb": r_cmb,
+        "rho_c_cmb_Mpl4": rho_c_cmb_Mpl4,
+        "E_b_cmb_GeV": E_b_cmb_GeV,
+        "H_b_cmb_GeV": H_b_cmb_GeV,
+    }

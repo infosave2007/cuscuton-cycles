@@ -27,6 +27,10 @@ jobs:
         python -m pip install -r requirements.txt
         python -m pip check
 
-    - name: Run full verification suite (V1-V4)
+    - name: Run unit tests
       run: |
-        python verification/run_verification.py
+        python -m unittest discover -s verification -p "test_*.py" -v
+
+    - name: Run full verification suite (V1-V4, non-mutating check)
+      run: |
+        python verification/run_verification.py --check
