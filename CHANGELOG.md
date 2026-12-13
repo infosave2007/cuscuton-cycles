@@ -5,6 +5,7 @@ All notable changes to **cuscuton-cycles** will be documented in this file.
 ## [Unreleased]
 
 - **V1:** Add a symbolic control against the general-potential scalar coefficients of [Dehghani, Geshnizjani & Quintin](https://arxiv.org/abs/2503.01992), Eqs. (2.25)–(2.26). Both residuals vanish identically. No existing result changes.
+- **Citation:** Record the Zenodo DOI of version 0.4.0 in `CITATION.cff`. The main DOI still covers all versions.
 
 ## [0.4.0] - 2026-12-13
 
