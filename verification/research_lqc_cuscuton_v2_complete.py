@@ -35,9 +35,11 @@ from scipy.optimize import brentq
 from cuscuton_common import (
     ALPHA_SQRT,
     V_compact_periodic,
+    compute_cmb_pivot_efolds,
     covariant_entropic_params,
     extrapolate_cmb_observables,
     make_twofield_ekpyrotic,
+    require,
     resolve_out_json,
 )
 
@@ -46,32 +48,85 @@ OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_v2_complete.json")
 
 
 def section1_horava_lifshitz_uv() -> dict:
-    """Derive exact z=3 spatial-curvature UV dispersion without ghosts."""
-    K, Y, r, Mstar, c4, c6, H = sp.symbols("K Y r Mstar c4 c6 H", positive=True)
-    H_real, r_real = sp.symbols("H_real r_real", real=True)
+    """Derive exact ADM+UV dispersion symbolically from 2nd-order action (z=2 at H=0, z=3 away)."""
+    al, th, ze, zedot, dPsi = sp.symbols("al th ze zedot dPsi", real=True)
+    K, Y, Mstar, c4, c6, H = sp.symbols("K Y Mstar c4 c6 H", positive=True)
+    Psidot_p, Upp, r_real = sp.symbols("Psidot_p Upp r_real", real=True)
 
-    # At H = 0 (bounce & turnaround) with Hdot = r * Y:
+    # Full 2nd-order ADM scalar-cuscuton action + Horava-Lifshitz spatial curvature operators:
+    # delta R^(3) = 4*K*ze => L_UV = -1/2 * (c4/M*^2 * (delta R^(3))^2 + c6/M*^4 * K * (delta R^(3))^2)
+    L_GR_phi = (
+        -3 * zedot**2
+        + 6 * H * al * zedot
+        - (3 * H**2 - Y) * al**2
+        - 2 * (zedot - H * al) * th
+        + K * (ze**2 + 2 * al * ze)
+    )
+    L_cusc = (
+        dPsi**2 * (K / (2 * Psidot_p) - Upp / 2)
+        + dPsi * (-3 * H * al + th + 3 * zedot)
+    )
+    L_UV = -sp.Rational(1, 2) * (c4 / Mstar**2 * (4 * K * ze) ** 2 + c6 / Mstar**4 * K * (4 * K * ze) ** 2)
+    L_base = sp.expand(L_GR_phi + L_cusc)
+    L_full = sp.expand(L_base + L_UV)
+
+    sol_base = sp.solve(
+        [sp.diff(L_base, th), sp.diff(L_base, al), sp.diff(L_base, dPsi)],
+        [al, th, dPsi],
+        dict=True,
+    )[0]
+    sol_full = sp.solve(
+        [sp.diff(L_full, th), sp.diff(L_full, al), sp.diff(L_full, dPsi)],
+        [al, th, dPsi],
+        dict=True,
+    )[0]
+    Le_base = sp.together(L_base.subs(sol_base))
+    Le_full = sp.together(L_full.subs(sol_full))
+
+    Qs_base = sp.factor(sp.diff(Le_base, zedot, 2) / 2)
+    Qs_full = sp.factor(sp.diff(Le_full, zedot, 2) / 2)
+    C_base = sp.factor(sp.diff(sp.diff(Le_base, ze), zedot))
+    C_full = sp.factor(sp.diff(sp.diff(Le_full, ze), zedot))
+    M_base = sp.factor(sp.diff(Le_base, ze, 2) / 2)
+    M_full = sp.factor(sp.diff(Le_full, ze, 2) / 2)
+
+    qs_diff = sp.simplify(Qs_full - Qs_base)
+    c_diff = sp.simplify(C_full - C_base)
+    m_diff = sp.simplify(M_full - M_base)
+    require(qs_diff == 0, f"UV terms modified kinetic Q_s: {qs_diff}")
+    require(c_diff == 0, f"UV terms modified cross-coupling C: {c_diff}")
+    expected_m_diff = -8 * K**2 * (c4 / Mstar**2 + c6 * K / Mstar**4)
+    require(sp.simplify(m_diff - expected_m_diff) == 0, f"Unexpected M_ze UV shift: {m_diff}")
+
+    # UV dispersion shift delta_omega2 = -m_diff / Q_s = 8*K^2*(c4/M*^2 + c6*K/M*^4) / Q_s
+    # At H = 0 (bounce & screened turnaround with Hdot = r_real * Y):
     Q_H0 = (K + 3 * Y) / (Y * (r_real + 1))
     cs2_H0 = ((2 * r_real + 1) * K + (2 * r_real - 1) * Y) / (K + 3 * Y)
-    om2_H0 = sp.factor(
-        cs2_H0 * K + (16 * c4 / (Mstar**2 * Q_H0)) * K**2 + (16 * c6 / (Mstar**4 * Q_H0)) * K**3
-    )
+    om2_H0 = sp.factor(cs2_H0 * K + (-m_diff) / Q_H0)
 
     uv_coeff_screened = sp.simplify(
         sp.limit(om2_H0.subs(r_real, -sp.Rational(1, 3)) / K**2, K, sp.oo)
     )
-    expected_uv = 32 * Y * c6 / (3 * Mstar**4)
-    assert sp.simplify(uv_coeff_screened - expected_uv) == 0
+    expected_uv = 16 * Y * c6 / (3 * Mstar**4)
+    require(sp.simplify(uv_coeff_screened - expected_uv) == 0, f"H=0 z=2 coeff mismatch: {uv_coeff_screened}")
 
-    # Away from H = 0: Q_s(K -> inf) = Y / H^2 => omega^2(K -> inf) ~ 16*c6*H^2/(M*^4 * Y) * K^3
-    Q_away = Y * (K + 3 * Y) / (H**2 * K + 3 * H**2 * Y)  # leading UV form
+    # Away from H = 0: Q_s(K -> inf) = Y / H^2 => omega^2(K -> inf) ~ 8*c6*H^2/(M*^4 * Y) * K^3 (z = 3)
+    Q_away = Y * (K + 3 * Y) / (H**2 * K + 3 * H**2 * Y)
     uv_coeff_away_K3 = sp.simplify(
-        sp.limit((16 * c6 / (Mstar**4 * Q_away)) * K**3 / K**3, K, sp.oo)
+        sp.limit(((-m_diff) / Q_away) / K**3, K, sp.oo)
     )
-    assert sp.simplify(uv_coeff_away_K3 - 16 * c6 * H**2 / (Mstar**4 * Y)) == 0
+    require(
+        sp.simplify(uv_coeff_away_K3 - 8 * c6 * H**2 / (Mstar**4 * Y)) == 0,
+        f"Away H!=0 z=3 coeff mismatch: {uv_coeff_away_K3}",
+    )
 
     return {
+        "Qs_diff_symbolic": int(qs_diff),
+        "C_cross_diff_symbolic": int(c_diff),
+        "M_ze_UV_shift_symbolic": str(m_diff),
         "omega2_at_H0": str(om2_H0),
+        "scaling_at_H0": "z=2 (omega^2 ~ K^2 = k^4)",
+        "scaling_away_from_H0": "z=3 (omega^2 ~ K^3 = k^6)",
         "screened_turnaround_r_minus_1_3_K2_coeff": str(uv_coeff_screened),
         "away_from_H0_z3_Lifshitz_K3_coeff": str(uv_coeff_away_K3),
         "zero_new_dof_preserves_Qs": True,
@@ -125,7 +180,7 @@ def section2_realistic_73efold_cycle() -> dict:
         rtol=1e-11,
         atol=1e-13,
     )
-    assert sol.success, "73-e-fold ODE failed"
+    require(sol.success, "73-e-fold ODE failed")
 
     ln_a, phi, phidot, q = sol.y
     x_arr = np.cos(q) ** 2
@@ -141,12 +196,12 @@ def section2_realistic_73efold_cycle() -> dict:
     b_idx = [int(np.argmin(np.abs(q - n * math.pi))) for n in range(n_bounces + 1)]
     dNs = [float(ln_a[b_idx[i + 1]] - ln_a[b_idx[i]]) for i in range(n_bounces)]
 
-    assert n_bounces >= 3, f"Expected >= 3 bounces, got {n_bounces}"
-    assert max_err < 1e-10, f"Constraint error: {max_err}"
-    assert float(np.min(phidot)) > 0.0 and float(np.min(Psidot)) > 0.0
+    require(n_bounces >= 3, f"Expected >= 3 bounces, got {n_bounces}")
+    require(max_err < 1e-10, f"Constraint error: {max_err}")
+    require(float(np.min(phidot)) > 0.0 and float(np.min(Psidot)) > 0.0)
     G_ratio = 1.0 / (1.0 + 2.0 * delta0 * math.exp(-1e-4 / x_s))
-    assert abs(G_ratio - 1.0) < 1e-12
-    assert dNs[-1] > 60.0 and math.exp(-3.0 * dNs[-1]) < 1e-90
+    require(abs(G_ratio - 1.0) < 1e-12)
+    require(dNs[-1] > 60.0 and math.exp(-3.0 * dNs[-1]) < 1e-90)
 
     return {
         "parameters": {"P": P_try, "V_DE_eff": V_DE_eff, "V_ek": V_ek, "x_s": x_s, "a_h": a_h, "s_skew": s_skew},
@@ -201,13 +256,13 @@ def section3_dynamic_2field_conversion() -> dict:
         atol=1e-14,
         dense_output=True,
     )
-    assert sol_bg.success and len(sol_bg.t_events[0]) == 1
+    require(sol_bg.success and len(sol_bg.t_events[0]) == 1)
 
     _la, phi_a, phid_a, sig_a, sigd_a, q_a = sol_bg.y
     b_a = np.array([b_all(float(p))[0] for p in phi_a])
     W_a = np.array([W_all(float(p), float(s))[0] for p, s in zip(phi_a, sig_a)])
     bg_err = float(np.max(np.abs(0.5 * (phid_a**2 + np.exp(2.0 * b_a) * sigd_a**2) + W_a - np.cos(q_a) ** 2)))
-    assert bg_err < 1e-11, f"2-field bg constraint err: {bg_err}"
+    require(bg_err < 1e-11, f"2-field bg constraint err: {bg_err}")
 
     t_end = float(sol_bg.t[-1])
     ks = np.geomspace(0.003, 0.025, 10)
@@ -254,7 +309,7 @@ def section3_dynamic_2field_conversion() -> dict:
 
         ym0 = [Qs0.real, Qs0.imag, Qsdot0.real, Qsdot0.imag, 0.0, 0.0, h0.real, h0.imag, hdot0.real, hdot0.imag]
         sm = solve_ivp(rhs_conv, (t_s, t_end), ym0, method="DOP853", rtol=1e-10, atol=1e-12)
-        assert sm.success
+        require(sm.success)
 
         R_e = sm.y[4, -1] + 1j * sm.y[5, -1]
         h_e = sm.y[6, -1] + 1j * sm.y[7, -1]
@@ -269,21 +324,24 @@ def section3_dynamic_2field_conversion() -> dict:
 
     ns_R = float(1.0 + np.polyfit(np.log(k_arr), np.log(PR_arr), 1)[0])
     nt_R = float(np.polyfit(np.log(k_arr), np.log(Pt_arr), 1)[0])
-    assert 0.960 <= ns_R <= 0.970, f"Converted n_s(R) out of target window: {ns_R}"
-    assert nt_R > 2.0, f"Expected blue n_t > 2.0, got {nt_R}"
-    assert float(np.max(r_arr)) < 0.02, f"Numerical-box r too high: {np.max(r_arr)}"
+    require(0.960 <= ns_R <= 0.970, f"Converted n_s(R) out of target window: {ns_R}")
+    require(nt_R > 2.0, f"Expected blue n_t > 2.0, got {nt_R}")
+    require(float(np.max(r_arr)) < 0.02, f"Numerical-box r too high: {np.max(r_arr)}")
 
     idx_ref = int(np.argmin(np.abs(k_arr - 0.01)))
+    piv = compute_cmb_pivot_efolds(E_b_GeV=2.20e16, T_reh_GeV=4.50e10, k_num=float(k_arr[idx_ref]))
     cmb_ext = extrapolate_cmb_observables(
         P_R_num=float(PR_arr[idx_ref]),
         P_t_num=float(Pt_arr[idx_ref]),
         n_s=ns_R,
         n_t=nt_R,
-        dN_pivot=51.6,
+        dN_pivot=piv["dN_pivot"],
     )
+    cmb_ext["ln_kb_over_kcmb"] = piv["ln_kb_over_kcmb"]
     cmb_ext["note"] = (
-        "Numerical-box modes k in [0.003, 0.025] exit only ~3.4 e-folds before H_b; "
-        "extrapolating ~51.6 e-folds further to k_CMB with n_t ~ +2.17 suppresses r(k_CMB) << 1e-50."
+        f"Numerical-box modes k in [0.003, 0.025] exit ~3.4 e-folds before H_b; "
+        f"extrapolating {piv['dN_pivot']:.2f} e-folds (derived from V4 expansion history to k_CMB = 0.05 Mpc^-1) "
+        f"with n_t ~ +2.17 suppresses r(k_CMB) << 1e-55."
     )
 
     return {
@@ -347,7 +405,7 @@ def section4_inhomogeneous_1d_pde() -> list[dict]:
             rtol=1e-8,
             atol=1e-10,
         )
-        assert sol.success
+        require(sol.success)
         nb = int(math.floor(sol.y[1, -1] / math.pi))
         ln_a_e = float(sol.y[0, -1])
         ph_e = sol.y[2 : 2 + Nx, -1]
@@ -356,8 +414,8 @@ def section4_inhomogeneous_1d_pde() -> list[dict]:
         std0, std_e = float(np.std(phi0_x)), float(np.std(ph_e))
 
         if amp <= 1e-3:
-            assert rg0 / rg_e > 1e3, f"Gradient energy not strongly suppressed at amp={amp}: {rg0} -> {rg_e}"
-            assert std_e < std0, f"Field ripple did not shrink at amp={amp}: {std0} -> {std_e}"
+            require(rg0 / rg_e > 1e3, f"Gradient energy not strongly suppressed at amp={amp}: {rg0} -> {rg_e}")
+            require(std_e < std0, f"Field ripple did not shrink at amp={amp}: {std0} -> {std_e}")
 
         regime = "smooth_homogenization" if rg_e < rg0 and std_e <= std0 else "nonlinear_tachyonic_fragmentation"
         rows.append(

@@ -30,7 +30,7 @@ import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
 
-from cuscuton_common import ALPHA_SQRT, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
+from cuscuton_common import ALPHA_SQRT, require, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
 
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_turnaround_closure.json")
@@ -78,20 +78,20 @@ def section1_symbolic_turnaround_theorem() -> dict:
     # Evaluate at arbitrary H = 0 extremum with Hdot = r * Y (Psidot = 2*Y*(1+r) != 0)
     Q_H0 = sp.factor(Q_s.subs({H: 0, Hdot: r * Y}))
     cs2_H0 = sp.factor(cs2.subs({H: 0, Hdot: r * Y}))
-    assert sp.simplify(Q_H0 - (K + 3 * Y) / (Y * (r + 1))) == 0
-    assert sp.simplify(cs2_H0 - ((2 * r + 1) * K + (2 * r - 1) * Y) / (K + 3 * Y)) == 0
+    require(sp.simplify(Q_H0 - (K + 3 * Y) / (Y * (r + 1))) == 0)
+    require(sp.simplify(cs2_H0 - ((2 * r + 1) * K + (2 * r - 1) * Y) / (K + 3 * Y)) == 0)
 
     cs2_uv = sp.limit(cs2_H0, K, sp.oo)
     cs2_ir = sp.simplify(cs2_H0.subs(K, 0))
-    assert sp.simplify(cs2_uv - (2 * r + 1)) == 0
-    assert sp.simplify(cs2_ir - (2 * r - 1) / 3) == 0
+    require(sp.simplify(cs2_uv - (2 * r + 1)) == 0)
+    require(sp.simplify(cs2_ir - (2 * r - 1) / 3) == 0)
 
     # Single-scale X > 0 turnaround conflict with BBN:
     r_single = -1 / (1 + 2 * delta)
     G_ratio_bbn = 1 / (1 + 2 * delta)
     r_bbn_005 = float(r_single.subs(delta, 0.05))
     cs2_uv_bbn_005 = float(cs2_uv.subs(r, r_bbn_005))
-    assert r_bbn_005 < -0.9 and cs2_uv_bbn_005 < -0.8
+    require(r_bbn_005 < -0.9 and cs2_uv_bbn_005 < -0.8)
 
     # Verify exact identities for two-scale C^inf f(x) = x + d0 * exp(-x / xs)
     q, d0, xs, al = sp.symbols("q d0 xs al", positive=True)
@@ -105,37 +105,37 @@ def section1_symbolic_turnaround_theorem() -> dict:
 
     # Verify dU/dq == 3*H*Psi_q (with al^2 = 3/4)
     res_U = sp.trigsimp(sp.diff(U_q, q) - 3 * H_q * Psi_q)
-    assert res_U == 0, f"dU/dq mismatch: {res_U}"
+    require(res_U == 0, f"dU/dq mismatch: {res_U}")
 
     expected_rho = x_q + 2 * d0 * xs * (1 - e_q)
     res_rho = sp.trigsimp(rho_q.subs(al**2, sp.Rational(3, 4)) - expected_rho)
-    assert res_rho == 0, f"rho(x) mismatch: {res_rho}"
+    require(res_rho == 0, f"rho(x) mismatch: {res_rho}")
 
     x_sym = sp.Symbol("x_sym", positive=True)
     rho_of_x = x_sym + 2 * d0 * xs * (1 - sp.exp(-x_sym / xs))
     drho_dx_check = sp.simplify(sp.diff(rho_of_x, x_sym) - (1 + 2 * d0 * sp.exp(-x_sym / xs)))
-    assert drho_dx_check == 0
+    require(drho_dx_check == 0)
 
     U_pp_Psi = sp.trigsimp((sp.diff(3 * H_q, q) / Psi_q).subs(al**2, sp.Rational(3, 4)))
     expected_Upp = 3 * (2 * x_q - 1) / (4 * f_q)
-    assert sp.trigsimp(U_pp_Psi - expected_Upp) == 0, f"U''(Psi) mismatch: {U_pp_Psi}"
+    require(sp.trigsimp(U_pp_Psi - expected_Upp) == 0, f"U''(Psi) mismatch: {U_pp_Psi}")
 
     # Verify Raychaudhuri identity: 2*Hdot + 2*Y - Psidot == 0 identically
     Q_sym = sp.Symbol("Q_sym", positive=True)
     drho_dx_sym = 2 * f_q - (2 * x_q - 1)
-    assert sp.trigsimp(drho_dx_sym - (1 + 2 * d0 * e_q)) == 0
+    require(sp.trigsimp(drho_dx_sym - (1 + 2 * d0 * e_q)) == 0)
     qdot_sym = al * Q_sym / drho_dx_sym
     Psidot_sym = Psi_q * qdot_sym
     Hdot_sym = sp.diff(H_q, q) * qdot_sym
     res_ray = sp.trigsimp((2 * Hdot_sym + Q_sym - Psidot_sym).subs(al**2, sp.Rational(3, 4)))
-    assert res_ray == 0, f"Raychaudhuri mismatch: {res_ray}"
+    require(res_ray == 0, f"Raychaudhuri mismatch: {res_ray}")
 
     r_turn_two_scale = -1.0 / (1.0 + 2.0 * DELTA0)
     cs2_uv_turn = 2.0 * r_turn_two_scale + 1.0
     cs2_ir_turn = (2.0 * r_turn_two_scale - 1.0) / 3.0
-    assert abs(r_turn_two_scale - (-1.0 / 3.0)) < 1e-12
-    assert abs(cs2_uv_turn - (1.0 / 3.0)) < 1e-12
-    assert abs(cs2_ir_turn - (-5.0 / 9.0)) < 1e-12
+    require(abs(r_turn_two_scale - (-1.0 / 3.0)) < 1e-12)
+    require(abs(cs2_uv_turn - (1.0 / 3.0)) < 1e-12)
+    require(abs(cs2_ir_turn - (-5.0 / 9.0)) < 1e-12)
 
     return {
         "Q_s_H0": str(Q_H0),
@@ -176,7 +176,7 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
         atol=1e-14,
         max_step=0.03,
     )
-    assert sol.success, "Screened X>0 background ODE failed"
+    require(sol.success, "Screened X>0 background ODE failed")
 
     ln_a, phi, phidot, q = sol.y
     x, _c2q, _s2q, _e, f, drho_dx, H, rho_q = cuscuton_bg(q)
@@ -190,16 +190,16 @@ def section2_screened_limit_cycle() -> tuple[dict, dict]:
     b_idx = [int(np.argmin(np.abs(q - n * math.pi))) for n in range(n_bounces + 1)]
     dNs = np.diff([float(ln_a[i]) for i in b_idx])
 
-    assert n_bounces >= 55, f"Expected >= 55 bounces, got {n_bounces}"
-    assert max_err < 1e-10, f"Constraint error too high: {max_err}"
-    assert min_phidot > 0.1, f"min(phidot) = {min_phidot}"
-    assert min_psidot > 1e-4, f"X = 0 approached! min(Psidot) = {min_psidot}"
+    require(n_bounces >= 55, f"Expected >= 55 bounces, got {n_bounces}")
+    require(max_err < 1e-10, f"Constraint error too high: {max_err}")
+    require(min_phidot > 0.1, f"min(phidot) = {min_phidot}")
+    require(min_psidot > 1e-4, f"X = 0 approached! min(Psidot) = {min_psidot}")
 
     G_ratio_005 = 1.0 / (1.0 + 2.0 * DELTA0 * math.exp(-0.05 / X_SCREEN))
-    assert G_ratio_005 > 0.9999999999
+    require(G_ratio_005 > 0.9999999999)
 
     last5 = dNs[-5:]
-    assert float(np.max(last5) - np.min(last5)) < 1e-3, f"Cycle drift: {last5}"
+    require(float(np.max(last5) - np.min(last5)) < 1e-3, f"Cycle drift: {last5}")
     dN_lim = float(np.mean(last5))
     gamma_lim = math.exp(-3.0 * dN_lim)
 
@@ -298,12 +298,12 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
             atol=1e-13,
             max_step=0.01,
         )
-        assert sol.success and len(sol.t_events[0]) == 1, f"5-cycle transfer failed at k={k_val}"
+        require(sol.success and len(sol.t_events[0]) == 1, f"5-cycle transfer failed at k={k_val}")
 
         z1, p1, z2, p2 = sol.y[4], sol.y[5], sol.y[6], sol.y[7]
         W = z1 * p2 - z2 * p1
         max_w_err = float(np.max(np.abs(W - 1.0)))
-        assert max_w_err < 1e-10, f"Wronskian error {max_w_err} at k={k_val}"
+        require(max_w_err < 1e-10, f"Wronskian error {max_w_err} at k={k_val}")
 
         # Track Q_s and c_s^2 across all timesteps
         qs_vals = np.empty(len(sol.t))
@@ -316,15 +316,15 @@ def section3_continuous_5cycle_perturbations(lc_state: dict) -> dict:
         min_cs2 = float(np.min(cs2_vals))
         max_cs2 = float(np.max(cs2_vals))
         frac_neg = float(np.mean(cs2_vals < 0.0))
-        assert min_qs > 0.0, f"Ghost Q_s <= 0 at k={k_val}: {min_qs}"
+        require(min_qs > 0.0, f"Ghost Q_s <= 0 at k={k_val}: {min_qs}")
 
         max_z1 = float(np.max(np.abs(z1)))
         if k_val == 0.01:
-            assert max_z1 < 1.01, f"k=0.01 grew unexpectedly: {max_z1}"
+            require(max_z1 < 1.01, f"k=0.01 grew unexpectedly: {max_z1}")
         elif k_val == 0.1:
-            assert max_z1 < 1.2, f"k=0.1 grew unexpectedly: {max_z1}"
+            require(max_z1 < 1.2, f"k=0.1 grew unexpectedly: {max_z1}")
         else:
-            assert max_z1 < 10.0, f"Perturbation exceeded O(1) bound at k={k_val}: {max_z1}"
+            require(max_z1 < 10.0, f"Perturbation exceeded O(1) bound at k={k_val}: {max_z1}")
 
         results[str(k_val)] = {
             "t_end": float(sol.t[-1]),

@@ -2,6 +2,15 @@
 
 All notable changes to **cuscuton-cycles** will be documented in this file.
 
+## [0.3.0] - 2026-12-13
+
+### Changed & Fixed (Independent Audit Remediation)
+- **Peak-temperature EFT limit & self-consistent `V4` hierarchy:** Updated `V4` benchmark to self-consistent $E_b = 2.20\times 10^{16}\,\text{GeV}$, $V_{\text{DE}}/\rho_c = \rho_{\text{DE}}^{\text{obs}}/E_b^4 = 1.094\times 10^{-112}$, $c_{\Gamma,r} = 3\times 10^{-8}$, and $f_{\text{mat}} = 1.40\times 10^{-24}$ ($z_{\text{eq}} = 3413.6$, `54.65` e-folds Rad+Mat, wide-basin attractor lock tested across $\phi_0 \in [-10, +10]$). Capping the instantaneous post-bounce radiation peak $T_{\text{peak}} = 1.201\times 10^{14}\,\text{GeV} < 0.2\,M_* = 1.54\times 10^{14}\,\text{GeV}$ yields a strict **3.29-decade** $(E_b, T_{\text{reh}})$ window at $2.20\times 10^{16}\,\text{GeV}$ (**2.31 decades** at $3.20\times 10^{16}\,\text{GeV}$), alongside peak diagnostics `T_peak_GeV` and `peak_below_0p2_Mstar` across the phase scan.
+- **V4 turnaround perturbation audit & honest $c_s^2$ scope:** Added direct 2-basis scalar perturbation integration across `V4`'s 112-order screened turnaround (`Q_s > 0`, transient IR Jeans dip to $\min c_s^2 = -17.39$, bounded amplification $\max|\zeta_1| = 3.21$ at $k/H_{e2}=500$ and $\le 1.00$ turnaround-normalized). Clarified that $c_s^2 \in [1/3, 3]$ holds only in the unscreened massless bounce limit ($\min c_s^2 = 0.320$ in `V1`, $-4.21$ in `V1b`), and ADM symbolic proofs omit explicit fluid perturbations.
+- **Genuine SymPy ADM+UV derivation (`z=2` at `H=0` vs `z=3` away from `H=0`):** Replaced the hardcoded UV dispersion law in `V2` with an explicit 2nd-order `SymPy` ADM+UV derivation (`Qs_diff_symbolic = 0`, `C_cross_diff_symbolic = 0`), distinguishing $\omega^2 \propto K^2 = k^4$ ($z=2$, coeff $\frac{16 Y c_6}{3 M_*^4}$) at $H=0$ from $\omega^2 \propto K^3 = k^6$ ($z=3$, coeff $\frac{8 H^2 c_6}{M_*^4 Y}$) away from $H=0$.
+- **Derived CMB pivot & explicit two-module architecture:** Derived $\ln(k_b/k_{\text{CMB}}) \approx 60.0$ ($\Delta N_{\text{pivot}} \approx 56.64$, $r(k_{\text{CMB}}) \approx 7.2\times 10^{-58}$) dynamically via `compute_cmb_pivot_efolds()` in `cuscuton_common.py`, and separated the 1-field periodic HBB cycle from the 2-field constant-slope ekpyrotic perturbation sector upfront in all docs.
+- **Verification hardening & minor fixes:** Replaced all `assert` statements across all 6 modules and `run_verification.py` with `require()` (active under `python -O`), added numeric/structural JSON regression comparison in `run_verification.py --check`, added `axes=(0,1,2)` to all `irfftn` calls in `V3`, added `requirements-figures.txt`, noted `V3` $\Phi = 11.10$ at `amp = 1e-3` and `V1c` curvature-scan survival, and extended CI (`.github/workflows/verify.yml`) with `-O` and figure-generation checks.
+
 ## [0.2.0] - 2026-12-13
 
 ### Changed

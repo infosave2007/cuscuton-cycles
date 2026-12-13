@@ -258,7 +258,8 @@
         "final_rho_shear": 1.6053426419237888e-09,
         "final_abs_rho_K": 6.0020802654826974e-05
       }
-    ]
+    ],
+    "curvature_scan_note": "All 5 tested values k_scale in [0.005, 0.20] survived without stalling; no breakdown threshold was reached within this scan range."
   },
   "section3_turnaround_ir_scaling": {
     "k0p1_summary": [

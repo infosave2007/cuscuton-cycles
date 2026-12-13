@@ -31,7 +31,7 @@ import sympy as sp
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
-from cuscuton_common import ALPHA_SQRT, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
+from cuscuton_common import ALPHA_SQRT, require, V_compact_periodic, cuscuton_screened_bg, resolve_out_json
 
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_deep_closure.json")
@@ -81,14 +81,14 @@ def section1_uv_kessence_nogo() -> dict:
     P1 = -sp.sqrt(2 * X + eps**2)
     kin1 = sp.simplify(sp.diff(P1, X) + 2 * X * sp.diff(P1, X, 2))
     cs2_1 = sp.simplify(sp.diff(P1, X) / kin1)
-    assert sp.simplify(kin1 - (-eps**2 / (2 * X + eps**2) ** sp.Rational(3, 2))) == 0
-    assert sp.simplify(cs2_1 - (2 * X / eps**2 + 1)) == 0
+    require(sp.simplify(kin1 - (-eps**2 / (2 * X + eps**2) ** sp.Rational(3, 2))) == 0)
+    require(sp.simplify(cs2_1 - (2 * X / eps**2 + 1)) == 0)
 
     P2 = -sp.sqrt(2 * X) + X**2 / Lam**4
     kin2 = sp.simplify(sp.diff(P2, X) + 2 * X * sp.diff(P2, X, 2))
     cs2_2 = sp.simplify(sp.diff(P2, X) / kin2)
-    assert sp.simplify(kin2 - 6 * X / Lam**4) == 0
-    assert sp.simplify(cs2_2 - (sp.Rational(1, 3) - sp.sqrt(2) * Lam**4 / (12 * X ** sp.Rational(3, 2)))) == 0
+    require(sp.simplify(kin2 - 6 * X / Lam**4) == 0)
+    require(sp.simplify(cs2_2 - (sp.Rational(1, 3) - sp.sqrt(2) * Lam**4 / (12 * X ** sp.Rational(3, 2)))) == 0)
 
     return {
         "P1_regularized_sqrt": {
@@ -189,11 +189,11 @@ def _run_bianchi9(k_scale: float, t_end: float) -> dict:
 def section2_bianchi9_mixmaster() -> dict:
     """Run primary Bianchi IX simulation + 3-sphere curvature threshold scan."""
     primary = _run_bianchi9(0.02, 120.0)
-    assert primary["status"] == "attractor_survives" and primary["num_bounces"] >= 18
-    assert primary["max_abs_energy_constraint_error"] < 1e-10
-    assert primary["traj"][0]["rho_shear"] > 0.05
-    assert primary["traj"][15]["rho_shear"] < 1e-10
-    assert primary["traj"][0]["abs_rho_K"] / primary["traj"][15]["abs_rho_K"] > 1e4
+    require(primary["status"] == "attractor_survives" and primary["num_bounces"] >= 18)
+    require(primary["max_abs_energy_constraint_error"] < 1e-10)
+    require(primary["traj"][0]["rho_shear"] > 0.05)
+    require(primary["traj"][15]["rho_shear"] < 1e-10)
+    require(primary["traj"][0]["abs_rho_K"] / primary["traj"][15]["abs_rho_K"] > 1e4)
 
     scan = []
     for ks in [0.005, 0.02, 0.05, 0.10, 0.20]:
@@ -201,7 +201,14 @@ def section2_bianchi9_mixmaster() -> dict:
         res_compact = {k: v for k, v in res.items() if k != "traj"}
         scan.append(res_compact)
 
-    return {"primary_k0p02": primary, "curvature_threshold_scan": scan}
+    return {
+        "primary_k0p02": primary,
+        "curvature_threshold_scan": scan,
+        "curvature_scan_note": (
+            "All 5 tested values k_scale in [0.005, 0.20] survived without stalling; "
+            "no breakdown threshold was reached within this scan range."
+        ),
+    }
 
 
 def section3_turnaround_ir_scaling() -> dict:
@@ -256,13 +263,11 @@ def section3_turnaround_ir_scaling() -> dict:
                 atol=1e-13,
                 max_step=0.005,
             )
-            assert st.success and len(st.t_events[0]) == 1
+            require(st.success and len(st.t_events[0]) == 1)
             max_z1 = float(np.max(np.abs(st.y[2])))
-            assert max_z1 < 1.15, f"Perturbation exceeded O(1) bound at k={k_val}, x_s={xs_try}: {max_z1}"
+            require(max_z1 < 1.15, f"Perturbation exceeded O(1) bound at k={k_val}, x_s={xs_try}: {max_z1}")
             if k_val < 1.0:
-                assert max_z1 <= prev_max + 1e-12, (
-                    f"IR growth failed to shrink as x_s decreased at k={k_val}: {max_z1} vs {prev_max}"
-                )
+                require(max_z1 <= prev_max + 1e-12, f"IR growth failed to shrink as x_s decreased at k={k_val}: {max_z1} vs {prev_max}")
             prev_max = max_z1
             row = {
                 "k": k_val,
@@ -322,12 +327,12 @@ def section4_direct_2field_cmb_spectrum() -> dict:
         atol=1e-14,
         dense_output=True,
     )
-    assert sol_bg.success and len(sol_bg.t_events[0]) == 1
+    require(sol_bg.success and len(sol_bg.t_events[0]) == 1)
 
     ln_a_bg, phi_bg, phidot_bg, q_bg = sol_bg.y
     v_bg_arr, _ = V_ek_func(phi_bg)
     bg_err = float(np.max(np.abs((0.5 * phidot_bg**2 + v_bg_arr) - np.cos(q_bg) ** 2)))
-    assert bg_err < 1e-11
+    require(bg_err < 1e-11)
     t_end = float(sol_bg.t[-1])
 
     ks = np.geomspace(0.003, 0.03, 12)
@@ -370,7 +375,7 @@ def section4_direct_2field_cmb_spectrum() -> dict:
 
         ym0 = [ds0.real, ds0.imag, dsdot0.real, dsdot0.imag, h0.real, h0.imag, hdot0.real, hdot0.imag]
         sm = solve_ivp(rhs_mode, (t_s, t_end), ym0, method="DOP853", rtol=1e-10, atol=1e-12)
-        assert sm.success
+        require(sm.success)
 
         y_e = sol_bg.sol(t_end)
         a_e = math.exp(float(y_e[0]))
@@ -389,7 +394,7 @@ def section4_direct_2field_cmb_spectrum() -> dict:
             {"k": float(k_val), "P_scalar": float(P_s), "P_tensor": float(P_t), "r": float(P_t / P_s), "wronskian_err": ws_err}
         )
 
-    assert max_ws_err < 1e-6, f"Spectator Wronskian err too large: {max_ws_err}"
+    require(max_ws_err < 1e-6, f"Spectator Wronskian err too large: {max_ws_err}")
     k_arr = np.array([m["k"] for m in mode_rows])
     Ps_arr = np.array([m["P_scalar"] for m in mode_rows])
     Pt_arr = np.array([m["P_tensor"] for m in mode_rows])
@@ -399,9 +404,9 @@ def section4_direct_2field_cmb_spectrum() -> dict:
     slope_t, _ = np.polyfit(np.log(k_arr), np.log(Pt_arr), 1)
     ns_fit = float(1.0 + slope_s)
     nt_fit = float(slope_t)
-    assert 0.955 <= ns_fit <= 0.975, f"Fitted n_s out of range: {ns_fit}"
-    assert nt_fit > 1.8, f"Expected blue tensor tilt > 1.8, got {nt_fit}"
-    assert float(np.max(r_arr)) < 0.036, f"Tensor ratio r exceeded Planck bound: {np.max(r_arr)}"
+    require(0.955 <= ns_fit <= 0.975, f"Fitted n_s out of range: {ns_fit}")
+    require(nt_fit > 1.8, f"Expected blue tensor tilt > 1.8, got {nt_fit}")
+    require(float(np.max(r_arr)) < 0.036, f"Tensor ratio r exceeded Planck bound: {np.max(r_arr)}")
 
     return {
         "c_ek": c_ek,

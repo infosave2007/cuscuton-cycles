@@ -1,9 +1,14 @@
 {
   "model_status": "standalone_screened_lqc_cuscuton_v2_complete_not_NVG",
   "section1_horava_lifshitz_uv": {
-    "omega2_at_H0": "K*(16*K**2*Y*c6*r_real + 16*K**2*Y*c6 + 2*K*Mstar**4*r_real + K*Mstar**4 + 16*K*Mstar**2*Y*c4*r_real + 16*K*Mstar**2*Y*c4 + 2*Mstar**4*Y*r_real - Mstar**4*Y)/(Mstar**4*(K + 3*Y))",
-    "screened_turnaround_r_minus_1_3_K2_coeff": "32*Y*c6/(3*Mstar**4)",
-    "away_from_H0_z3_Lifshitz_K3_coeff": "16*H**2*c6/(Mstar**4*Y)",
+    "Qs_diff_symbolic": 0,
+    "C_cross_diff_symbolic": 0,
+    "M_ze_UV_shift_symbolic": "8*K**2*(-K*c6 - Mstar**2*c4)/Mstar**4",
+    "omega2_at_H0": "K*(8*K**2*Y*c6*r_real + 8*K**2*Y*c6 + 2*K*Mstar**4*r_real + K*Mstar**4 + 8*K*Mstar**2*Y*c4*r_real + 8*K*Mstar**2*Y*c4 + 2*Mstar**4*Y*r_real - Mstar**4*Y)/(Mstar**4*(K + 3*Y))",
+    "scaling_at_H0": "z=2 (omega^2 ~ K^2 = k^4)",
+    "scaling_away_from_H0": "z=3 (omega^2 ~ K^3 = k^6)",
+    "screened_turnaround_r_minus_1_3_K2_coeff": "16*Y*c6/(3*Mstar**4)",
+    "away_from_H0_z3_Lifshitz_K3_coeff": "8*H**2*c6/(Mstar**4*Y)",
     "zero_new_dof_preserves_Qs": true
   },
   "section2_realistic_73efold_cycle": {
@@ -40,14 +45,15 @@
     "observable_r_box_min": 8.393720930238884e-05,
     "observable_r_box_max": 0.009042083829997353,
     "cmb_pivot_extrapolation": {
-      "dN_pivot": 51.6,
-      "P_R_cmb": 0.2280934147868111,
-      "P_t_cmb": 1.0305388218803151e-53,
-      "r_cmb": 4.518056002815839e-53,
-      "rho_c_cmb_Mpl4": 9.206754179916934e-09,
-      "E_b_cmb_GeV": 2.3852044035403864e+16,
-      "H_b_cmb_GeV": 67446841445947.875,
-      "note": "Numerical-box modes k in [0.003, 0.025] exit only ~3.4 e-folds before H_b; extrapolating ~51.6 e-folds further to k_CMB with n_t ~ +2.17 suppresses r(k_CMB) << 1e-50."
+      "dN_pivot": 56.61161156946435,
+      "P_R_cmb": 0.2717485394867543,
+      "P_t_cmb": 1.9617632150652298e-58,
+      "r_cmb": 7.219038669979129e-58,
+      "rho_c_cmb_Mpl4": 7.727732424859488e-09,
+      "E_b_cmb_GeV": 2.283031925211185e+16,
+      "H_b_cmb_GeV": 61792302842389.88,
+      "ln_kb_over_kcmb": 60.00037704810655,
+      "note": "Numerical-box modes k in [0.003, 0.025] exit ~3.4 e-folds before H_b; extrapolating 56.61 e-folds (derived from V4 expansion history to k_CMB = 0.05 Mpc^-1) with n_t ~ +2.17 suppresses r(k_CMB) << 1e-55."
     },
     "modes": [
       {

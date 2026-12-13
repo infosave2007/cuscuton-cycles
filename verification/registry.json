@@ -1,6 +1,6 @@
 {
   "suite": "cuscuton-cycles",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scope": "Standalone screened LQC-Cuscuton cyclic cosmology EFT (independent of legacy NVG)",
   "modules": [
     {
@@ -21,7 +21,7 @@
       "output_json": "verification/research_lqc_cuscuton_turnaround_closure.json",
       "report_ru": "research_notes/LQC_CUSCUTON_TURNAROUND_CLOSURE_RU.md",
       "status": "verified",
-      "summary": "Proves single-scale X>0 turnaround instability and constructs C^inf two-scale IR-screened X>0 closure (59 cycles, r_turn=-1/3 => c_s^2(UV)=+1/3>0) with continuous 5-bounce+5-turnaround mode integration."
+      "summary": "Proves single-scale X>0 turnaround instability and constructs C^inf two-scale IR-screened X>0 closure (59 cycles, r_turn=-1/3 => UV c_s^2=+1/3>0, transient IR min c_s^2=-4.21) with continuous 5-bounce+5-turnaround mode integration."
     },
     {
       "order": 3,
@@ -31,17 +31,17 @@
       "output_json": "verification/research_lqc_cuscuton_deep_closure.json",
       "report_ru": "research_notes/LQC_CUSCUTON_DEEP_CLOSURE_RU.md",
       "status": "verified",
-      "summary": "Proves polynomial/sqrt UV k-essence no-go, integrates full nonlinear Bianchi IX + 3-sphere curvature across 22 bounces (shear -> 6.51e-14), and verifies bounded multi-k (k in [0.01..5.0]) turnaround IR scaling down to x_s=2e-5."
+      "summary": "Proves polynomial/sqrt UV k-essence no-go, integrates full nonlinear Bianchi IX + 3-sphere curvature across 22 bounces (shear -> 6.51e-14; all 5 curvature k_scale points survive without stall), and verifies bounded multi-k (k in [0.01..5.0]) turnaround IR scaling down to x_s=2e-5."
     },
     {
       "order": 4,
       "id": "v2_complete",
-      "title": "Horava-Lifshitz z=3 UV Completion, 73.4-e-Fold Benchmark, Covariant 2-Field Conversion & 1+1D Lattice",
+      "title": "Horava-Lifshitz UV Completion (z=2 at H=0 / z=3 away), 73.4-e-Fold Benchmark, Covariant 2-Field Conversion & 1+1D Lattice",
       "script": "verification/research_lqc_cuscuton_v2_complete.py",
       "output_json": "verification/research_lqc_cuscuton_v2_complete.json",
       "report_ru": "research_notes/LQC_CUSCUTON_V2_COMPLETE_RU.md",
       "status": "verified_with_errata",
-      "summary": "Symbolic z=3 Horava-Lifshitz UV completion (0 ghosts), 73.42-e-fold vacuum toy cycle, covariant Q_s -> R_k 2-field conversion (n_s=0.9651, n_t=+2.17, r_box<0.01, extrapolated r_CMB~4.5e-53), 1+1D test-field lattice on P=4.0."
+      "summary": "Genuine SymPy ADM+UV derivation (0 extra DoF, z=2 at H=0 with 16*Y*c6/(3*M_*^4)*K^2 and z=3 Lifshitz scaling away from H=0), 73.42-e-fold vacuum toy cycle, covariant Q_s -> R_k 2-field conversion (n_s=0.9651, n_t=+2.17, r_box<0.01, derived V4-pivot r_CMB~7.2e-58), 1+1D test-field lattice on P=4.0."
     },
     {
       "order": 5,
@@ -51,17 +51,17 @@
       "output_json": "verification/research_lqc_cuscuton_v3_observables.json",
       "report_ru": "research_notes/LQC_CUSCUTON_V3_OBSERVABLES_RU.md",
       "status": "verified",
-      "summary": "Exact delta-N f_NL^local = -4.3011 at A_turn=0.80, 3+1D 16^3 lattice on compact P=4.0 cycle with diagnostic comoving Poisson Phi = 0.0913 at amp=1e-5, and Planck A_s + pulsar PPN UV window H_b < M_* < 7.70e14 GeV at k=0.01 and k_CMB."
+      "summary": "Exact delta-N f_NL^local = -4.3011 at A_turn=0.80, 3+1D 16^3 lattice (explicit irfftn axes=(0,1,2)) on compact P=4.0 cycle with diagnostic comoving Poisson Phi = 0.0913 at amp=1e-5 (Phi = 11.10 at 1e-3 without backreaction), and Planck A_s + pulsar PPN UV window H_b < M_* < 7.70e14 GeV at k=0.01 and derived k_CMB."
     },
     {
       "order": 6,
       "id": "v4_hot_big_bang",
-      "title": "112-Order IR-Screened Hot Big Bang Limit-Cycle Attractor (56.6 e-Folds Rad+Mat), Smooth Gate, BBN GW Window & (w0, wa)",
+      "title": "Self-Consistent 112-Order IR-Screened HBB Attractor (54.7 e-Folds Rad+Mat), Peak-Limited T_reh Window & Turnaround Jeans Audit",
       "script": "verification/research_lqc_cuscuton_v4_hot_big_bang.py",
       "output_json": "verification/research_lqc_cuscuton_v4_hot_big_bang.json",
       "report_ru": "research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md",
       "status": "verified",
-      "summary": "Zero-drift IR-screened (X>0) 5-branch solver across 1e-112 hierarchy with C^3 reheating gate closing 5 cycles (48.9 e-folds Rad + 7.7 e-folds Mat, z_eq=3384), initial-shift attractor lock, 10-order reheating phase diagram, 5.85-decade BBN-vs-Horava T_reh window, covariant (c_ek, A_turn) band cross-checked vs delta-N, and dense-output thawing (w0, wa)."
+      "summary": "Self-consistent E_b=2.20e16 GeV, V_DE/rho_c=1.09e-112, f_mat=1.40e-24 (z_eq=3414, T_peak=1.20e14 < 0.2*M_*, T_reh=4.50e10 GeV) across 5 cycles (47.0 e-folds Rad + 7.6 e-folds Mat), wide-basin attractor lock (phi0 in [-10,+10]), 3.29-decade peak-limited BBN-vs-Horava T_reh window, V4 turnaround Jeans audit (min_cs2=-17.39, max|zeta_1|<=3.21), covariant (c_ek, A_turn) band vs delta-N, and dense-output thawing (w0, wa)."
     }
   ]
 }

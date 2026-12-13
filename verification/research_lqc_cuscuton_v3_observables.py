@@ -37,8 +37,10 @@ from cuscuton_common import (
     M_PL_GEV,
     M_STAR_MAX_GEV,
     V_compact_periodic,
+    compute_cmb_pivot_efolds,
     extrapolate_cmb_observables,
     make_twofield_ekpyrotic,
+    require,
     resolve_input_json,
     resolve_out_json,
 )
@@ -97,7 +99,7 @@ def section1_nonlinear_fnl_local() -> dict:
             rtol=1e-13,
             atol=1e-15,
         )
-        assert sol.success and len(sol.t_events[0]) == 1
+        require(sol.success and len(sol.t_events[0]) == 1)
         return float(sol.y[0, -1])
 
     def eval_fnl(A_turn: float, ds: float) -> dict:
@@ -113,8 +115,8 @@ def section1_nonlinear_fnl_local() -> dict:
     res_1e4 = eval_fnl(0.80, 1e-4)
     res_5e5 = eval_fnl(0.80, 5e-5)
     conv_diff = abs(res_1e4["f_NL_local"] - res_5e5["f_NL_local"])
-    assert conv_diff < 0.05, f"f_NL step convergence failed: diff={conv_diff}"
-    assert abs(res_1e4["f_NL_local"] - (-0.9)) < 10.2, "f_NL outside Planck 2-sigma"
+    require(conv_diff < 0.05, f"f_NL step convergence failed: diff={conv_diff}")
+    require(abs(res_1e4["f_NL_local"] - (-0.9)) < 10.2, "f_NL outside Planck 2-sigma")
 
     rows = [eval_fnl(0.10, 1e-4), eval_fnl(0.30, 1e-4), res_1e4]
     return {
@@ -156,7 +158,7 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
         H = (ALPHA_SQRT / 3.0) * math.sin(2.0 * q)
         _, vp = V_p(phi)
         phat = np.fft.rfftn(phi)
-        lap = np.fft.irfftn(-K2_3D * phat, s=(N3, N3, N3))
+        lap = np.fft.irfftn(-K2_3D * phat, s=(N3, N3, N3), axes=(0, 1, 2))
         inv_a2 = math.exp(-2.0 * ln_a)
         rho_grad = -0.5 * inv_a2 * float(np.mean(phi * lap))
         Q_bar = float(np.mean(phid**2)) + (2.0 / 3.0) * rho_grad
@@ -172,7 +174,7 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             + np.cos(2.0 * np.pi * Z3 / L3)
             + 0.5 * np.sin(2.0 * np.pi * (X3 + Y3 - Z3) / L3)
         )
-        lap0 = np.fft.irfftn(-K2_3D * np.fft.rfftn(phi0), s=(N3, N3, N3))
+        lap0 = np.fft.irfftn(-K2_3D * np.fft.rfftn(phi0), s=(N3, N3, N3), axes=(0, 1, 2))
         rg0 = -0.5 * float(np.mean(phi0 * lap0))
         v0m = float(np.mean(V_p(phi0)[0]))
         rb0 = 1.0 + 2.0 * delta0 * x_s * (1.0 - math.exp(-1.0 / x_s))
@@ -186,7 +188,7 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             rtol=1e-7,
             atol=1e-9,
         )
-        assert sol.success, f"3D lattice failed at amp={amp}"
+        require(sol.success, f"3D lattice failed at amp={amp}")
 
         # Evaluate 3D perturbativity diagnostics across all saved timesteps
         max_Phi_all = 0.0
@@ -199,9 +201,9 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             ph_i = sol.y[2 : 2 + Ntot, ti].reshape((N3, N3, N3))
             phd_i = sol.y[2 + Ntot :, ti].reshape((N3, N3, N3))
             phat_i = np.fft.rfftn(ph_i)
-            gx = np.fft.irfftn(1j * KX * phat_i, s=(N3, N3, N3))
-            gy = np.fft.irfftn(1j * KY * phat_i, s=(N3, N3, N3))
-            gz = np.fft.irfftn(1j * KZ * phat_i, s=(N3, N3, N3))
+            gx = np.fft.irfftn(1j * KX * phat_i, s=(N3, N3, N3), axes=(0, 1, 2))
+            gy = np.fft.irfftn(1j * KY * phat_i, s=(N3, N3, N3), axes=(0, 1, 2))
+            gz = np.fft.irfftn(1j * KZ * phat_i, s=(N3, N3, N3), axes=(0, 1, 2))
             inv_a2_i = math.exp(-2.0 * la_i)
             v_loc, _ = V_p(ph_i)
             rho_loc = 0.5 * phd_i**2 + 0.5 * inv_a2_i * (gx**2 + gy**2 + gz**2) + v_loc
@@ -217,22 +219,22 @@ def section2_3d_lattice_and_poisson() -> list[dict]:
             Phi_hat = np.zeros_like(d_rho_hat)
             mask = K2_3D > 0
             Phi_hat[mask] = -d_rho_hat[mask] / (2.0 * inv_a2_i * K2_3D[mask])
-            Phi_x = np.fft.irfftn(Phi_hat, s=(N3, N3, N3))
+            Phi_x = np.fft.irfftn(Phi_hat, s=(N3, N3, N3), axes=(0, 1, 2))
             max_Phi_all = max(max_Phi_all, float(np.max(np.abs(Phi_x))))
 
         nb = int(math.floor(sol.y[1, -1] / math.pi))
         ln_a_e = float(sol.y[0, -1])
         ph_e = sol.y[2 : 2 + Ntot, -1].reshape((N3, N3, N3))
-        lap_e = np.fft.irfftn(-K2_3D * np.fft.rfftn(ph_e), s=(N3, N3, N3))
+        lap_e = np.fft.irfftn(-K2_3D * np.fft.rfftn(ph_e), s=(N3, N3, N3), axes=(0, 1, 2))
         rg_e = -0.5 * math.exp(-2.0 * ln_a_e) * float(np.mean(ph_e * lap_e))
 
         if amp <= 1e-3:
-            assert nb >= 5
-            assert rg0 / rg_e > 50.0, f"3D rho_grad suppression < 50x at amp={amp}"
+            require(nb >= 5)
+            require(rg0 / rg_e > 50.0, f"3D rho_grad suppression < 50x at amp={amp}")
         if amp == 1e-5:
-            assert max_drho_m_all < 2e-3, f"3D comoving density perturbation too large: {max_drho_m_all}"
-            assert max_zeta_est_all < 1e-3, f"3D curvature estimate too large: {max_zeta_est_all}"
-            assert max_Phi_all < 0.15, f"Poisson potential grew too large: {max_Phi_all}"
+            require(max_drho_m_all < 2e-3, f"3D comoving density perturbation too large: {max_drho_m_all}")
+            require(max_zeta_est_all < 1e-3, f"3D curvature estimate too large: {max_zeta_est_all}")
+            require(max_Phi_all < 0.15, f"Poisson potential grew too large: {max_Phi_all}")
 
         regime = "smooth_3d_dilution" if rg_e < rg0 / 10.0 else "nonlinear_3d_fragmentation"
         if max_Phi_all < 0.15:
@@ -294,12 +296,13 @@ def section3_physical_scale_and_khronometric_window() -> dict:
     rho_c_over_Mpl4 = A_s_planck / P_R_unit
     E_b_GeV = (rho_c_over_Mpl4**0.25) * M_Pl_red_GeV
     H_b_GeV = math.sqrt(rho_c_over_Mpl4 / 12.0) * M_Pl_red_GeV
-    cmb_scale = extrapolate_cmb_observables(P_R_unit, P_t_unit, n_s=n_s_fit, n_t=n_t_fit, dN_pivot=51.6)
+    piv = compute_cmb_pivot_efolds(E_b_GeV=2.20e16, T_reh_GeV=4.50e10, k_num=0.01)
+    cmb_scale = extrapolate_cmb_observables(P_R_unit, P_t_unit, n_s=n_s_fit, n_t=n_t_fit, dN_pivot=piv["dN_pivot"])
 
     alpha_H_pulsar_max = 1e-7
     M_star_max_GeV = M_STAR_MAX_GEV
-    assert H_b_GeV < M_star_max_GeV, "UV semiclassical window closed!"
-    assert cmb_scale["H_b_cmb_GeV"] < M_star_max_GeV, "CMB-pivot UV semiclassical window closed!"
+    require(H_b_GeV < M_star_max_GeV, "UV semiclassical window closed!")
+    require(cmb_scale["H_b_cmb_GeV"] < M_star_max_GeV, "CMB-pivot UV semiclassical window closed!")
 
     candidates = []
     for M_star_GeV in [1e12, 3e14, 1e16]:
@@ -319,8 +322,8 @@ def section3_physical_scale_and_khronometric_window() -> dict:
             }
         )
 
-    assert candidates[1]["status"] == "OPEN_WINDOW_PASS"
-    assert candidates[2]["status"] == "RULED_OUT_BY_PULSAR_PPN"
+    require(candidates[1]["status"] == "OPEN_WINDOW_PASS")
+    require(candidates[2]["status"] == "RULED_OUT_BY_PULSAR_PPN")
 
     return {
         "Planck_2018_A_s": A_s_planck,
@@ -353,7 +356,7 @@ def main() -> None:
         "honest_remaining_boundary": [
             "3+1D lattice uses spatially averaged FLRW scale factor backreaction; local relativistic Poisson Phi(x,t) is evaluated diagnostically rather than solving full 3+1D BSSN Einstein equations.",
             "Planckian quantum gravity / string UV dynamics above M_* = 3e14 GeV lies beyond effective field theory.",
-            "rho_c ~ 3e-8 M_Pl^4 (E_b ~ 3.2e16 GeV) is fixed by CMB amplitude A_s and is not derived from legacy NVG.",
+            "Bounce scale rho_c (E_b ~ 2.3e16 GeV at k_CMB, or ~3.7e16 GeV at k=0.01 for benchmark (6.0, 0.80)) is fixed by CMB amplitude A_s and is not derived from legacy NVG.",
         ],
     }
     out_json = resolve_out_json(OUT_JSON)

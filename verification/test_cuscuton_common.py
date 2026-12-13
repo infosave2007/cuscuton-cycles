@@ -14,10 +14,12 @@ if str(VERIFICATION_DIR) not in sys.path:
     sys.path.insert(0, str(VERIFICATION_DIR))
 
 from cuscuton_common import (  # noqa: E402
+    compute_cmb_pivot_efolds,
     covariant_entropic_params,
     extrapolate_cmb_observables,
     invert_screened_rho_to_x,
     make_twofield_ekpyrotic,
+    require,
     resolve_input_json,
     resolve_out_json,
     smooth_hubble_gate,
@@ -83,10 +85,20 @@ class TestCuscutonCommon(unittest.TestCase):
         self.assertAlmostEqual(m_eff2, W_NN + 0.5 * R_fs * phid * phid + 3.0 * thd * thd, places=12)
 
     def test_extrapolate_cmb_observables_scaling(self) -> None:
-        res = extrapolate_cmb_observables(P_R_num=0.04, P_t_num=2e-5, n_s=0.965, n_t=2.17, dN_pivot=51.6)
+        piv = compute_cmb_pivot_efolds(E_b_GeV=2.20e16, T_reh_GeV=4.50e10, k_num=0.01)
+        self.assertGreater(piv["ln_kb_over_kcmb"], 58.0)
+        self.assertLess(piv["ln_kb_over_kcmb"], 63.0)
+        self.assertGreater(piv["dN_pivot"], 54.0)
+        self.assertLess(piv["dN_pivot"], 60.0)
+        res = extrapolate_cmb_observables(P_R_num=0.04, P_t_num=2e-5, n_s=0.965, n_t=2.17, dN_pivot=piv["dN_pivot"])
         self.assertGreater(res["P_R_cmb"], 0.04)
         self.assertLess(res["P_t_cmb"], 2e-5)
-        self.assertLess(res["r_cmb"], 1e-40)
+        self.assertLess(res["r_cmb"], 1e-45)
+
+    def test_require_not_stripped_by_optimize(self) -> None:
+        require(True, "should pass")
+        with self.assertRaises(RuntimeError):
+            require(False, "expected failure")
 
     def test_io_routing_with_cuscuton_output_dir(self) -> None:
         default = Path("/tmp/nonexistent_dir_xyz/sample.json")

@@ -30,7 +30,7 @@ import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
 
-from cuscuton_common import ALPHA_SQRT, V_compact_periodic, resolve_out_json
+from cuscuton_common import ALPHA_SQRT, require, V_compact_periodic, resolve_out_json
 
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_cyclic_attractor.json")
@@ -122,21 +122,19 @@ def section1_symbolic_theorem() -> dict:
 
     # Negative/positive Control 1: pure GR with arbitrary V(phi)
     cs2_GR = sp.simplify(cs2_general.subs({Hdot: -Y, Hddot: -Ydot}))
-    assert cs2_GR == 1, f"Pure GR c_s^2 must equal 1, got {cs2_GR}"
+    require(cs2_GR == 1, f"Pure GR c_s^2 must equal 1, got {cs2_GR}")
 
     # Control 2: Massless scalar limit (Ydot = -6 H Y) matches Quintin-Yoshida Eqs. 40, 42-43
     A_s = H**2
     kin_qy = Y * (K + 3 * Y) / (K * A_s + Y * (3 * A_s + Hdot + Y))
-    assert sp.simplify(Q_s_bg - kin_qy) == 0, "Q_s mismatch vs Quintin-Yoshida Eq. 40"
+    require(sp.simplify(Q_s_bg - kin_qy) == 0, "Q_s mismatch vs Quintin-Yoshida Eq. 40")
 
     A2_qy = Y * (12 * A_s + 3 * Hdot + Y) + 2 * Hdot**2 - H * Hddot
     A0_qy = Y**2 * (15 * A_s + Hdot - Y) - Y * (12 * A_s * Hdot - 2 * Hdot**2 + 3 * H * Hddot)
     B2_qy = Y * (6 * A_s + Hdot + Y)
     B0_qy = 3 * Y**2 * (3 * A_s + Hdot + Y)
     cs2_qy = (A_s * K**2 + A2_qy * K + A0_qy) / (A_s * K**2 + B2_qy * K + B0_qy)
-    assert sp.simplify(cs2_general.subs(Ydot, -6 * H * Y) - cs2_qy) == 0, (
-        "Massless limit c_s^2 mismatch vs Quintin-Yoshida Eqs. 42-43"
-    )
+    require(sp.simplify(cs2_general.subs(Ydot, -6 * H * Y) - cs2_qy) == 0, "Massless limit c_s^2 mismatch vs Quintin-Yoshida Eqs. 42-43")
 
     # Substitute exact LQC-Cuscuton law (x = rho in (0, 1], g = H * phidot * V'(phi))
     x, g = sp.symbols("x g", real=True)
@@ -149,7 +147,7 @@ def section1_symbolic_theorem() -> dict:
         Q_s_bg.subs({H**2: A_lqc, Hdot: Hdot_lqc})
     )
     Q_s_target = 3 * Y * (K + 3 * Y) / (x * (K * (1 - x) + 3 * Y * (1 - x + 2 * Y)))
-    assert sp.simplify(Q_s_lqc - Q_s_target) == 0, "LQC Q_s algebraic identity failed"
+    require(sp.simplify(Q_s_lqc - Q_s_target) == 0, "LQC Q_s algebraic identity failed")
 
     # Derive cs2_lqc directly from cs2_general (expand numerator/denominator before H^2 -> A_lqc)
     num_g, den_g = sp.fraction(sp.together(cs2_general))
@@ -169,7 +167,7 @@ def section1_symbolic_theorem() -> dict:
         + 6 * Y * g
     )
     cs2_lqc = N_lqc / D_lqc
-    assert sp.simplify(cs2_lqc_direct - cs2_lqc) == 0, "Direct LQC c_s^2 derivation mismatch"
+    require(sp.simplify(cs2_lqc_direct - cs2_lqc) == 0, "Direct LQC c_s^2 derivation mismatch")
 
     # Verify exact turnaround limit x -> 0 with g = s * sqrt(x)
     s, x_pos, K_pos, Y_pos = sp.symbols("s x_pos K_pos Y_pos", positive=True)
@@ -178,13 +176,11 @@ def section1_symbolic_theorem() -> dict:
     turn_ir = sp.simplify(
         sp.limit(cs2_lqc.subs({x: x_pos, K: 0, Y: Y_pos, g: s * sp.sqrt(x_pos)}), x_pos, 0)
     )
-    assert turn_uv == 1 and turn_ir == 1, f"Turnaround limits failed: {turn_uv}, {turn_ir}"
+    require(turn_uv == 1 and turn_ir == 1, f"Turnaround limits failed: {turn_uv}, {turn_ir}")
 
     # Verify bounce limit x -> 1, g = 0
     bounce_cs2 = sp.factor(cs2_lqc.subs({x: 1, g: 0}))
-    assert sp.simplify(bounce_cs2 - (3 * K + Y) / (K + 3 * Y)) == 0, (
-        f"Bounce limit mismatch: {bounce_cs2}"
-    )
+    require(sp.simplify(bounce_cs2 - (3 * K + Y) / (K + 3 * Y)) == 0, f"Bounce limit mismatch: {bounce_cs2}")
 
     return {
         "Q_s_general": str(Q_s_bg),
@@ -220,7 +216,7 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
         atol=1e-14,
         max_step=0.04,
     )
-    assert sol.success, "Pure Lagrangian ODE failed"
+    require(sol.success, "Pure Lagrangian ODE failed")
 
     t = sol.t
     ln_a, phi, phidot, q = sol.y
@@ -235,15 +231,15 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
     b_idx = [int(np.argmin(np.abs(q - n * math.pi))) for n in range(n_bounces + 1)]
     dNs = np.diff([float(ln_a[i]) for i in b_idx])
 
-    assert n_bounces >= 80, f"Expected >= 80 bounces, got {n_bounces}"
-    assert max_err < 1e-11, f"Constraint error too large: {max_err}"
-    assert min_phidot > 0.1, f"phidot dropped too low: {min_phidot}"
+    require(n_bounces >= 80, f"Expected >= 80 bounces, got {n_bounces}")
+    require(max_err < 1e-11, f"Constraint error too large: {max_err}")
+    require(min_phidot > 0.1, f"phidot dropped too low: {min_phidot}")
     last5 = dNs[-5:]
-    assert float(np.max(last5) - np.min(last5)) < 1e-3, f"Limit cycle not locked: {last5}"
+    require(float(np.max(last5) - np.min(last5)) < 1e-3, f"Limit cycle not locked: {last5}")
 
     dN_lim = float(np.mean(last5))
     gamma_lim = math.exp(-3.0 * dN_lim)
-    assert dN_lim > 0.35 and gamma_lim < 0.35
+    require(dN_lim > 0.35 and gamma_lim < 0.35)
 
     # Verify c_s^2(K) > 0.30 everywhere across all 85 cycles for wide range of K
     g_arr = H * phidot * vp_arr
@@ -252,8 +248,8 @@ def section2_pure_lagrangian_attractor() -> tuple[dict, dict]:
         Q_arr, cs2_arr = compute_cs2_Qs(x, Y, g_arr, K_val)
         cmin, cmax = float(np.min(cs2_arr)), float(np.max(cs2_arr))
         qmin = float(np.min(Q_arr))
-        assert cmin > 0.30, f"c_s^2 dipped below 0.30 at K={K_val}: {cmin}"
-        assert qmin > 0.0, f"Q_s <= 0 at K={K_val}: {qmin}"
+        require(cmin > 0.30, f"c_s^2 dipped below 0.30 at K={K_val}: {cmin}")
+        require(qmin > 0.0, f"Q_s <= 0 at K={K_val}: {qmin}")
         cs2_summary[str(K_val)] = {"min_cs2": cmin, "max_cs2": cmax, "min_Qs": qmin}
 
     # Check contraction w_phi peak
@@ -312,7 +308,7 @@ def section3_radiation_reheating_entropy() -> dict:
         atol=1e-14,
         max_step=0.04,
     )
-    assert sol.success, "Radiation reheating ODE failed"
+    require(sol.success, "Radiation reheating ODE failed")
 
     ln_a, phi, phidot, rho_r, q = sol.y
     v_arr, _ = V_and_Vp(phi)
@@ -327,10 +323,10 @@ def section3_radiation_reheating_entropy() -> dict:
     S_com_b = [math.exp(3.0 * float(ln_a[i])) * (float(rho_r[i]) ** 0.75) for i in b_idx]
     S_ratios = [S_com_b[i + 1] / S_com_b[i] for i in range(len(S_com_b) - 1)]
 
-    assert n_bounces >= 70, f"Expected >= 70 bounces, got {n_bounces}"
-    assert max_err < 1e-11, f"Constraint error too large: {max_err}"
-    assert min_phidot > 0.08, f"phidot too small: {min_phidot}"
-    assert all(r > 1.0 for r in S_ratios[5:]), "Total comoving entropy did not grow strictly"
+    require(n_bounces >= 70, f"Expected >= 70 bounces, got {n_bounces}")
+    require(max_err < 1e-11, f"Constraint error too large: {max_err}")
+    require(min_phidot > 0.08, f"phidot too small: {min_phidot}")
+    require(all(r > 1.0 for r in S_ratios[5:]), "Total comoving entropy did not grow strictly")
 
     dN_lim = float(np.mean(dNs[-5:]))
     gamma_lim = math.exp(-3.0 * dN_lim)
@@ -374,15 +370,15 @@ def section4_bianchi1_backreaction() -> dict:
         atol=1e-14,
         max_step=0.04,
     )
-    assert sol.success, "Bianchi I ODE failed"
+    require(sol.success, "Bianchi I ODE failed")
 
     ln_a, phi, phidot, q = sol.y
     v_arr, _ = V_and_Vp(phi)
     rho_sig_arr = Sigma0_sq * np.exp(-6.0 * ln_a)
     max_err = float(np.max(np.abs((0.5 * phidot**2 + v_arr + rho_sig_arr) - np.cos(q) ** 2)))
     n_bounces = int(math.floor(q[-1] / math.pi))
-    assert n_bounces >= 20, f"Expected >= 20 bounces, got {n_bounces}"
-    assert max_err < 1e-11, f"Bianchi I constraint error too large: {max_err}"
+    require(n_bounces >= 20, f"Expected >= 20 bounces, got {n_bounces}")
+    require(max_err < 1e-11, f"Bianchi I constraint error too large: {max_err}")
 
     omega_sig_bounces = []
     for n in range(min(n_bounces + 1, 13)):
@@ -394,7 +390,7 @@ def section4_bianchi1_backreaction() -> dict:
                 "Omega_sigma": float(Sigma0_sq * math.exp(-6.0 * float(ln_a[idx]))),
             }
         )
-    assert omega_sig_bounces[11]["Omega_sigma"] < 1e-13, "Shear was not crushed below 1e-13"
+    require(omega_sig_bounces[11]["Omega_sigma"] < 1e-13, "Shear was not crushed below 1e-13")
 
     return {
         "initial_Omega_sigma": Sigma0_sq,
@@ -462,7 +458,7 @@ def section5_direct_perturbation_transfer(lc_state: dict) -> dict:
             atol=1e-14,
             max_step=0.02,
         )
-        assert len(s_back.t_events[0]) == 1, f"Did not reach negative turnaround at k={k_val}"
+        require(len(s_back.t_events[0]) == 1, f"Did not reach negative turnaround at k={k_val}")
         t_start = float(s_back.t[-1])
         bg_start = s_back.y[:, -1]
 
@@ -478,16 +474,16 @@ def section5_direct_perturbation_transfer(lc_state: dict) -> dict:
             atol=1e-13,
             max_step=0.02,
         )
-        assert s_fwd.success and len(s_fwd.t_events[0]) == 1, f"Forward transfer failed at k={k_val}"
+        require(s_fwd.success and len(s_fwd.t_events[0]) == 1, f"Forward transfer failed at k={k_val}")
 
         z1, p1, z2, p2 = s_fwd.y[4], s_fwd.y[5], s_fwd.y[6], s_fwd.y[7]
         wronskian = z1 * p2 - z2 * p1
         max_w_err = float(np.max(np.abs(wronskian - 1.0)))
-        assert max_w_err < 1e-8, f"Wronskian error {max_w_err} at k={k_val}"
+        require(max_w_err < 1e-8, f"Wronskian error {max_w_err} at k={k_val}")
 
         max_z1 = float(np.max(np.abs(z1)))
         if k_val <= 0.1:
-            assert max_z1 < 2.0, f"Unexpected long-mode growth max|zeta_1|={max_z1} at k={k_val}"
+            require(max_z1 < 2.0, f"Unexpected long-mode growth max|zeta_1|={max_z1} at k={k_val}")
 
         results[str(k_val)] = {
             "t_interval": [t_start, float(s_fwd.t[-1])],
@@ -521,7 +517,7 @@ def section6_two_field_entropic_cmb_tilt() -> dict:
         # Recompute exact n_s to verify:
         alpha_chk = (1.0 - 2.0 * eps * r_req) / (eps - 1.0)
         ns_chk = 1.0 + 3.0 - 2.0 * abs(alpha_chk - 0.5)
-        assert abs(ns_chk - ns_target) < 1e-12
+        require(abs(ns_chk - ns_target) < 1e-12)
         cases.append(
             {
                 "epsilon_ek": eps,

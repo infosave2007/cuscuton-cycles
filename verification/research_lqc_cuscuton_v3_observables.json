@@ -89,13 +89,13 @@
     "bounce_energy_scale_E_b_GeV": 3.74361784873711e+16,
     "bounce_Hubble_H_b_GeV": 166147354238277.72,
     "cmb_pivot_extrapolated_scale": {
-      "dN_pivot": 51.6,
-      "P_R_cmb": 0.2280934147868111,
-      "P_t_cmb": 1.0305388218803151e-53,
-      "r_cmb": 4.518056002815839e-53,
-      "rho_c_cmb_Mpl4": 9.206754179916934e-09,
-      "E_b_cmb_GeV": 2.3852044035403864e+16,
-      "H_b_cmb_GeV": 67446841445947.875
+      "dN_pivot": 56.63766018701246,
+      "P_R_cmb": 0.27199600381470757,
+      "P_t_cmb": 1.8540075296016082e-58,
+      "r_cmb": 6.816304297119813e-58,
+      "rho_c_cmb_Mpl4": 7.720701666744295e-09,
+      "E_b_cmb_GeV": 2.282512467378504e+16,
+      "H_b_cmb_GeV": 61764186858838.31
     },
     "khronometric_observational_bounds": {
       "GW170817_c_T_equals_1": "PASS (beta_H = 0)",
@@ -137,6 +137,6 @@
   "honest_remaining_boundary": [
     "3+1D lattice uses spatially averaged FLRW scale factor backreaction; local relativistic Poisson Phi(x,t) is evaluated diagnostically rather than solving full 3+1D BSSN Einstein equations.",
     "Planckian quantum gravity / string UV dynamics above M_* = 3e14 GeV lies beyond effective field theory.",
-    "rho_c ~ 3e-8 M_Pl^4 (E_b ~ 3.2e16 GeV) is fixed by CMB amplitude A_s and is not derived from legacy NVG."
+    "Bounce scale rho_c (E_b ~ 2.3e16 GeV at k_CMB, or ~3.7e16 GeV at k=0.01 for benchmark (6.0, 0.80)) is fixed by CMB amplitude A_s and is not derived from legacy NVG."
   ]
 }

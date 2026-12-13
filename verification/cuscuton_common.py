@@ -14,6 +14,17 @@ ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 M_PL_GEV = 2.435e18
 A_S_PLANCK = 2.10e-9
 M_STAR_MAX_GEV = math.sqrt(1e-7) * M_PL_GEV  # 7.70014e14 GeV from pulsar alpha_H < 1e-7
+RHO_DE_OBS_GEV4 = (2.25e-12) ** 4  # 2.56289e-47 GeV^4 observed dark-energy density
+T0_CMB_GEV = 2.348e-13
+G_STAR_REH = 106.75
+G_S0 = 3.91
+K_CMB_PIVOT_GEV = 0.05 * (1.9732698e-16 / 3.08567758e22)  # k_CMB = 0.05 Mpc^-1 in GeV
+
+
+def require(cond: bool, msg: str = "Verification check failed") -> None:
+    """Runtime invariant check that cannot be stripped by `python -O`."""
+    if not cond:
+        raise RuntimeError(msg)
 
 
 def resolve_out_json(default_path: Path) -> Path:
@@ -180,14 +191,36 @@ def covariant_entropic_params(
     return Sd, thd, m_eff2, R_fs, W_NN
 
 
+def compute_cmb_pivot_efolds(
+    E_b_GeV: float,
+    T_reh_GeV: float,
+    k_num: float = 0.01,
+) -> dict[str, float]:
+    """Derive exact e-fold distance from numerical box mode k_num to k_CMB = 0.05 Mpc^-1."""
+    H_b = E_b_GeV**2 / (math.sqrt(12.0) * M_PL_GEV)
+    H_reh = math.sqrt(math.pi**2 * G_STAR_REH / 90.0) * (T_reh_GeV**2) / M_PL_GEV
+    ln_a0_over_ab = (
+        (1.0 / 3.0) * math.log(H_b / H_reh)
+        + math.log(T_reh_GeV / T0_CMB_GEV)
+        + (1.0 / 3.0) * math.log(G_STAR_REH / G_S0)
+    )
+    ln_kb_over_kcmb = math.log(H_b / K_CMB_PIVOT_GEV) - ln_a0_over_ab
+    dN_pivot = ln_kb_over_kcmb - math.log(math.sqrt(1.0 / 12.0) / k_num)
+    return {
+        "ln_a0_over_ab": ln_a0_over_ab,
+        "ln_kb_over_kcmb": ln_kb_over_kcmb,
+        "dN_pivot": dN_pivot,
+    }
+
+
 def extrapolate_cmb_observables(
     P_R_num: float,
     P_t_num: float,
     n_s: float,
     n_t: float,
-    dN_pivot: float = 51.6,
+    dN_pivot: float = 56.94,
 ) -> dict:
-    """Extrapolate numerical-box modes (~3.4 e-folds below H_b) to k_CMB (~55 e-folds below H_b)."""
+    """Extrapolate numerical-box modes (~3.4 e-folds below H_b) to derived k_CMB = 0.05 Mpc^-1."""
     P_R_cmb = P_R_num * math.exp(-(n_s - 1.0) * dN_pivot)
     P_t_cmb = P_t_num * math.exp(-n_t * dN_pivot)
     r_cmb = P_t_cmb / P_R_cmb
