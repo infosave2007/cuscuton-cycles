@@ -65,6 +65,7 @@ DIAGNOSTIC_LIMITS = {
     "turnaround_constraint_error": 1e-5,
     "background_constraint_error": 1e-5,
     "wkb_det_err": 1e-5,
+    "phase_error_after_one_cycle": 1e-6,
 }
 
 

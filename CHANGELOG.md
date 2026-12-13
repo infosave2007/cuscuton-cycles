@@ -2,9 +2,9 @@
 
 All notable changes to **cuscuton-cycles** will be documented in this file.
 
-## [Unreleased]
+## [0.4.0] - 2026-12-13
 
-This section supersedes the numerical claims in the historical release notes below. See the [pre-fix audit](docs/AUDIT_2026-12-13_RU.md) and [current scientific scope](docs/SCIENTIFIC_STATUS.md). All six JSON references and the three figures have been regenerated. No new release is implied.
+This section supersedes the numerical claims in the historical release notes below. See the [pre-fix audit](docs/AUDIT_2026-12-13_RU.md) and [current scientific scope](docs/SCIENTIFIC_STATUS.md). All six JSON references and the three figures have been regenerated. Version 0.3.0 below was never tagged or released; its changes ship with this version.
 
 ### Physics and numerical corrections
 
@@ -13,6 +13,8 @@ This section supersedes the numerical claims in the historical release notes bel
 - **V2–V3:** Specify the constant-$\phi$ foliation and distinguish the two $H=0$ dispersion coefficients. Use the actual mode and bounce scale factor for the CMB pivot and report final-slice dependence. Require a validated V2 spectrum in V3. Correct the sign of the comoving-density term, compare lattice resolutions and separate input bounds from numerical tests.
 - **V4 background:** Fit the field density and equality simultaneously, refit six slopes and fix the local equation-of-state intercept. Locate epochs and the radiation peak using dense output. Track the full homogeneous return state and distinguish solver failure from exhaustion of the integration interval. The recalibrated cycle gives $\Delta N=72.6770$, 54.1090 radiation + matter e-folds and $T_{\rm reh}=4.14537\times10^{10}$ GeV.
 - **V4 interpretation:** Integrate an explicit conditional GW spectrum, compare two slopes and intersect the temperature bounds with the sampled cycle criteria. Recompute all 12 two-field rows with step refinement and one consistent filter. The eight points with $A_{\rm turn}\le0.8$ span $f_{\rm NL}=[-6.807,+5.672]$.
+- **V4 refitted couplings:** Refit $V_{\rm DE}$ and $f_{\rm mat}$ at 11 reheating couplings instead of testing only whether fixed inputs keep their calibration. Nine pass, $c_{\Gamma,r}=3\times10^{-11}$–$8\times10^{-8}$, $T_{\rm reh}=2.33\times10^8$–$8.65\times10^{10}$ GeV.
+- **V4 return map:** Add 13 starts across the field period and a local displacement test. A phase shift of 0.3 falls below $10^{-6}$ in one cycle. New JSON keys: `period_coverage_runs`, `local_return_map`, `refitted_coupling_scan`.
 - **V4 turnaround:** Keep the background fluid densities, measure the constraint and integrate both scalar basis solutions. The largest sampled instantaneous singular value is 47.87, not an asymptotic WKB gain. Endpoint adiabaticity, exit-time sensitivity and missing perturbation sectors are explicit.
 
 ### Verification and artifacts

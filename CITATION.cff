@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/infosave2007/cuscuton-cycles"
 doi: 10.5281/zenodo.25151442
 license: MIT
-version: "0.3.0"
+version: "0.4.0"
 date-released: "2026-12-13"
 keywords:
   - cyclic-cosmology

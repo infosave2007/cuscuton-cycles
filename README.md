@@ -11,7 +11,7 @@ This repository contains six reproducible calculations in cyclic cosmology. The 
 
 There are **two distinct models**. A periodic scalar drives the Hot Big Bang background in V4. A separate two-field potential is used for conversion estimates in V2, V3 and section 3 of V4. No simulation evolves both together. The EFT scale $\rho_c=E_b^4$ is a free input, independent of legacy NVG/VMF scales.
 
-[Changes since the audit](CHANGELOG.md#unreleased) · [Original audit (Russian)](docs/AUDIT_2026-12-13_RU.md) · [V4 results](verification/research_lqc_cuscuton_v4_hot_big_bang.json)
+[Changes since the audit](CHANGELOG.md#040---2026-12-13) · [Original audit (Russian)](docs/AUDIT_2026-12-13_RU.md) · [V4 results](verification/research_lqc_cuscuton_v4_hot_big_bang.json)
 
 ## Reproduce the results
 
@@ -56,7 +56,7 @@ For $\dot\Psi>0$ the future-directed normal is $u_\mu=-\partial_\mu\Psi/\sqrt{2X
 | $T_{\rm reh}$ at $\Omega_r=1/2$, GeV | $4.520\times10^{10}$ | $4.145\times10^{10}$ |
 | Peak temperature, GeV | $1.255\times10^{14}$ | $1.202\times10^{14}$ |
 
-Both temperatures use the **radiation density** and assume prompt thermalization. Radiation and matter dominate for 46.256 and 7.853 e-folds respectively on cycle 5. By cycle 3 the seven tested starts agree within tolerance in bounce phase, field velocity, both fluid densities and net expansion. For $\phi_0=-1.31$, the net first-cycle growth is **negative**.
+Both temperatures use the **radiation density** and assume prompt thermalization. Radiation and matter dominate for 46.256 and 7.853 e-folds respectively on cycle 5. By cycle 3 the seven tested starts agree within tolerance in bounce phase, field velocity, both fluid densities and net expansion. For $\phi_0=-1.31$, the net first-cycle growth is **negative**. Thirteen further starts spread over the full field period ($\dot\phi>0$, no initial fluids) reach the same cycle. Near the cycle, a phase displacement of 0.3 shrinks to below $10^{-6}$ after one bounce-to-bounce map. This is a numerical test of sampled states, not a proof of a global attractor.
 
 ![Five cycles: densities and changes in the dominant component](docs/figures/hbb_5cycle_evolution.png)
 
@@ -67,7 +67,8 @@ Both temperatures use the **radiation density** and assume prompt thermalization
 - **Turnaround.** The sampled scalar modes have $Q_s>0$ but reach $\min c_s^2\simeq-20.07$. The maximum $|\zeta_1|=3.14$ for one initial state does not bound the two-basis transfer. The largest sampled singular value in instantaneous oscillator coordinates is 47.87. None of six modes passes the adiabaticity test at every endpoint. This is not an asymptotic WKB gain. Independent fluid perturbations and UV terms are not evolved.
 - **Non-Gaussianity.** At eight grid points with $A_{\rm turn}\le0.8$, the single-source $\delta N$ estimate of $f_{\rm NL}^{\rm local}$ ranges from −6.807 to +5.672. At $(c_{\rm ek},A_{\rm turn})=(8,1.2)$ it reaches +116.31. The grid cannot establish a continuous allowed region.
 - **CMB normalization.** V2 uses the actual nearest mode $k=0.00974288$ and $a_b=0.414773$. An analytic thermal history gives a shift of 57.519 e-folds. Continuing constant tilts across this interval gives $r_{\rm CMB}\simeq9.77\times10^{-59}$ or $2.28\times10^{-59}$ depending on the final slice. These are extrapolations, not directly evolved CMB modes.
-- **Gravitational waves.** The conditional $T_{\rm reh}$ interval of $4.91\times10^7$–$8.73\times10^{10}$ GeV assumes a spectral shape and peak scaling. It contains examples without a matter era. Requiring the eras, measured peak cap and original calibration as well leaves only the benchmark among 15 sampled couplings. The other parameters were not refitted in this scan.
+- **Gravitational waves.** The conditional $T_{\rm reh}$ interval of $4.91\times10^7$–$8.73\times10^{10}$ GeV assumes a spectral shape and peak scaling. It contains examples without a matter era. Requiring the eras, measured peak cap and original calibration as well leaves only the benchmark among 15 sampled couplings. The other parameters were not refitted in that scan.
+- **Refitted reheating range.** Refitting $V_{\rm DE}$ and $f_{\rm mat}$ at each coupling restores the target density and $z_{\rm eq}$. Then **nine of 11 sampled couplings pass**, from $c_{\Gamma,r}=3\times10^{-11}$ to $8\times10^{-8}$, with $T_{\rm reh}=2.33\times10^8$–$8.65\times10^{10}$ GeV. At $9\times10^{-8}$ the peak exceeds the cap. At $10^{-11}$ no tested potential amplitude gives a dark-energy era. The weak end has $w_0\simeq-0.85$ and has not been compared with survey data.
 - **Dark energy.** Six independently recalibrated slopes $c_{\rm de}=0.5$–$1.4$ give $-0.990\lesssim w_0\lesssim-0.919$ and $w_a<0$. This is a local trajectory fit, not a survey likelihood.
 
 ![Conditional temperature bounds and the two-field grid](docs/figures/observational_windows.png)
