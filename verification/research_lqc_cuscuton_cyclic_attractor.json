@@ -5,6 +5,7 @@
     "Q_s_lqc": "3*Y*(K + 3*Y)/(x*(K*(1 - x) + 3*Y*(2*Y - x + 1)))",
     "cs2_pure_GR_arbitrary_V_residual": 0,
     "cs2_massless_Quintin_Yoshida_residual": 0,
+    "Qs_cs2_general_V_arXiv_2503_01992_residual": 0,
     "cs2_lqc_general_V": "(K**2*x - K**2 - 12*K*Y**2*x - 6*K*Y**2 + 12*K*Y*x**2 - 6*K*Y*x - 6*K*Y - 12*K*g + 12*Y**3*x - 18*Y**3 + 12*Y**2*x**2 - 3*Y**2*x - 9*Y**2 - 18*Y*g)/((K + 3*Y)*(K*x - K - 6*Y**2 + 3*Y*x - 3*Y))",
     "turnaround_limit_x0_K_pos": 1,
     "turnaround_limit_x0_IR": 1,

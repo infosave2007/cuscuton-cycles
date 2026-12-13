@@ -73,6 +73,26 @@ def compute_cs2_Qs(
     return Q_s, N_over_x / D_over_x
 
 
+def published_scalar_coefficients(H, Hdot, Hddot, Y, Ydot, K):
+    """Q_s and c_s^2 for general V: Dehghani, Geshnizjani & Quintin, arXiv:2503.01992.
+
+    Transcribed from Eqs. (2.8), (2.23), (2.25) and (2.26), not from our action.
+    M_Pl=1, Y=psidot^2/2, K=k^2/a^2 and Q_s=z^2/(2a^2). Their slow-roll
+    variables require H and Hdot to be nonzero; the final ratios extend by continuity.
+    """
+    eps, eps_psi = -Hdot / H**2, Y / H**2
+    sigma = eps_psi - eps
+    eta = (Hddot / Hdot - 2 * Hdot / H) / H
+    eta_psi = (Ydot / Y - 2 * Hdot / H) / H
+    kappa = K / H**2
+    q_s = eps_psi * (kappa + 3 * eps_psi) / (kappa + (sigma + 3) * eps_psi)
+    a1 = eps_psi * (sigma + 6)
+    a2 = 3 * eps_psi**2 * (sigma + 3)
+    b1 = eps_psi * (6 + 3 * sigma + eta - eta_psi) - sigma * (6 + 2 * sigma + eta + eta_psi)
+    b2 = eps_psi * (3 * eps_psi * (3 + sigma + eta - eta_psi) - 4 * sigma * (3 + sigma) - 3 * sigma * eta)
+    return q_s, (kappa**2 + b1 * kappa + b2) / (kappa**2 + a1 * kappa + a2)
+
+
 def section1_symbolic_theorem() -> dict:
     """Derive exact general-V(phi) Q_s(K) & c_s^2(K) from ADM 2nd-order action."""
     al, th, ze, zedot, dPsi, K = sp.symbols("al th ze zedot dPsi K", real=True)
@@ -136,6 +156,11 @@ def section1_symbolic_theorem() -> dict:
     cs2_qy = (A_s * K**2 + A2_qy * K + A0_qy) / (A_s * K**2 + B2_qy * K + B0_qy)
     require(sp.simplify(cs2_general.subs(Ydot, -6 * H * Y) - cs2_qy) == 0, "Massless limit c_s^2 mismatch vs Quintin-Yoshida Eqs. 42-43")
 
+    # Control 3: general V, Hdot and Hddot against a separately published result.
+    q_dgq, cs2_dgq = published_scalar_coefficients(H, Hdot, Hddot, Y, Ydot, K)
+    require(sp.simplify(Q_s_bg - q_dgq) == 0, "Q_s mismatch vs arXiv:2503.01992 Eq. 2.25")
+    require(sp.factor(sp.together(cs2_general - cs2_dgq)) == 0, "c_s^2 mismatch vs arXiv:2503.01992 Eqs. 2.25-2.26")
+
     # Substitute exact LQC-Cuscuton law (x = rho in (0, 1], g = H * phidot * V'(phi))
     x, g = sp.symbols("x g", real=True)
     A_lqc = x * (1 - x) / 3
@@ -185,6 +210,7 @@ def section1_symbolic_theorem() -> dict:
         "Q_s_lqc": str(Q_s_target),
         "cs2_pure_GR_arbitrary_V_residual": 0,
         "cs2_massless_Quintin_Yoshida_residual": 0,
+        "Qs_cs2_general_V_arXiv_2503_01992_residual": 0,
         "cs2_lqc_general_V": str(sp.factor(cs2_lqc)),
         "turnaround_limit_x0_K_pos": int(turn_uv),
         "turnaround_limit_x0_IR": int(turn_ir),

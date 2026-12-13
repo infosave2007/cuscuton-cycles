@@ -19,6 +19,34 @@ import research_lqc_cuscuton_turnaround_closure as v1b  # noqa: E402
 import research_lqc_cuscuton_deep_closure as v1c  # noqa: E402
 
 
+class TestPublishedScalarCoefficients(unittest.TestCase):
+    """Guard the transcription of arXiv:2503.01992 used as a control in V1."""
+
+    def test_gr_limit(self) -> None:
+        H, Y, Yd, K = sp.symbols("H Y Yd K", positive=True)
+        q_s, cs2 = v1.published_scalar_coefficients(H, -Y, -Yd, Y, Yd, K)
+        self.assertEqual(sp.simplify(q_s - Y / H**2), 0)
+        self.assertEqual(sp.simplify(cs2 - 1), 0)
+
+    def test_matches_lqc_kernel_with_potential(self) -> None:
+        for x, Y, g, K in ((0.3, 0.2, 0.07, 1.5), (0.8, 0.5, -0.04, 0.02), (0.05, 0.4, 0.1, 30.0)):
+            for sign in (1, -1):  # expansion and contraction
+                with self.subTest(x=x, sign=sign):
+                    H = sign * math.sqrt(x * (1 - x) / 3)
+                    Yd = -6 * H * Y - g / H
+                    Hd = -Y * (1 - 2 * x)
+                    Hdd = -Yd * (1 - 2 * x) - 12 * H * Y**2
+                    expected = v1.compute_cs2_Qs(x, Y, g, K)
+                    for got, ours in zip(v1.published_scalar_coefficients(H, Hd, Hdd, Y, Yd, K), expected):
+                        self.assertAlmostEqual(got / ours, 1.0, places=9)
+
+    def test_wrong_background_is_detected(self) -> None:
+        args = [0.3, -0.1, 0.05, 0.2, -0.4, 1.5]
+        reference = v1.published_scalar_coefficients(*args)[1]
+        args[2] *= 1.1  # Hddot enters c_s^2 only
+        self.assertGreater(abs(v1.published_scalar_coefficients(*args)[1] - reference), 1e-4)
+
+
 class TestBounceEvents(unittest.TestCase):
     def test_skipped_or_duplicate_bounce_rejected(self) -> None:
         for phases in ([0, 1, 3], [0, 1, 1], [0, 1, 0]):
