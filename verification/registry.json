@@ -61,7 +61,7 @@
       "output_json": "verification/research_lqc_cuscuton_v4_hot_big_bang.json",
       "report_ru": "research_notes/LQC_CUSCUTON_V4_HOT_BIG_BANG_RU.md",
       "status": "numerical_benchmark",
-      "summary": "Five cycles; independently fitted density and equality for six slopes. Event-based temperatures, a conditional GW integral, a separate two-field grid and scalar transfer on a homogeneous fluid background."
+      "summary": "Five cycles; 20 sampled starts and a local return-map test; independently fitted density and equality for six slopes and 11 reheating couplings. Event-based temperatures, a conditional GW integral, a separate two-field grid and scalar transfer on a homogeneous fluid background."
     }
   ]
 }

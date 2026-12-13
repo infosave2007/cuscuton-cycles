@@ -88,6 +88,28 @@ class TestBackground(unittest.TestCase):
         self.assertTrue(all(row["in_conditional_temperature_window"] for row in rows))
         self.assertEqual(result["sampled_c_gam_r_passing"], [3e-8])
 
+    def test_displaced_phase_is_forgotten_in_one_cycle(self):
+        phase = self.cycle["phi_bounce_mod_P"]
+        for shift in (-0.2, 0.2):
+            with self.subTest(shift=shift):
+                first, second = v4.simulate_hbb_cycles(n_cycles=2, phi0_shift=phase + shift)["cycles"]
+                self.assertNotAlmostEqual(first["dN_total"], self.cycle["dN_total"], places=3)
+                self.assertLess(abs(first["phi_bounce_mod_P"] - phase), v4.RETURN_PHASE_TOL)
+                v4.check_return_map(second, self.cycle)
+
+    def test_refit_restores_targets_away_from_the_benchmark(self):
+        raw = v4.simulate_hbb_cycles(n_cycles=2, c_gam_r=1e-9)["cycles"][-1]
+        self.assertGreater(abs(raw["rho_phi_today"] / v4.RHO_DE_TARGET - 1), 0.1)
+        amplitude, branching, fitted = v4.calibrate_hbb(c_gam_r=1e-9)
+        self.assertNotAlmostEqual(amplitude / v4.V_DE_BENCH, 1.0, places=1)
+        self.assertNotAlmostEqual(branching / v4.F_MAT_BENCH, 1.0, places=1)
+        self.assertAlmostEqual(fitted["rho_phi_today"] / v4.RHO_DE_TARGET, 1.0, places=5)
+        self.assertAlmostEqual(fitted["z_eq_est"], v4.Z_EQ_TARGET, delta=0.01)
+
+    def test_weak_coupling_without_de_era_is_reported(self):
+        with self.assertRaises(v4.NoDarkEnergyToday):
+            v4.calibrate_hbb(c_gam_r=1e-11)
+
     def test_unscreened_background_cannot_define_screening_entrance(self):
         with self.assertRaisesRegex(ValueError, "requires IR screening"):
             v4.simulate_hbb_cycles(use_ir_screening=False, capture_turnaround=True)

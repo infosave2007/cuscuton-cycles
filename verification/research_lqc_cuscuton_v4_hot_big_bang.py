@@ -45,6 +45,8 @@ Z_EQ_TARGET = 3413.6
 # Parameters of the potential, not measured densities. See calibrate_hbb().
 V_DE_BENCH = 1.15714313e-111
 F_MAT_BENCH = 2.52529848e-24
+# Bounce-phase accuracy demanded one cycle after a displaced start.
+RETURN_PHASE_TOL = 1e-6
 
 
 # ---------------------------------------------------------------------------
@@ -520,27 +522,34 @@ def simulate_hbb_cycles(
     return out
 
 
-def calibrate_hbb(c_de: float) -> tuple[float, float, dict]:
+class NoDarkEnergyToday(RuntimeError):
+    """The trajectory has no post-equality crossing of the target DE fraction."""
+
+
+def calibrate_hbb(c_de: float = 1.3, c_gam_r: float = 3e-8,
+                  guess: tuple[float, float] = (V_DE_BENCH, F_MAT_BENCH)) -> tuple[float, float, dict]:
     """Match absolute DE density and equality on cycle 2, not just the DE fraction.
 
     At fixed radiation injection, matter dilution gives 1+z_eq proportional
     to f_mat^(4/3) rho_today^(-1/3). Use that scaling to propose updates
     and check both targets on a freshly integrated trajectory.
     """
-    amplitude, branching = V_DE_BENCH, F_MAT_BENCH
-    for _ in range(8):
-        run = simulate_hbb_cycles(V_DE=amplitude, f_mat=branching, c_de=c_de,
+    label = f"c_de={c_de}, c_gam_r={c_gam_r}"
+    amplitude, branching = guess
+    for _ in range(12):
+        run = simulate_hbb_cycles(V_DE=amplitude, f_mat=branching, c_de=c_de, c_gam_r=c_gam_r,
                                   n_cycles=2, extract_w0_wa=True)
-        require(run["closed"], f"Calibration failed at c_de={c_de}: {run}")
+        require(run["closed"], f"Calibration failed at {label}: {run}")
         last = run["cycles"][-1]
-        require(last["rho_phi_today"] is not None, f"No matter/DE transition at c_de={c_de}")
+        if last["rho_phi_today"] is None:
+            raise NoDarkEnergyToday(f"No matter/DE transition at {label}")
         density = last["rho_phi_today"] / RHO_DE_TARGET
         redshift = (1 + last["z_eq_est"]) / (1 + Z_EQ_TARGET)
         if max(abs(density - 1), abs(redshift - 1)) < 1e-6:
             return amplitude, branching, last
         amplitude /= density
         branching /= redshift**0.75 * density**0.25
-    raise RuntimeError(f"Calibration did not converge at c_de={c_de}")
+    raise RuntimeError(f"Calibration did not converge at {label}")
 
 
 def check_return_map(cycle: dict, reference: dict) -> None:
@@ -551,6 +560,32 @@ def check_return_map(cycle: dict, reference: dict) -> None:
     for key in ("phidot_bounce", "rho_r_bounce", "rho_m_bounce"):
         require(cycle[key] > 0 and math.isclose(cycle[key], reference[key], rel_tol=1e-5),
                 f"Return map mismatch for {key}: {cycle[key]} vs {reference[key]}")
+
+
+def local_return_map_test(reference: dict) -> dict:
+    """Displace the periodic bounce state and measure what survives.
+
+    On the constraint with phidot > 0 the free data are phase and fluids.
+    The surviving phase error is at integrator accuracy, so only an upper
+    bound on the contraction is reported. Matter at H=0 is not displaced.
+    """
+    phase = reference["phi_bounce_mod_P"]
+    rows = []
+    for d_phi, rho_r0 in [(-0.3, 0.0), (-0.1, 0.0), (-0.01, 0.0), (0.01, 0.0), (0.1, 0.0), (0.3, 0.0), (0.0, 1e-6)]:
+        run = simulate_hbb_cycles(n_cycles=2, phi0_shift=phase + d_phi, rho_r0=rho_r0)
+        require(run["closed"], f"Local return failed at {(d_phi, rho_r0)}: {run}")
+        first, second = run["cycles"]
+        error = abs(first["phi_bounce_mod_P"] - phase)
+        require(error < RETURN_PHASE_TOL, f"Phase displacement survived at {(d_phi, rho_r0)}: {error}")
+        check_return_map(second, reference)
+        rows.append({"delta_phi": d_phi, "rho_r0": rho_r0, "dN_cycle1": first["dN_total"],
+                     "phase_error_after_one_cycle": error})
+    return {
+        "phase_tolerance": RETURN_PHASE_TOL,
+        "phase_contraction_factor_upper_bound": RETURN_PHASE_TOL / max(abs(r["delta_phi"]) for r in rows),
+        "runs": rows,
+        "scope": "Sampled displacements of one homogeneous cycle with phidot > 0; not a proof or a perturbation test.",
+    }
 
 
 def section1_hot_big_bang_attractor() -> dict:
@@ -597,6 +632,15 @@ def section1_hot_big_bang_attractor() -> dict:
             }
         )
 
+    # The same test over one full field period (the other starts are above).
+    period_runs = []
+    for phi0_s in [-17.5, -15.0, -12.5, -7.5, -5.0, -2.5, 2.5, 5.0, 7.5, 12.5, 15.0, 17.5, 20.0]:
+        run = simulate_hbb_cycles(n_cycles=3, phi0_shift=phi0_s)
+        require(run["closed"], f"Period scan failed at phi0={phi0_s}: {run}")
+        check_return_map(run["cycles"][-1], c2)
+        period_runs.append({"phi0_shift": phi0_s, "dN_cycles_1_to_3": [c["dN_total"] for c in run["cycles"]]})
+    contraction = local_return_map_test(c2)
+
     # 10-order Reheating Stability Phase Diagram (including T_peak vs M_* audit)
     phase_scan = []
     for c_g in [4e-12, 1e-10, 1e-8, 3e-8, 7e-8, 8e-8, 9e-8, 1e-6, 1e-4, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 2.0]:
@@ -641,6 +685,8 @@ def section1_hot_big_bang_attractor() -> dict:
         "benchmark_alpha_pk": alpha_pk,
         "benchmark_5cycle_runs": bench["cycles"],
         "attractor_convergence_runs": attractor_runs,
+        "period_coverage_runs": period_runs,
+        "local_return_map": contraction,
         "reheating_phase_diagram": phase_scan,
         "min_Psidot_turnaround_all_cycles": min_psidot_all,
         "max_bounce_H_or_rho_err": max_b_err,
@@ -773,6 +819,63 @@ def check_reheating_samples(background: dict, estimates: dict) -> dict:
         "criteria": "Fixed benchmark inputs; HBB eras, density (relative 1e-6), equality (absolute 0.01), "
                     "measured peak and conditional slope-3 temperature window.",
         "sampled_c_gam_r_passing": accepted,
+    }
+
+
+def refit_reheating_scan(estimates: dict) -> dict:
+    """Refit density and equality at each coupling, then apply the same temperature tests.
+
+    Unlike the fixed-input scan, every calibrated row describes a cycle with
+    the target density and equality. Each fit starts from its neighbour.
+    """
+    bounds = next(row for row in estimates["E_b_scan"] if row["E_b_GeV"] == E_B_BENCH_GEV)
+    rows = []
+
+    def test(c_gam_r, guess):
+        amplitude, branching, c2 = calibrate_hbb(c_gam_r=c_gam_r, guess=guess)
+        checks = {
+            "eras_present": c2["N_matter"] > 5.0 and c2["N_dark_energy"] > 1.0,
+            "peak_below_0p2_Mstar": c2["T_peak_GeV"] < 0.2 * M_STAR_MAX_GEV,
+            "above_GW_bound_slope3": c2["T_reh_GeV"] > bounds["T_reh_min_BBN_GeV"],
+            "above_GW_bound_slope1": c2["T_reh_GeV"] > bounds["T_reh_min_BBN_slope1_GeV"],
+        }
+        rows.append({
+            "c_gam_r": c_gam_r, "V_DE_over_rho_c": amplitude, "f_mat": branching,
+            "rho_phi_today": c2["rho_phi_today"], "z_eq_est": c2["z_eq_est"],
+            "dN_total": c2["dN_total"], "N_radiation": c2["N_radiation"],
+            "N_matter": c2["N_matter"], "N_DE": c2["N_dark_energy"],
+            "T_reh_GeV": c2["T_reh_GeV"], "T_peak_GeV": c2["T_peak_GeV"],
+            "w0": c2["w0"], "wa": c2["wa"],
+            "phi_freeze_mod_P": c2["phi_freeze_mod_P"], **checks, "passes": all(checks.values()),
+        })
+        return amplitude, branching
+
+    start = test(3e-8, (V_DE_BENCH, F_MAT_BENCH))
+    guess = start
+    for c_gam_r in (1e-8, 3e-9, 1e-9, 3e-10, 1e-10, 3e-11):
+        guess = test(c_gam_r, guess)
+    guess = start
+    for c_gam_r in (7e-8, 8e-8, 9e-8, 1e-6):
+        guess = test(c_gam_r, guess)
+    rows.sort(key=lambda row: row["c_gam_r"])
+
+    # At weaker coupling the field freezes far past the potential crest. No amplitude in
+    # this range gives a matter era followed by Omega_phi = 0.69.
+    weak, amplitudes = 1e-11, [1e-112, 1e-110, 1e-108, 1e-106, 1e-104]
+    for amplitude in amplitudes:
+        run = simulate_hbb_cycles(V_DE=amplitude, f_mat=rows[0]["f_mat"], c_gam_r=weak, n_cycles=2)
+        require(run["closed"], f"Weak-coupling probe failed at V_DE={amplitude}: {run}")
+        require(run["cycles"][-1]["rho_phi_today"] is None, f"Unexpected DE era at c_gam_r={weak}")
+    accepted = [row["c_gam_r"] for row in rows if row["passes"]]
+    return {
+        "criteria": "Refitted V_DE and f_mat at fixed E_b, c_de and x_s/x_today; HBB eras, measured peak "
+                    "below 0.2 M_*, T_reh above the conditional GW bounds for slopes 3 and 1. "
+                    "w0 and wa are reported, not filtered.",
+        "rows": rows,
+        "sampled_c_gam_r_passing": accepted,
+        "T_reh_range_passing_GeV": [min(r["T_reh_GeV"] for r in rows if r["passes"]),
+                                    max(r["T_reh_GeV"] for r in rows if r["passes"])],
+        "no_DE_era_probe": {"c_gam_r": weak, "f_mat": rows[0]["f_mat"], "V_DE_over_rho_c": amplitudes},
     }
 
 
@@ -1219,6 +1322,9 @@ def main() -> None:
     combined = check_reheating_samples(s1, s2)
     require(3e-8 in combined["sampled_c_gam_r_passing"], "Benchmark failed joint reheating checks")
     s2["sampled_intersection"] = combined
+    refit = refit_reheating_scan(s2)
+    require(3e-8 in refit["sampled_c_gam_r_passing"], "Benchmark failed the refitted scan")
+    s2["refitted_coupling_scan"] = refit
     s2["ln_a0_over_ab_thermal_estimate"] = compute_cmb_pivot_efolds(
         E_B_BENCH_GEV, c5["T_reh_GeV"])["ln_a0_over_ab"]
     s2["ln_a0_over_ab_cycle5"] = c5["N_today"]
@@ -1263,6 +1369,11 @@ def main() -> None:
             f"  E_b={r['E_b_GeV']:.1e} GeV | M_*/H_b={r['M_star_over_H_b']:5.1f}x | "
             f"peak-limited=[{r['T_reh_min_BBN_GeV']:.2e}, {r['T_reh_max_peak_EFT_GeV']:.2e}] ({r['open_decades_T_reh_peak_limited']:.2f} dec) | valid={r['valid_semiclassical_eft']}"
         )
+
+    print("  Refitted density and equality at each coupling:")
+    for r in refit["rows"]:
+        print(f"    c_gam={r['c_gam_r']:.1e}: T_reh={r['T_reh_GeV']:.2e}, T_pk={r['T_peak_GeV']:.2e} GeV, "
+              f"DE={r['N_DE']:.2f}, w0={r['w0']:.4f}, wa={r['wa']:.4f} | passes={r['passes']}")
 
     print("\n=== 3. COVARIANT 2-FIELD (c_ek, A_turn) BAND & DELTA-N CROSS-CHECK ===")
     print(f"  Benchmark thermal estimate dN_pivot(k=0.01 -> k_CMB) = {s3['benchmark_dN_pivot']:.2f}")

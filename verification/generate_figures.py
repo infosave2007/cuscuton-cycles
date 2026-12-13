@@ -198,6 +198,12 @@ def make_observational_windows_figure(v4_data: dict, metadata: dict[str, str]) -
         ax1.loglog(eb, [r[key] for r in scan], style, color=color, lw=1.8, ms=4.5, label=label)
     ax1.axvline(s2["E_b_max_for_Hb_lt_Mstar_GeV"], color=RED, ls=":", lw=1.6,
                 label=r"$H_b=M_*^{\max}$")
+    refit = s2["refitted_coupling_scan"]["rows"]
+    for passes, marker, color, label in [(True, "o", INK, "Refitted cycles, pass"),
+                                         (False, "x", RED, "Refitted cycles, fail")]:
+        temps = [r["T_reh_GeV"] for r in refit if r["passes"] == passes]
+        ax1.scatter([s1["benchmark_E_b_GeV"]] * len(temps), temps, color=color, marker=marker, s=20,
+                    zorder=5, label=label)
     ax1.scatter(s1["benchmark_E_b_GeV"], s1["benchmark_5cycle_runs"][-1]["T_reh_GeV"],
                 color=INK, marker="*", s=145, zorder=6, label="V4 benchmark")
     ax1.set_xlabel(r"Bounce scale $E_b=\rho_c^{1/4}$ (GeV)")
