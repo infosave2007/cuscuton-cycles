@@ -491,7 +491,7 @@ class ModulatedCycle(v6.FullCycle):
         return out
 
 
-def section4_low_multipoles(ref: dict, scales: dict) -> dict:
+def low_multipoles(ref: dict, scales: dict) -> dict:
     """Instant recombination at z=1090, then free streaming in the V6 potentials."""
     grid = ref["N_today"] - math.log(1091) * np.linspace(1, 0, 121)
     ratios = np.geomspace(0.003, 60.0, 60)
@@ -531,8 +531,6 @@ def section4_low_multipoles(ref: dict, scales: dict) -> dict:
         weight = f_sky * (2 * ell + 1)
         shift += weight * (observed * (1 / modulated - 1 / plain) + math.log(modulated / plain))
         spread += weight * (plain / modulated - 1 + math.log(modulated / plain))
-    require(abs(rows[0]["D_adiabatic_muK2"] / 1016.73 - 1) < 0.05, f"Adiabatic quadrupole: {rows[0]}")
-    require(abs(rows[-1]["ratio"] - 1) < 0.01, f"Modulation leaks to small scales: {rows[-1]}")
     return {
         "zeta_today_over_zeta_radiation_superhorizon": [float(q) for q in late[0]],
         "multipoles": rows,
@@ -541,6 +539,15 @@ def section4_low_multipoles(ref: dict, scales: dict) -> dict:
         "note": ("Instant recombination, perfect-fluid radiation, no reionization or polarization. Chi-square uses a "
                  "Gaussian full-sky likelihood with f_sky=0.86, not the Planck likelihood. Same A_s and n_s in both columns."),
     }
+
+
+def section4_low_multipoles(ref: dict, scales: dict) -> dict:
+    """V4 benchmark, checked against the standard-cosmology quadrupole."""
+    out = low_multipoles(ref, scales)
+    rows = out["multipoles"]
+    require(abs(rows[0]["D_adiabatic_muK2"] / 1016.73 - 1) < 0.05, f"Adiabatic quadrupole: {rows[0]}")
+    require(abs(rows[-1]["ratio"] - 1) < 0.01, f"Modulation leaks to small scales: {rows[-1]}")
+    return out
 
 
 def main() -> None:

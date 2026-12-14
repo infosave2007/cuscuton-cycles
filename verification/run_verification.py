@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Canonical verification front door for cuscuton-cycles (V1-V7).
+"""Canonical verification front door for cuscuton-cycles (V1-V8).
 
 Run the selected solvers in dependency order, always in a fresh directory.
 In --check mode compare with the committed references. Otherwise publish
@@ -31,7 +31,7 @@ FIGURES_DIR = ROOT / "docs" / "figures"
 
 
 # The registry provides descriptions, not arbitrary programs to execute. Its
-# ordered identities also enforce the dependency of V3 on the V2 artifact.
+# ordered identities also enforce that V3 follows V2 and V8 follows V4.
 # Each entry identifies a required non-empty section of the corresponding JSON.
 MODULE_SECTIONS = {
     "v1_cyclic_attractor": "symbolic_theorem",
@@ -43,6 +43,7 @@ MODULE_SECTIONS = {
     "v5_turnaround": "section3_nonlinear_turnaround",
     "v6_full_cycle": "section2_full_cycles",
     "v7_origin_structure": "section2_spectrum",
+    "v8_data_comparison": "section4_likelihood_fits",
 }
 
 # Round-off diagnostics fluctuate between integrator builds. They are
@@ -225,6 +226,7 @@ def run_unit_tests(env: dict[str, str]) -> float:
         "test_v5.py",
         "test_v6.py",
         "test_v7.py",
+        "test_v8.py",
     ):
         require((VERIFICATION_DIR / name).is_file(), f"Missing unit tests: {name}")
     t0 = time.time()
@@ -277,6 +279,9 @@ def run_modules(
             # --only v3 uses the committed V2. A full run must use its freshly generated V2.
             v2_dir = output_dir if any(r["id"] == "v2_complete" for r in results) else VERIFICATION_DIR
             read_artifact(v2_dir / "research_lqc_cuscuton_v2_complete.json", "v2_complete")
+        if m["id"] == "v8_data_comparison":
+            v4_dir = output_dir if any(r["id"] == "v4_hot_big_bang" for r in results) else VERIFICATION_DIR
+            read_artifact(v4_dir / "research_lqc_cuscuton_v4_hot_big_bang.json", "v4_hot_big_bang")
 
         t0 = time.time()
         proc = subprocess.run(

@@ -7,7 +7,7 @@
 
 **Русская версия:** [README_RU.md](README_RU.md) · **Scientific Status & Audit Trail:** [docs/SCIENTIFIC_STATUS.md](docs/SCIENTIFIC_STATUS.md) · **Verification Registry:** [verification/registry.json](verification/registry.json)
 
-This repository contains nine reproducible calculations in cyclic cosmology. The main numerical result is **five consecutive cycles of a homogeneous model** with radiation and matter. After the first transient, the net change in $\ln a$ and the bounce phase repeat to numerical tolerance. This is not a proof of a global attractor or stability under inhomogeneous perturbations.
+This repository contains ten reproducible calculations in cyclic cosmology. The main numerical result is **five consecutive cycles of a homogeneous model** with radiation and matter. After the first transient, the net change in $\ln a$ and the bounce phase repeat to numerical tolerance. This is not a proof of a global attractor or stability under inhomogeneous perturbations.
 
 There are **two distinct models**. A periodic scalar drives the Hot Big Bang background in V4. A separate two-field potential is used for conversion estimates in V2, V3 and section 3 of V4. No simulation evolves both together. The EFT scale $\rho_c=E_b^4$ is a free input, independent of legacy NVG/VMF scales.
 
@@ -25,7 +25,7 @@ python -m pip check
 python verification/run_verification.py --check
 ```
 
-`--check` runs unit tests and all nine calculations in a temporary directory. It compares results to the working tree's JSON references without overwriting them. Allow several minutes. A filtered `--only` run skips unit tests; running V3 alone requires the V2 reference.
+`--check` runs unit tests and all ten calculations in a temporary directory. It compares results to the working tree's JSON references without overwriting them. Allow several minutes. A filtered `--only` run skips unit tests; running V3 alone requires the V2 reference, and V8 the V4 reference.
 
 ```bash
 python -m unittest discover -s verification -p 'test_*.py' -v
@@ -69,11 +69,14 @@ Both temperatures use the **radiation density** and assume prompt thermalization
 - **Spectrum source (assumed extension).** V7 adds a light field whose kinetic factor follows the V4 trough. Its tilt is $n_s=0.986$ before tuning; 0.965 needs a 1% change in the exponent, and the observed amplitude needs a modulation $g=0.36$. The extension also needs damping between cycles and perturbs dark energy on superhorizon scales. This raises the CMB quadrupole by 23%, well within cosmic variance, so low-multipole Planck temperature data neither exclude nor favour it. With the calibrated spectrum $\sigma_8=0.83$.
 - **Non-Gaussianity.** At eight grid points with $A_{\rm turn}\le0.8$, the single-source $\delta N$ estimate of $f_{\rm NL}^{\rm local}$ ranges from −6.807 to +5.672. At $(c_{\rm ek},A_{\rm turn})=(8,1.2)$ it reaches +116.31. The grid cannot establish a continuous allowed region.
 - **CMB normalization.** V2 uses the actual nearest mode $k=0.00974288$ and $a_b=0.414773$. An analytic thermal history gives a shift of 57.519 e-folds. Continuing constant tilts across this interval gives $r_{\rm CMB}\simeq9.77\times10^{-59}$ or $2.28\times10^{-59}$ depending on the final slice. These are extrapolations, not directly evolved CMB modes.
-- **Gravitational waves.** The conditional $T_{\rm reh}$ interval of $4.91\times10^7$–$8.73\times10^{10}$ GeV assumes a spectral shape and peak scaling. It contains examples without a matter era. Requiring the eras, measured peak cap and original calibration as well leaves only the benchmark among 15 sampled couplings. The other parameters were not refitted in that scan.
-- **Refitted reheating range.** Refitting $V_{\rm DE}$ and $f_{\rm mat}$ at each coupling restores the target density and $z_{\rm eq}$. Then **nine of 11 sampled couplings pass**, from $c_{\Gamma,r}=3\times10^{-11}$ to $8\times10^{-8}$, with $T_{\rm reh}=2.33\times10^8$–$8.65\times10^{10}$ GeV. At $9\times10^{-8}$ the peak exceeds the cap. At $10^{-11}$ no tested potential amplitude gives a dark-energy era. The weak end has $w_0\simeq-0.85$ and has not been compared with survey data.
-- **Dark energy.** Six independently recalibrated slopes $c_{\rm de}=0.5$–$1.4$ give $-0.990\lesssim w_0\lesssim-0.919$ and $w_a<0$. This is a local trajectory fit, not a survey likelihood.
+- **Gravitational waves.** V8 computes them directly and **corrects V4**: the energy is 205 times the postulated value. $\Delta N_{\rm eff}<0.3$ requires $T_{\rm reh}>2.7\times10^9$ GeV; the benchmark passes with $\Delta N_{\rm eff}=0.008$. The earlier conditional $T_{\rm reh}$ interval of $4.91\times10^7$–$8.73\times10^{10}$ GeV assumes a spectral shape and peak scaling. It contains examples without a matter era. Requiring the eras, measured peak cap and original calibration as well leaves only the benchmark among 15 sampled couplings. The other parameters were not refitted in that scan.
+- **Refitted reheating range.** Refitting $V_{\rm DE}$ and $f_{\rm mat}$ at each coupling restores the target density and $z_{\rm eq}$. Then nine of 11 sampled couplings pass the V4 criteria, but only **six**, $10^{-9}$ to $8\times10^{-8}$, with the V8 gravitons. The nine span $c_{\Gamma,r}=3\times10^{-11}$ to $8\times10^{-8}$, with $T_{\rm reh}=2.33\times10^8$–$8.65\times10^{10}$ GeV. At $9\times10^{-8}$ the peak exceeds the cap. At $10^{-11}$ no tested potential amplitude gives a dark-energy era. The weak end has $w_0\simeq-0.85$ and has not been compared with survey data.
+- **Dark energy.** Six independently recalibrated slopes $c_{\rm de}=0.5$–$1.4$ give $-0.990\lesssim w_0\lesssim-0.919$ and $w_a<0$. This is a local trajectory fit. Against Planck and DESI DR2 the benchmark is worse than ΛCDM by $\Delta\chi^2=1.8$.
+- **Strong screening and data.** With $x_s$ 1.3–2.3 times the present $3H^2$, the inferred $w$ crosses −1 at $z\simeq0.3$–0.6 without a ghost, and the cycle still closes. Two fitted parameters give $\Delta\chi^2=-10.2$ for Planck + DESI and −4.6 to −16.5 with different supernova samples, nominally 1.6–3.7σ. The value of $x_s$ is unexplained, and the V7 spectrum source fits this variant less well.
 
 ![Conditional temperature bounds and the two-field grid](docs/figures/observational_windows.png)
+
+The left panel uses the V4 spectrum. The V8 calculation puts the lower bound at $E_b=2.20\times10^{16}$ GeV at $2.7\times10^9$ GeV, which excludes the three lowest passing reheating points shown.
 
 ## Verification map
 
@@ -88,5 +91,6 @@ Both temperatures use the **radiation density** and assume prompt thermalization
 | [V5](research_notes/LQC_CUSCUTON_V5_TURNAROUND_RU.md) | Turnaround with radiation and matter, physical curvature, nonlinear plane-symmetric evolution |
 | [V6](research_notes/LQC_CUSCUTON_V6_FULL_CYCLE_RU.md) | Perturbations through complete V4 cycles with reheating; tree-level quantum estimate |
 | [V7](research_notes/LQC_CUSCUTON_V7_ORIGIN_STRUCTURE_RU.md) | One-loop size, assumed second-field source of the spectrum, spherical collapse and halos |
+| [V8](research_notes/LQC_CUSCUTON_V8_DATA_COMPARISON_RU.md) | Strong screening, comparison with Planck, DESI and supernovae, relic gravitons |
 
 [Scripts and JSON](verification/registry.json) · [Scope and references](docs/SCIENTIFIC_STATUS.md) · [Citation](CITATION.cff) · [MIT](LICENSE)
