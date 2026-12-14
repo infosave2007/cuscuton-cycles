@@ -25,7 +25,7 @@ python -m pip check
 python verification/run_verification.py --check
 ```
 
-`--check` runs unit tests and all ten calculations in a temporary directory. It compares results to the working tree's JSON references without overwriting them. Allow several minutes. A filtered `--only` run skips unit tests; running V3 alone requires the V2 reference, and V8 the V4 reference.
+`--check` runs unit tests and all eleven calculations in a temporary directory. It compares results to the working tree's JSON references without overwriting them. Allow several minutes. A filtered `--only` run skips unit tests; running V3 alone requires the V2 reference, and V8 the V4 reference.
 
 ```bash
 python -m unittest discover -s verification -p 'test_*.py' -v
@@ -73,6 +73,7 @@ Both temperatures use the **radiation density** and assume prompt thermalization
 - **Refitted reheating range.** Refitting $V_{\rm DE}$ and $f_{\rm mat}$ at each coupling restores the target density and $z_{\rm eq}$. Then nine of 11 sampled couplings pass the V4 criteria, but only **six**, $10^{-9}$ to $8\times10^{-8}$, with the V8 gravitons. The nine span $c_{\Gamma,r}=3\times10^{-11}$ to $8\times10^{-8}$, with $T_{\rm reh}=2.33\times10^8$–$8.65\times10^{10}$ GeV. At $9\times10^{-8}$ the peak exceeds the cap. At $10^{-11}$ no tested potential amplitude gives a dark-energy era. The weak end has $w_0\simeq-0.85$ and has not been compared with survey data.
 - **Dark energy.** Six independently recalibrated slopes $c_{\rm de}=0.5$–$1.4$ give $-0.990\lesssim w_0\lesssim-0.919$ and $w_a<0$. This is a local trajectory fit. Against Planck and DESI DR2 the benchmark is worse than ΛCDM by $\Delta\chi^2=1.8$.
 - **Strong screening and data.** With $x_s$ 1.3–2.3 times the present $3H^2$, the inferred $w$ crosses −1 at $z\simeq0.3$–0.6 without a ghost, and the cycle still closes. Two fitted parameters give $\Delta\chi^2=-10.2$ for Planck + DESI and −4.6 to −16.5 with different supernova samples, nominally 1.6–3.7σ. The value of $x_s$ is unexplained, and the V7 spectrum source fits this variant less well.
+- **Action and parameter errors.** V9 derives the expansion law from a covariant cuscuton action and solves the model's own perturbation equations in a patched CLASS; $\Delta\chi^2$ changes by at most 0.2. The action does not select the law: other potentials $U(\Psi)$ give other laws. Full posteriors at $\delta_0=1$ give $x_s/x_0=2.2\pm0.4$ for Planck + DESI, but with Pantheon+ strong and weak screening are not distinguished. Ghost-free crossing of $w=-1$ with a non-dynamical field, and its fit to DESI, are [already published](https://arxiv.org/abs/2611.17374) for VCDM.
 
 ![Conditional temperature bounds and the two-field grid](docs/figures/observational_windows.png)
 
@@ -92,5 +93,6 @@ The left panel uses the V4 spectrum. The V8 calculation puts the lower bound at 
 | [V6](research_notes/LQC_CUSCUTON_V6_FULL_CYCLE_RU.md) | Perturbations through complete V4 cycles with reheating; tree-level quantum estimate |
 | [V7](research_notes/LQC_CUSCUTON_V7_ORIGIN_STRUCTURE_RU.md) | One-loop size, assumed second-field source of the spectrum, spherical collapse and halos |
 | [V8](research_notes/LQC_CUSCUTON_V8_DATA_COMPARISON_RU.md) | Strong screening, comparison with Planck, DESI and supernovae, relic gravitons |
+| [V9](research_notes/LQC_CUSCUTON_V9_ACTION_POSTERIORS_RU.md) | Action for the expansion law, cuscuton equations in CLASS, full parameter errors, literature comparison |
 
 [Scripts and JSON](verification/registry.json) · [Scope and references](docs/SCIENTIFIC_STATUS.md) · [Citation](CITATION.cff) · [MIT](LICENSE)

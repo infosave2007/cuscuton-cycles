@@ -54,7 +54,7 @@ jobs:
       - name: Check optimized execution
         run: python -O verification/run_verification.py --only v1_cyclic_attractor --check
 
-      - name: Run unit tests and V1–V8 regression checks
+      - name: Run unit tests and V1–V9 regression checks
         shell: bash
         run: python -u verification/run_verification.py --check 2>&1 | tee regression.log
 

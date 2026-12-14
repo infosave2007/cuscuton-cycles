@@ -102,6 +102,16 @@
       "report_ru": "research_notes/LQC_CUSCUTON_V8_DATA_COMPARISON_RU.md",
       "status": "numerical_benchmark",
       "summary": "Complete cycles at parameters fitted to Planck 2018, DESI DR2 and four supernova samples; the inferred w crosses -1 without a ghost field. Growth, curvature and low multipoles there. Graviton mode functions replace the postulated V4 spectrum. The fits themselves are recorded input, produced by likelihood/fit_v8.py."
+    },
+    {
+      "order": 11,
+      "id": "v9_action_posteriors",
+      "title": "Action for the expansion law, cuscuton perturbations in CLASS and parameter errors",
+      "script": "verification/research_lqc_cuscuton_v9_action_posteriors.py",
+      "output_json": "verification/research_lqc_cuscuton_v9_action_posteriors.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V9_ACTION_POSTERIORS_RU.md",
+      "status": "numerical_benchmark",
+      "summary": "Variation of the minisuperspace action and the cuscuton potential of the screened bounce law; linear cuscuton constraint and V6 growth against a patched CLASS; w(z) over recorded MCMC posteriors for five data combinations. The posteriors are recorded input, produced by likelihood/mcmc_v9.py."
     }
   ]
 }
