@@ -144,7 +144,7 @@ class FullCycle:
         energy = [v * pi, b["Vp"] * u, dr, dm, -2 * K * z]
         flux = [v * u, qr, qm, -2 * K * s / 3]
         # Errors are measured against their effect on the curvature or the largest cancelling term.
-        ham = np.abs(sum(energy)) / (P * np.abs(z) + sum(map(np.abs, energy)))
+        ham = np.abs(sum(energy)) / (P * np.abs(z) + sum(map(np.abs, energy)) + 1e-300)
         mom = np.abs(sum(flux)) * abs(H) / (P * np.abs(z) + abs(H) * sum(map(np.abs, flux)) + 1e-300)
         entropy = 3 * dr / (4 * b["rr"]) - dm / b["rm"] if b["rr"] > 0 and b["rm"] > 0 else None
         return {**b, "zeta": z - 2 * H * K * s / (3 * P), "Phi": -(z + H * s), "entropy": entropy,
@@ -347,8 +347,8 @@ def main() -> None:
         "open_theoretical_questions": [
             "Loop corrections and the radiative stability of the cuscuton structure.",
             "Origin of observable modes that were Planckian at the previous bounce.",
-            "Primordial amplitude and tilt; the single V4 scalar does not supply the V1c two-field mechanism.",
-            "Nonlinear structure, recombination and free streaming.",
+            "A primordial spectrum within the single-scalar model (V7 adds a second field).",
+            "Recombination and free streaming (V7 treats spherical collapse).",
         ],
     }
     out_json = resolve_out_json(OUT_JSON)

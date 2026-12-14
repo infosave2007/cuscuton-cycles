@@ -82,6 +82,16 @@
       "report_ru": "research_notes/LQC_CUSCUTON_V6_FULL_CYCLE_RU.md",
       "status": "numerical_benchmark",
       "summary": "Linear scalar, radiation and matter perturbations with reheating exchange, evolved bounce to bounce over up to three V4 cycles. Tree-level vacuum amplitudes in variables regular at H=0 and the physical scale of observable modes at the previous bounce."
+    },
+    {
+      "order": 9,
+      "id": "v7_origin_structure",
+      "title": "One-loop size, an assumed spectrum source and collapsed structure",
+      "script": "verification/research_lqc_cuscuton_v7_origin_structure.py",
+      "output_json": "verification/research_lqc_cuscuton_v7_origin_structure.json",
+      "report_ru": "research_notes/LQC_CUSCUTON_V7_ORIGIN_STRUCTURE_RU.md",
+      "status": "numerical_benchmark",
+      "summary": "Scalar one-loop estimates on V4. An added light field with a kinetic factor following the V4 trough: vacuum spectrum, modulated reheating and the reset between cycles; amplitude and tilt are calibrated. Matter spectrum, spherical collapse, halo abundance and low CMB multipoles against Planck."
     }
   ]
 }

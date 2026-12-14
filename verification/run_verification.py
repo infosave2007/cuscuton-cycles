@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Canonical verification front door for cuscuton-cycles (V1-V6).
+"""Canonical verification front door for cuscuton-cycles (V1-V7).
 
 Run the selected solvers in dependency order, always in a fresh directory.
 In --check mode compare with the committed references. Otherwise publish
@@ -42,6 +42,7 @@ MODULE_SECTIONS = {
     "v4_hot_big_bang": "section1_hot_big_bang_attractor",
     "v5_turnaround": "section3_nonlinear_turnaround",
     "v6_full_cycle": "section2_full_cycles",
+    "v7_origin_structure": "section2_spectrum",
 }
 
 # Round-off diagnostics fluctuate between integrator builds. They are
@@ -223,6 +224,7 @@ def run_unit_tests(env: dict[str, str]) -> float:
         "test_v4.py",
         "test_v5.py",
         "test_v6.py",
+        "test_v7.py",
     ):
         require((VERIFICATION_DIR / name).is_file(), f"Missing unit tests: {name}")
     t0 = time.time()

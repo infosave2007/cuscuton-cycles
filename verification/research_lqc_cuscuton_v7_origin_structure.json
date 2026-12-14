@@ -1,0 +1,238 @@
+{
+  "model_status": "standalone_lqc_cuscuton_v7_assumed_chi_extension_not_NVG",
+  "section1_one_loop": {
+    "effective_hbar": 6.663384297824769e-09,
+    "maximum_over_cycle": {
+      "Coleman_Weinberg_over_energy": 6.078419964941209e-09,
+      "quartic_loop_factor": 5.658274687815161e-09,
+      "curvature_loop_over_energy": 1.9860396805562653e-10,
+      "chi_loop_over_energy": 6.3222792331135305e-09,
+      "chi_rate_over_cutoff": 0.0002964209206797785
+    },
+    "note": "Dimensional regularization, logarithm normalized at M_Pl. Power divergences, i.e. the cosmological constant problem, heavy fields, graviton and cuscuton loops are excluded. The curvature entry is a size estimate."
+  },
+  "section2_spectrum": {
+    "kinetic_exponent_shift_delta": 0.01067240826303168,
+    "n_s_without_tuning": 0.986492744885938,
+    "n_s_calibrated": 0.965,
+    "running": -0.0002584218647951886,
+    "chi_power_at_pivot": 2.6397102341726405e-07,
+    "chi_power_at_pivot_without_tuning": 6.522501644936114e-08,
+    "modulation_g_for_A_s": 0.3567726141860046,
+    "modulation_g_without_tilt_tuning": 0.7177323807866978,
+    "chi_spectrum": [
+      {
+        "k_over_k0": 0.01,
+        "chi_power": 3.698932149105305e-07
+      },
+      {
+        "k_over_k0": 1.0,
+        "chi_power": 3.176916509598423e-07
+      },
+      {
+        "k_over_k0": 100.0,
+        "chi_power": 2.713913967509169e-07
+      },
+      {
+        "k_over_k0": 10000.0,
+        "chi_power": 2.3056550530649255e-07
+      },
+      {
+        "k_over_k0": 100000000.0,
+        "chi_power": 1.6318687405411104e-07
+      }
+    ],
+    "reheating_response": {
+      "adiabatic_c_m_as_c_r_to_3_4": {
+        "dN_dlnc_radiation": 0.24999997696532716,
+        "dN_dlnc_matter": 0.2499999746794046,
+        "matter_entropy_over_zeta": 0.0
+      },
+      "equal_scaling": {
+        "dN_dlnc_radiation": 0.249999977704789,
+        "dN_dlnc_matter": 0.293907047051043,
+        "matter_entropy_over_zeta": 1.0000000891808518
+      }
+    },
+    "dN_dlnc_at_today_density": 0.7549249164425476,
+    "f_NL_local_linear_coupling": -3.3333333333333335,
+    "f_NL_local_exponential_coupling": 0.0,
+    "reset_mass_and_damping_over_H0": 30.0,
+    "reset": [
+      {
+        "k_over_k0": 0.01,
+        "ln_gain_without_damping": 226.2546118703355,
+        "ln_gain_with_damping": -931.1105313643948
+      },
+      {
+        "k_over_k0": 1.0,
+        "ln_gain_without_damping": 235.39255685532666,
+        "ln_gain_with_damping": -931.0777601748331
+      },
+      {
+        "k_over_k0": 30.0,
+        "ln_gain_without_damping": 234.40366786789886,
+        "ln_gain_with_damping": -930.2032117174831
+      }
+    ],
+    "note": "Assumed extension: exp(2b)~|V_trough|^(1+delta), c_r=c(1+g chi), matter coupling ~c_r^(3/4). zeta=(g/4) chi in the radiation and matter eras; later the shifted freeze-out of phi perturbs dark energy. f_NL=(10/3)(c c''/c'^2-1) follows from N=(ln c)/4. A_s and n_s are inputs."
+  },
+  "section3_structure": {
+    "H0_km_s_Mpc": 67.67553973037194,
+    "omega_m": 0.3099092007327964,
+    "sigma8_without_baryons": 1.1082189834534621,
+    "sigma8_with_baryon_suppression": 0.8340263334616392,
+    "transfer_difference_from_zero_baryon_formula": 0.052370395611725185,
+    "comoving_contrast_per_zeta": [
+      {
+        "k_inv_Mpc": 0.0002257413017720811,
+        "delta_m": 1.027703502037078
+      },
+      {
+        "k_inv_Mpc": 0.0007382288678037853,
+        "delta_m": 10.773256685911614
+      },
+      {
+        "k_inv_Mpc": 0.0024141876430264306,
+        "delta_m": 108.66677386955885
+      },
+      {
+        "k_inv_Mpc": 0.00789497976837533,
+        "delta_m": 947.9112842584464
+      },
+      {
+        "k_inv_Mpc": 0.025818500779383455,
+        "delta_m": 5610.493655638787
+      },
+      {
+        "k_inv_Mpc": 0.08443276639734809,
+        "delta_m": 19091.95906515056
+      },
+      {
+        "k_inv_Mpc": 0.2761156467768923,
+        "delta_m": 40907.74576686562
+      },
+      {
+        "k_inv_Mpc": 0.9029652070883244,
+        "delta_m": 66741.52916428958
+      }
+    ],
+    "nonlinear_scale_inv_Mpc": 0.16454538165317967,
+    "sigma_at_1e12_Msun": 2.2350189734073633,
+    "z_collapse_1e12_1sigma": 0.5488884006554082,
+    "z_collapse_1e12_2sigma": 2.3753581128118273,
+    "z_collapse_1e12_3sigma": 4.105496450498677,
+    "epochs": [
+      {
+        "z": 0.0,
+        "linear_collapse_threshold": 1.674998936416761,
+        "growth_relative_to_today": 1.0,
+        "halos_above_1e12_per_Mpc3": 0.0018295697453906859
+      },
+      {
+        "z": 1.0,
+        "linear_collapse_threshold": 1.683713548614696,
+        "growth_relative_to_today": 0.612076338113379,
+        "halos_above_1e12_per_Mpc3": 0.0016098035675209624
+      },
+      {
+        "z": 3.0,
+        "linear_collapse_threshold": 1.6855250675157334,
+        "growth_relative_to_today": 0.31965045586978674,
+        "halos_above_1e12_per_Mpc3": 0.00042654504176028627
+      },
+      {
+        "z": 6.0,
+        "linear_collapse_threshold": 1.6855360871392644,
+        "growth_relative_to_today": 0.18378807937283942,
+        "halos_above_1e12_per_Mpc3": 6.899967456218286e-06
+      },
+      {
+        "z": 10.0,
+        "linear_collapse_threshold": 1.6852661267363733,
+        "growth_relative_to_today": 0.11715948731758659,
+        "halos_above_1e12_per_Mpc3": 8.876581887220962e-10
+      }
+    ],
+    "note": "V6 matter is cold. Baryon suppression is the external smooth Eisenstein-Hu fit with omega_b h^2=0.0224; no acoustic peaks, massive neutrinos or gas cooling. Sheth-Tormen is an external fit to LCDM N-body runs. These are halos, not galaxies."
+  },
+  "section4_low_multipoles": {
+    "zeta_today_over_zeta_radiation_superhorizon": [
+      0.9999999019798899,
+      3.000398859255692
+    ],
+    "multipoles": [
+      {
+        "ell": 2,
+        "D_adiabatic_muK2": 1031.931265632319,
+        "D_modulated_muK2": 1268.0760618268191,
+        "D_Planck_muK2": 225.895,
+        "ratio": 1.2288377182270969
+      },
+      {
+        "ell": 3,
+        "D_adiabatic_muK2": 995.6115084032109,
+        "D_modulated_muK2": 1076.6569739205133,
+        "D_Planck_muK2": 936.92,
+        "ratio": 1.0814027005847746
+      },
+      {
+        "ell": 4,
+        "D_adiabatic_muK2": 959.4695931724017,
+        "D_modulated_muK2": 991.6387676069647,
+        "D_Planck_muK2": 692.238,
+        "ratio": 1.0335280812059906
+      },
+      {
+        "ell": 5,
+        "D_adiabatic_muK2": 933.0875091849781,
+        "D_modulated_muK2": 947.0087432462304,
+        "D_Planck_muK2": 1501.705,
+        "ratio": 1.0149195374755493
+      },
+      {
+        "ell": 6,
+        "D_adiabatic_muK2": 915.4119957772422,
+        "D_modulated_muK2": 921.8552417160822,
+        "D_Planck_muK2": 557.611,
+        "ratio": 1.0070386295663183
+      },
+      {
+        "ell": 7,
+        "D_adiabatic_muK2": 904.3587328863067,
+        "D_modulated_muK2": 907.5261956496093,
+        "D_Planck_muK2": 1152.643,
+        "ratio": 1.0035024406224216
+      },
+      {
+        "ell": 8,
+        "D_adiabatic_muK2": 898.3751963375828,
+        "D_modulated_muK2": 900.1684461028706,
+        "D_Planck_muK2": 615.846,
+        "ratio": 1.001996103379299
+      },
+      {
+        "ell": 9,
+        "D_adiabatic_muK2": 896.0691145061439,
+        "D_modulated_muK2": 897.2279452828454,
+        "D_Planck_muK2": 697.821,
+        "ratio": 1.0012932381642683
+      },
+      {
+        "ell": 10,
+        "D_adiabatic_muK2": 896.3358963656208,
+        "D_modulated_muK2": 897.0484495782729,
+        "D_Planck_muK2": 803.658,
+        "ratio": 1.0007949622630772
+      }
+    ],
+    "delta_chi2_modulated_minus_adiabatic": 0.7797614129144035,
+    "expected_delta_chi2_if_adiabatic_is_true": 0.10889708644381971,
+    "note": "Instant recombination, perfect-fluid radiation, no reionization or polarization. Chi-square uses a Gaussian full-sky likelihood with f_sky=0.86, not the Planck likelihood. Same A_s and n_s in both columns."
+  },
+  "open_theoretical_questions": [
+    "Graviton and cuscuton loops, heavy fields and the cosmological constant.",
+    "Microscopic origin of exp(2b), the modulated couplings and the damping of chi.",
+    "Baryons, neutrinos, N-body evolution and galaxy formation."
+  ]
+}
