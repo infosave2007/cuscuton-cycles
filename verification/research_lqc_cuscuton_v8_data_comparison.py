@@ -345,7 +345,8 @@ def section3_gravitons() -> dict:
               "smallest_number": float(min(numbers)),
               "delta_N_eff_direct_over_bogoliubov": total_direct / total,
               "number_direct": direct.tolist()}
-    require(checks["max_relative_difference_number_above_1e-2"] < 5e-3, f"Graviton methods differ: {checks}")
+    require(checks["max_relative_difference_number_above_1e-2"] < 5e-3 and checks["max_relative_difference_all"] < 0.1,
+            f"Graviton methods differ: {checks}")
     require(abs(total_direct / total - 1) < 2e-3, f"Graviton integrals differ: {total_direct}, {total}")
     half = [*range(0, len(spectrum), 2), len(spectrum) - 1]
     coarse = DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum)[half], exponents[half] * math.log(10)))

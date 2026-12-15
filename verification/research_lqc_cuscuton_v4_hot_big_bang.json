@@ -1,6 +1,6 @@
 {
   "model_status": "standalone_hot_big_bang_lqc_cuscuton_v4_not_NVG",
-  "elapsed_seconds": 254.39,
+  "elapsed_seconds": 128.05,
   "section1_hot_big_bang_attractor": {
     "benchmark_E_b_GeV": 2.2e+16,
     "benchmark_V_DE_over_rho_c": 1.15714313e-111,
@@ -449,8 +449,7 @@
           "delta_phi": 0.0,
           "rho_r0": 1e-06,
           "dN_cycle1": 77.25676645605701,
-          "phase_error_after_one_cycle": 3.304571549733737e-08,
-          "error_over_shift": null
+          "phase_error_after_one_cycle": 3.304571549733737e-08
         }
       ],
       "scope": "Sampled displacements of one homogeneous cycle with phidot > 0; not a proof or a perturbation test."

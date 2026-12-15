@@ -574,6 +574,7 @@ def local_return_map_test(reference: dict) -> dict:
     gives lambda |shift| <= error + noise; the noise is bounded by the largest
     error of all runs, and the largest shift gives the tightest bound. The ratio
     error/|shift| of a single small shift is noise, not a contraction factor.
+    All three numbers are integrator noise and differ between platforms.
     Matter at H=0 is not displaced.
     """
     phase = reference["phi_bounce_mod_P"]
@@ -585,9 +586,10 @@ def local_return_map_test(reference: dict) -> dict:
         error = abs(first["phi_bounce_mod_P"] - phase)
         require(error < RETURN_PHASE_TOL, f"Phase displacement survived at {(d_phi, rho_r0)}: {error}")
         check_return_map(second, reference)
-        rows.append({"delta_phi": d_phi, "rho_r0": rho_r0, "dN_cycle1": first["dN_total"],
-                     "phase_error_after_one_cycle": error,
-                     "error_over_shift": error / abs(d_phi) if d_phi else None})
+        row = {"delta_phi": d_phi, "rho_r0": rho_r0, "dN_cycle1": first["dN_total"], "phase_error_after_one_cycle": error}
+        if d_phi:
+            row["error_over_shift"] = error / abs(d_phi)
+        rows.append(row)
     noise = max(r["phase_error_after_one_cycle"] for r in rows)
     shifted = [r for r in rows if r["delta_phi"]]
     bound = min((r["phase_error_after_one_cycle"] + noise) / abs(r["delta_phi"]) for r in shifted)

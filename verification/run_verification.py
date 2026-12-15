@@ -72,6 +72,11 @@ DIAGNOSTIC_LIMITS = {
     "background_constraint_error": 1e-5,
     "wkb_det_err": 1e-5,
     "phase_error_after_one_cycle": 1e-6,
+    "phase_noise_max": 1e-6,
+    "error_over_shift": 1e-4,  # phase error / |shift| >= 0.01
+    "phase_contraction_factor_upper_bound": 1e-5,  # 2 x phase tolerance / 0.3
+    "max_relative_difference_number_above_1e-2": 5e-3,
+    "max_relative_difference_all": 0.1,
     "hamiltonian_error": 1e-6,
     "momentum_error": 1e-6,
     "radiation_transfer_max_difference": 1e-3,
