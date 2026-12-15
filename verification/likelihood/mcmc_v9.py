@@ -149,8 +149,8 @@ def exact(p, model, perturbations="cuscuton", extra=None, observables=False):
         part = slice(data["lowl_blmin"][i], data["lowl_blmax"][i] + 1)
         low.append((data["lowl_X_data"][i] - data["lowl_bweight"][part] @ c_tt[part] / calibration) / data["lowl_X_sig"][i])
     pp = cosmo.raw_cl(2520)["pp"]
-    l = np.arange(len(pp))
-    pp = np.concatenate([pp * (l * (l + 1.0)) ** 2 / 2 / math.pi, np.zeros(200)])
+    ell = np.arange(len(pp))
+    pp = np.concatenate([pp * (ell * (ell + 1.0)) ** 2 / 2 / math.pi, np.zeros(200)])
     bands = [data[f"lens_win_w_{i}"] @ pp[data[f"lens_win_ell_{i}"]] + data[f"lens_dwin_w_{i}"] @ pp[data[f"lens_dwin_ell_{i}"]]
              - data["lens_fid_corr"][i - 1] for i in range(1, 10)]
     background = cosmo.get_background()
@@ -265,17 +265,19 @@ def inside(q):
     return (q[:, 7] > c0) & (q[:, 7] < c1) & (q[:, 8] > s0) & (q[:, 8] < s1)
 
 
-def chains(chi2, dimension, rng, temperature=1.0, walkers=200, steps=12000, ladder=(1.0, 1.8, 3.2, 6.0, 12.0)):
+def chains(chi2, dimension, rng, temperature=1.0, walkers=200, steps=12000, ladder=(1.0, 1.8, 3.2, 6.0, 12.0),
+           start=((0.2, 2.0), (0.1, 3.0))):
     """Differential-evolution Metropolis with parallel tempering; returns the coldest ensemble.
 
     Tempering is needed: a narrow neck joins the strongly screened region to a LCDM-like one.
+    start gives the uniform starting ranges of c_de and x_s/x_0.
     """
     ladder = temperature * np.array(ladder[:3] if dimension == 7 else ladder)
     q = np.empty((len(ladder), walkers, dimension))
     q[..., :7] = CENTRE + 0.5 * WIDTH * rng.normal(size=(len(ladder), walkers, 7))
     if dimension > 7:
-        q[..., 7] = rng.uniform(0.2, 2.0, q.shape[:2])
-        q[..., 8] = rng.uniform(0.1, 3.0, q.shape[:2])
+        q[..., 7] = rng.uniform(*start[0], q.shape[:2])
+        q[..., 8] = rng.uniform(*start[1], q.shape[:2])
     value = chi2(q.reshape(-1, dimension)).reshape(q.shape[:2])
     kept, half, levels = [], walkers // 2, np.arange(len(ladder))[:, None]
     for step in range(steps):

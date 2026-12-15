@@ -73,6 +73,16 @@
         "k_over_k0": 30.0,
         "ln_gain_without_damping": 234.40366786789886,
         "ln_gain_with_damping": -930.2032117174831
+      },
+      {
+        "k_over_k0": 1000.0,
+        "ln_gain_without_damping": 183.6104537273457,
+        "ln_gain_with_damping": -928.5128721512368
+      },
+      {
+        "k_over_k0": 10000.0,
+        "ln_gain_without_damping": 117.4973614662518,
+        "ln_gain_with_damping": -929.0691585845913
       }
     ],
     "note": "Assumed extension: exp(2b)~|V_trough|^(1+delta), c_r=c(1+g chi), matter coupling ~c_r^(3/4). zeta=(g/4) chi in the radiation and matter eras; later the shifted freeze-out of phi perturbs dark energy. f_NL=(10/3)(c c''/c'^2-1) follows from N=(ln c)/4. A_s and n_s are inputs."

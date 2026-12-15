@@ -111,7 +111,7 @@
       "output_json": "verification/research_lqc_cuscuton_v9_action_posteriors.json",
       "report_ru": "research_notes/LQC_CUSCUTON_V9_ACTION_POSTERIORS_RU.md",
       "status": "numerical_benchmark",
-      "summary": "Variation of the minisuperspace action and the cuscuton potential of the screened bounce law; linear cuscuton constraint and V6 growth against a patched CLASS; w(z) over recorded MCMC posteriors for five data combinations. The posteriors are recorded input, produced by likelihood/mcmc_v9.py."
+      "summary": "Variation of the minisuperspace action and the cuscuton potential of the screened bounce law; linear cuscuton constraint and V6 growth against a patched CLASS; w(z) over recorded MCMC posteriors for five data combinations; toy calibration of the likelihood ratio and independent ensembles. The posteriors and toys are recorded input, produced by likelihood/mcmc_v9.py and likelihood/significance_v9.py."
     }
   ]
 }

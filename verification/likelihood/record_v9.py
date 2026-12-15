@@ -36,7 +36,7 @@ def class_check(work: Path) -> dict:
         runs[name] = {
             "growth": lambda k, c=cosmo: math.sqrt(c.pk_lin(k * k0, 0.0) / c.pk_lin(k * k0, 3.0)),
             "potential": lambda k, t=transfer: float(np.divide(*[np.interp(k * k0 / h, x["k (h/Mpc)"], x["phi"]) for x in t[::-1]])),
-            "low": [float(cl["tt"][l] * l * (l + 1) / 2 / math.pi * m.T_CMB_MUK**2) for l in range(2, 11)]}
+            "low": [float(cl["tt"][ell] * ell * (ell + 1) / 2 / math.pi * m.T_CMB_MUK**2) for ell in range(2, 11)]}
     rows = [{"k_over_k0": k, "growth": runs["cuscuton"]["growth"](k), "ppf_growth": runs["ppf"]["growth"](k),
              "potential_ratio": runs["cuscuton"]["potential"](k), "ppf_potential_ratio": runs["ppf"]["potential"](k)}
             for k in (1.0, 3.0, 10.0, 30.0)]

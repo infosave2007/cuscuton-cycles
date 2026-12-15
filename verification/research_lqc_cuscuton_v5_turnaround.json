@@ -19,6 +19,8 @@
           1.0492158227483976,
           1.0492158227536001
         ],
+        "zeta_rms_ratio_max_along_path": 1.0492158227536001,
+        "H_over_H_in_at_path_max": -12.000000000000135,
         "zeta_rms_ratio_exit12_without_cuscuton": 1.0483025173862932,
         "max_zeta_from_unit_fluid_contrast": 3.9798327806788195e-10
       },
@@ -29,6 +31,8 @@
           1.4487674411347244,
           1.4487674412825795
         ],
+        "zeta_rms_ratio_max_along_path": 1.4575582030801744,
+        "H_over_H_in_at_path_max": 0.3810764940408266,
         "zeta_rms_ratio_exit12_without_cuscuton": 1.4626008179754844,
         "max_zeta_from_unit_fluid_contrast": 3.832112356641649e-10
       },
@@ -39,8 +43,22 @@
           1.492786500582897,
           1.492786500867806
         ],
+        "zeta_rms_ratio_max_along_path": 1.532263758492772,
+        "H_over_H_in_at_path_max": 0.5209653328735361,
         "zeta_rms_ratio_exit12_without_cuscuton": 1.5357213789033524,
         "max_zeta_from_unit_fluid_contrast": 3.682278538318676e-10
+      },
+      {
+        "k_over_H_in": 0.9,
+        "zeta_rms_ratio_H0_exit6_exit12": [
+          1.4517768109388312,
+          1.451785264826933,
+          1.4517852652663032
+        ],
+        "zeta_rms_ratio_max_along_path": 1.5511452806050952,
+        "H_over_H_in_at_path_max": 0.605346034425018,
+        "zeta_rms_ratio_exit12_without_cuscuton": 1.5364913668863285,
+        "max_zeta_from_unit_fluid_contrast": 3.480818759927054e-10
       },
       {
         "k_over_H_in": 1.0,
@@ -49,6 +67,8 @@
           1.4084129956394797,
           1.4084129961543508
         ],
+        "zeta_rms_ratio_max_along_path": 1.5490698569973125,
+        "H_over_H_in_at_path_max": 0.6373604643293072,
         "zeta_rms_ratio_exit12_without_cuscuton": 1.5179492881606518,
         "max_zeta_from_unit_fluid_contrast": 3.3610114645384933e-10
       },
@@ -59,6 +79,8 @@
           0.5840762001659903,
           0.5840762006974696
         ],
+        "zeta_rms_ratio_max_along_path": 1.4254761999364,
+        "H_over_H_in_at_path_max": 0.8093980927784892,
         "zeta_rms_ratio_exit12_without_cuscuton": 0.9576866287430917,
         "max_zeta_from_unit_fluid_contrast": 1.6593316877053098e-10
       },
@@ -69,6 +91,8 @@
           0.05914101265823922,
           0.05914101641658731
         ],
+        "zeta_rms_ratio_max_along_path": 1.1023307875016017,
+        "H_over_H_in_at_path_max": 0.9672038155512807,
         "zeta_rms_ratio_exit12_without_cuscuton": 0.14434940139912594,
         "max_zeta_from_unit_fluid_contrast": 4.142737753161585e-11
       },
@@ -79,6 +103,8 @@
           0.05420955404032257,
           0.054209584433943046
         ],
+        "zeta_rms_ratio_max_along_path": 1.0337928757058632,
+        "H_over_H_in_at_path_max": 0.9899977339751956,
         "zeta_rms_ratio_exit12_without_cuscuton": 0.12550841900343968,
         "max_zeta_from_unit_fluid_contrast": 4.03850877514458e-11
       },
@@ -89,6 +115,8 @@
           0.06295391060260305,
           0.06295417229266594
         ],
+        "zeta_rms_ratio_max_along_path": 1.0100739501451825,
+        "H_over_H_in_at_path_max": 0.9970539791655362,
         "zeta_rms_ratio_exit12_without_cuscuton": 0.10869796222507372,
         "max_zeta_from_unit_fluid_contrast": 4.041498031092303e-11
       },
@@ -99,6 +127,8 @@
           0.0502772076778014,
           0.05027828723597641
         ],
+        "zeta_rms_ratio_max_along_path": 1.0031896771561677,
+        "H_over_H_in_at_path_max": 0.9988211741723547,
         "zeta_rms_ratio_exit12_without_cuscuton": 0.07751214720672325,
         "max_zeta_from_unit_fluid_contrast": 4.039691853361284e-11
       },
@@ -109,6 +139,8 @@
           0.027084871570253716,
           0.027088744130604595
         ],
+        "zeta_rms_ratio_max_along_path": 1.0,
+        "H_over_H_in_at_path_max": 1.0,
         "zeta_rms_ratio_exit12_without_cuscuton": 0.030455226646767,
         "max_zeta_from_unit_fluid_contrast": 4.009056741941615e-11
       }
@@ -137,7 +169,8 @@
       "0.04": 0.0014745962346516261
     },
     "long_wave_shift_order_in_k": 1.9999441185160058,
-    "max_zeta_rms_ratio": 1.492786500867806,
+    "max_zeta_rms_ratio_at_events": 1.492786500867806,
+    "max_zeta_rms_ratio": 1.5511452806050952,
     "note": "Ratio of rms comoving curvature to its entry value for canonical scalar data of random phase. The constant-Psi gains up to 29.8 in V4 measure the growth of the canonical factor, not of zeta."
   },
   "section3_nonlinear_turnaround": {

@@ -21,6 +21,10 @@
         "second_mode_entropy_over_zeta": -6.573832051090969e-08,
         "hamiltonian_error": 1.3071807945117177e-11,
         "momentum_error": 3.4937407229416326e-11,
+        "contraction_max_abs_Phi": 2.2943135935362136e+57,
+        "contraction_max_abs_zeta": 0.9999997813078937,
+        "contraction_max_abs_alpha": 3.971509597611331e-13,
+        "contraction_max_abs_shear": 8.163711450721084e-15,
         "cycles_integrated": 3
       },
       {
@@ -35,6 +39,10 @@
         "second_mode_entropy_over_zeta": -6.573832052973598e-08,
         "hamiltonian_error": 1.4780326163996573e-11,
         "momentum_error": 2.544573805402413e-11,
+        "contraction_max_abs_Phi": 2.2839349568197944e+57,
+        "contraction_max_abs_zeta": 0.9978163248540937,
+        "contraction_max_abs_alpha": 3.962019996922639e-09,
+        "contraction_max_abs_shear": 8.144209303204357e-11,
         "cycles_integrated": 1
       },
       {
@@ -49,6 +57,10 @@
         "second_mode_entropy_over_zeta": -6.573832052638837e-08,
         "hamiltonian_error": 1.2475283458760698e-10,
         "momentum_error": 1.3347937936508102e-10,
+        "contraction_max_abs_Phi": 1.8561596875582764e+57,
+        "contraction_max_abs_zeta": 0.8105934339915637,
+        "contraction_max_abs_alpha": 3.2184775297169585e-07,
+        "contraction_max_abs_shear": 6.615806600975029e-09,
         "cycles_integrated": 3
       },
       {
@@ -63,6 +75,10 @@
         "second_mode_entropy_over_zeta": -6.573832055204406e-08,
         "hamiltonian_error": 8.101412128595685e-11,
         "momentum_error": 2.693064702800298e-10,
+        "contraction_max_abs_Phi": 1.0157449107881307e+56,
+        "contraction_max_abs_zeta": 0.04434527066965142,
+        "contraction_max_abs_alpha": 1.7607903771154812e-06,
+        "contraction_max_abs_shear": 3.619426816937675e-08,
         "cycles_integrated": 1
       },
       {
@@ -77,6 +93,10 @@
         "second_mode_entropy_over_zeta": -6.573832055528297e-08,
         "hamiltonian_error": 7.117322772767204e-09,
         "momentum_error": 4.84548015327392e-10,
+        "contraction_max_abs_Phi": 2.507002100198421e+54,
+        "contraction_max_abs_zeta": 0.0010982505581456643,
+        "contraction_max_abs_alpha": 4.3367040627510565e-06,
+        "contraction_max_abs_shear": 8.914402931733823e-08,
         "cycles_integrated": 3
       },
       {
@@ -91,11 +111,15 @@
         "second_mode_entropy_over_zeta": -6.573832051006708e-08,
         "hamiltonian_error": 5.56220555223297e-08,
         "momentum_error": 4.009392202305752e-09,
+        "contraction_max_abs_Phi": 3.8725228034187305e+51,
+        "contraction_max_abs_zeta": 2.8162271389262875e-06,
+        "contraction_max_abs_alpha": 6.705260932234135e-07,
+        "contraction_max_abs_shear": 1.3786734497208986e-08,
         "cycles_integrated": 1
       }
     ],
     "radiation_transfer_max_difference": 0.00013054448843120847,
-    "note": "Unit initial zeta at the bounce; linear transfer, no primordial amplitude. Radiation is a perfect fluid without recombination or free streaming; matter is pressureless; large k would become nonlinear. The second mode (unit delta phi at the bounce) also displaces the frozen scalar, so its zeta shifts when dark energy dominates."
+    "note": "Unit initial zeta at the bounce; linear transfer, no primordial amplitude. Radiation is a perfect fluid without recombination or free streaming; matter is pressureless; large k would become nonlinear. The second mode (unit delta phi at the bounce) also displaces the frozen scalar, so its zeta shifts when dark energy dominates. In contraction the Newtonian potential Phi=-(z+H s) reaches ~1e57: the zero-shear slices are shifted by the time s from the uniform-expansion slices and H grows by ~60 orders. On the uniform-expansion slices zeta, the lapse alpha and the shear K s/sqrt(P) stay below one; Phi is a poor variable there."
   },
   "section3_quantum_estimate": {
     "effective_hbar": 6.663384297824769e-09,

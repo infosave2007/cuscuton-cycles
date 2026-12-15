@@ -569,8 +569,12 @@ def local_return_map_test(reference: dict) -> dict:
     """Displace the periodic bounce state and measure what survives.
 
     On the constraint with phidot > 0 the free data are phase and fluids.
-    The surviving phase error is at integrator accuracy, so only an upper
-    bound on the contraction is reported. Matter at H=0 is not displaced.
+    The surviving phase error is at integrator accuracy and does not grow with
+    the shift, so only an upper bound on the contraction is reported. Each run
+    gives lambda |shift| <= error + noise; the noise is bounded by the largest
+    error of all runs, and the largest shift gives the tightest bound. The ratio
+    error/|shift| of a single small shift is noise, not a contraction factor.
+    Matter at H=0 is not displaced.
     """
     phase = reference["phi_bounce_mod_P"]
     rows = []
@@ -582,10 +586,19 @@ def local_return_map_test(reference: dict) -> dict:
         require(error < RETURN_PHASE_TOL, f"Phase displacement survived at {(d_phi, rho_r0)}: {error}")
         check_return_map(second, reference)
         rows.append({"delta_phi": d_phi, "rho_r0": rho_r0, "dN_cycle1": first["dN_total"],
-                     "phase_error_after_one_cycle": error})
+                     "phase_error_after_one_cycle": error,
+                     "error_over_shift": error / abs(d_phi) if d_phi else None})
+    noise = max(r["phase_error_after_one_cycle"] for r in rows)
+    shifted = [r for r in rows if r["delta_phi"]]
+    bound = min((r["phase_error_after_one_cycle"] + noise) / abs(r["delta_phi"]) for r in shifted)
+    largest = max(shifted, key=lambda r: abs(r["delta_phi"]))
+    small = min(shifted, key=lambda r: abs(r["delta_phi"]))
+    # The errors do not scale with the shift: noise, not a contraction.
+    require(small["phase_error_after_one_cycle"] > 0.1 * largest["phase_error_after_one_cycle"], f"Phase error scales: {rows}")
     return {
         "phase_tolerance": RETURN_PHASE_TOL,
-        "phase_contraction_factor_upper_bound": RETURN_PHASE_TOL / max(abs(r["delta_phi"]) for r in rows),
+        "phase_noise_max": noise,
+        "phase_contraction_factor_upper_bound": bound,
         "runs": rows,
         "scope": "Sampled displacements of one homogeneous cycle with phidot > 0; not a proof or a perturbation test.",
     }

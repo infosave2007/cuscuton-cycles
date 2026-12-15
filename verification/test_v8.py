@@ -72,7 +72,7 @@ class TestGravitons(unittest.TestCase):
         model = v7.Background(ref)
         trace, end = model.full()
         split = v8.graviton_number(0.5, model, trace, end)
-        self.assertAlmostEqual(v8.graviton_number_direct(0.5, model, trace, end) / split, 1, delta=0.05)
+        self.assertAlmostEqual(v8.graviton_number_direct(0.5, model, trace, end) / split, 1, delta=0.005)
 
     def test_radiation_scales_with_coupling(self) -> None:
         ref = v6.reference_cycle()

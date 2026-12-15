@@ -1,6 +1,6 @@
 {
   "model_status": "standalone_hot_big_bang_lqc_cuscuton_v4_not_NVG",
-  "elapsed_seconds": 226.15,
+  "elapsed_seconds": 254.39,
   "section1_hot_big_bang_attractor": {
     "benchmark_E_b_GeV": 2.2e+16,
     "benchmark_V_DE_over_rho_c": 1.15714313e-111,
@@ -400,49 +400,57 @@
     ],
     "local_return_map": {
       "phase_tolerance": 1e-06,
-      "phase_contraction_factor_upper_bound": 3.3333333333333333e-06,
+      "phase_noise_max": 4.1577131071335316e-08,
+      "phase_contraction_factor_upper_bound": 2.04184473773239e-07,
       "runs": [
         {
           "delta_phi": -0.3,
           "rho_r0": 0.0,
           "dN_cycle1": 73.05514543934962,
-          "phase_error_after_one_cycle": 1.9678211060636386e-08
+          "phase_error_after_one_cycle": 1.9678211060636386e-08,
+          "error_over_shift": 6.559403686878795e-08
         },
         {
           "delta_phi": -0.1,
           "rho_r0": 0.0,
           "dN_cycle1": 72.80234022825046,
-          "phase_error_after_one_cycle": 3.1880425410690805e-08
+          "phase_error_after_one_cycle": 3.1880425410690805e-08,
+          "error_over_shift": 3.1880425410690805e-07
         },
         {
           "delta_phi": -0.01,
           "rho_r0": 0.0,
           "dN_cycle1": 72.68951179892554,
-          "phase_error_after_one_cycle": 2.5666629710485722e-08
+          "phase_error_after_one_cycle": 2.5666629710485722e-08,
+          "error_over_shift": 2.5666629710485722e-06
         },
         {
           "delta_phi": 0.01,
           "rho_r0": 0.0,
           "dN_cycle1": 72.66450947748234,
-          "phase_error_after_one_cycle": 4.1577131071335316e-08
+          "phase_error_after_one_cycle": 4.1577131071335316e-08,
+          "error_over_shift": 4.157713107133532e-06
         },
         {
           "delta_phi": 0.1,
           "rho_r0": 0.0,
           "dN_cycle1": 72.55229606334863,
-          "phase_error_after_one_cycle": 3.2416664907941595e-08
+          "phase_error_after_one_cycle": 3.2416664907941595e-08,
+          "error_over_shift": 3.2416664907941595e-07
         },
         {
           "delta_phi": 0.3,
           "rho_r0": 0.0,
           "dN_cycle1": 72.30448451459894,
-          "phase_error_after_one_cycle": 3.242600143948948e-08
+          "phase_error_after_one_cycle": 3.242600143948948e-08,
+          "error_over_shift": 1.0808667146496495e-07
         },
         {
           "delta_phi": 0.0,
           "rho_r0": 1e-06,
           "dN_cycle1": 77.25676645605701,
-          "phase_error_after_one_cycle": 3.304571549733737e-08
+          "phase_error_after_one_cycle": 3.304571549733737e-08,
+          "error_over_shift": null
         }
       ],
       "scope": "Sampled displacements of one homogeneous cycle with phidot > 0; not a proof or a perturbation test."

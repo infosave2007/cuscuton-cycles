@@ -147,7 +147,9 @@ class FullCycle:
         ham = np.abs(sum(energy)) / (P * np.abs(z) + sum(map(np.abs, energy)) + 1e-300)
         mom = np.abs(sum(flux)) * abs(H) / (P * np.abs(z) + abs(H) * sum(map(np.abs, flux)) + 1e-300)
         entropy = 3 * dr / (4 * b["rr"]) - dm / b["rm"] if b["rr"] > 0 and b["rm"] > 0 else None
-        return {**b, "zeta": z - 2 * H * K * s / (3 * P), "Phi": -(z + H * s), "entropy": entropy,
+        alpha = exchange_rates(H, K, v, b["Vp"], 0.0, b["rr"], b["rm"], b["Fr"], b["Fm"],
+                               (u, pi, z, dr, qr, dm, qm, s))[1]  # the lapse does not use V''
+        return {**b, "zeta": z - 2 * H * K * s / (3 * P), "Phi": -(z + H * s), "entropy": entropy, "alpha": alpha,
                 "ham": float(ham.max()), "mom": float(mom.max()), "shear": K * s / math.sqrt(P)}
 
     def start(self, phi: float) -> np.ndarray:
@@ -237,6 +239,13 @@ def section2_full_cycles(ref: dict) -> dict:
             else:
                 rad, mat, today = (samples[n] for n in ("radiation", "matter", "today"))
                 turn = next(r for r in trace if r["H"] < 0)
+                # Contraction: the zero-shear (Newtonian) slicing is shifted by s from the uniform-expansion one,
+                # so Phi=-(z+H s) grows with |H| while the metric perturbations of the uniform slices stay small.
+                late = trace[trace.index(turn):]
+                gauge = {f"contraction_max_abs_{n}": float(max(abs(r[n][0]) for r in late))
+                         for n in ("Phi", "zeta", "alpha", "shear")}
+                require(max(gauge[f"contraction_max_abs_{n}"] for n in ("zeta", "alpha", "shear")) < 1.0 + 1e-6,
+                        f"Uniform-expansion perturbations grew in contraction: {gauge}")
                 last = {
                     "k_over_k0": m,
                     "zeta_today": float(today["zeta"][0]),
@@ -249,6 +258,7 @@ def section2_full_cycles(ref: dict) -> dict:
                     "second_mode_entropy_over_zeta": float(rad["entropy"][1] / rad["zeta"][1]),
                     "hamiltonian_error": worst[0],
                     "momentum_error": worst[1],
+                    **gauge,
                 }
                 require(abs(rad["entropy"][0] / rad["zeta"][0]) < 1e-12, "Reheating produced entropy in the growing mode")
                 require(abs(end[0]) <= 1 + 1e-6, f"zeta grew: {end}")
@@ -271,7 +281,10 @@ def section2_full_cycles(ref: dict) -> dict:
         "note": ("Unit initial zeta at the bounce; linear transfer, no primordial amplitude. Radiation is a perfect fluid "
                  "without recombination or free streaming; matter is pressureless; large k would become nonlinear. "
                  "The second mode (unit delta phi at the bounce) "
-                 "also displaces the frozen scalar, so its zeta shifts when dark energy dominates."),
+                 "also displaces the frozen scalar, so its zeta shifts when dark energy dominates. "
+                 "In contraction the Newtonian potential Phi=-(z+H s) reaches ~1e57: the zero-shear slices are shifted "
+                 "by the time s from the uniform-expansion slices and H grows by ~60 orders. On the uniform-expansion "
+                 "slices zeta, the lapse alpha and the shear K s/sqrt(P) stay below one; Phi is a poor variable there."),
     }
 
 

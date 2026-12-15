@@ -126,31 +126,43 @@ def v4_transfer(entry: dict, k: float, delta0: float = 1.0, boost: float = 1.0) 
         event.terminal = target == -12.0
         events.append(event)
     y0 = np.concatenate([[entry["phi"], entry["v"], 1.0, 0.0], np.eye(6).ravel()])
-    sol = solve_ivp(rhs, (0, 300), y0, events=events, method="DOP853", rtol=1e-10, atol=1e-14, max_step=0.05)
+    sol = solve_ivp(rhs, (0, 300), y0, events=events, method="DOP853", rtol=1e-10, atol=1e-14, max_step=0.05,
+                    dense_output=True)
     require(sol.success and sol.status == 1, f"Fluid transfer failed at k={k}")
     # Canonical scalar data with random phase at entry; zeta=z-H u/v.
     norm = cuscuton_frame_norm(k * k, entry["v"], 1.0)
     start = np.linalg.norm(np.array([-1 / entry["v"], 1.0]) / norm)
+
+    def ratio(y):
+        T = y[4:].reshape(6, 6)
+        row = T[1] - y[2] / y[1] * T[0]
+        return row, float(np.linalg.norm(row[:2] / norm) / start)
+
     ratios, rows = [], []
     for states in sol.y_events:
-        y = states[0]
-        T = y[4:].reshape(6, 6)
-        rows.append(T[1] - y[2] / y[1] * T[0])
-        ratios.append(float(np.linalg.norm(rows[-1][:2] / norm) / start))
+        row, value = ratio(states[0])
+        rows.append(row)
+        ratios.append(value)
+    # The whole path, not only the three events: the maximum comes before H=0.
+    path = [(ratio(y)[1], y[2]) for y in sol.sol(np.linspace(0.0, sol.t[-1], 4001)).T]
+    peak = max(path)
     fluids = boost * np.array([entry["rho_r"], 4 * entry["rho_r"] / 3, entry["rho_m"], entry["rho_m"]])
-    return {"ratios": ratios, "fluid": float(np.max(np.abs(np.array(rows)[:, 2:]) * fluids)),
+    return {"ratios": ratios, "path_max": max(peak[0], *ratios), "H_at_path_max": float(peak[1]),
+            "fluid": float(np.max(np.abs(np.array(rows)[:, 2:]) * fluids)),
             "long_wave_shift": float(abs(rows[-1][1] - 1.0))}
 
 
 def section2_v4_physical_curvature(entry: dict) -> dict:
     modes = []
-    for k in (0.1, 0.5, 0.7, 1.0, 2.0, 10.0, 30.0, 100.0, 300.0, 1000.0):
+    for k in (0.1, 0.5, 0.7, 0.9, 1.0, 2.0, 10.0, 30.0, 100.0, 300.0, 1000.0):
         row = v4_transfer(entry, k)
         no_cuscuton = v4_transfer(entry, k, delta0=0.0)
-        require(max(row["ratios"]) < 1.6, f"zeta amplified at k={k}: {row}")
+        require(row["path_max"] < 1.6, f"zeta amplified at k={k}: {row}")
         modes.append({
             "k_over_H_in": k,
             "zeta_rms_ratio_H0_exit6_exit12": row["ratios"],
+            "zeta_rms_ratio_max_along_path": row["path_max"],
+            "H_over_H_in_at_path_max": row["H_at_path_max"],
             "zeta_rms_ratio_exit12_without_cuscuton": no_cuscuton["ratios"][-1],
             "max_zeta_from_unit_fluid_contrast": row["fluid"],
         })
@@ -172,7 +184,8 @@ def section2_v4_physical_curvature(entry: dict) -> dict:
         "boost_1e7_modes": boosted,
         "long_wave_zeta_shift": long_wave,
         "long_wave_shift_order_in_k": order,
-        "max_zeta_rms_ratio": max(max(m["zeta_rms_ratio_H0_exit6_exit12"]) for m in modes),
+        "max_zeta_rms_ratio_at_events": max(max(m["zeta_rms_ratio_H0_exit6_exit12"]) for m in modes),
+        "max_zeta_rms_ratio": max(m["zeta_rms_ratio_max_along_path"] for m in modes),
         "note": ("Ratio of rms comoving curvature to its entry value for canonical scalar data of random phase. "
                  "The constant-Psi gains up to 29.8 in V4 measure the growth of the canonical factor, not of zeta."),
     }
@@ -379,6 +392,7 @@ def main() -> None:
     print("=== V4 TURNAROUND WITH FLUIDS: rms zeta / entry value ===")
     for m in s2["modes"]:
         print(f"  k/H_in={m['k_over_H_in']:6g}: " + ", ".join(f"{r:.4f}" for r in m["zeta_rms_ratio_H0_exit6_exit12"])
+              + f" | path max {m['zeta_rms_ratio_max_along_path']:.4f} at H/H_in={m['H_over_H_in_at_path_max']:.2f}"
               + f" | no cuscuton {m['zeta_rms_ratio_exit12_without_cuscuton']:.4f} | fluid {m['max_zeta_from_unit_fluid_contrast']:.1e}")
     for m in s2["boost_1e7_modes"]:
         print(f"  fluids x1e7, k={m['k_over_H_in']:g}: {m['zeta_rms_ratio_exit12']:.4f}, fluid {m['max_zeta_from_unit_fluid_contrast']:.1e}")

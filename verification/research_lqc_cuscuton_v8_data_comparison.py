@@ -276,9 +276,12 @@ def through_bounce(model, y, branch, extra, atol, stop, max_step=0.1):
     return model.run(y, "density", stop, 1, 1.0, extra, atol, max_step)[0]
 
 
+GRAVITON_DEPTH = 3000.0  # k/a|H| at the start in contraction and at the end; 100 left 2-3% errors at low k
+
+
 def graviton_number(k_b: float, model: v7.Background, trace: list, end: np.ndarray) -> float:
     """Occupation |beta|^2 per polarization; k_b=k/a at the bounce in units of E_b^2/M_Pl."""
-    depth = max(100.0, min(3000.0, 600 * k_b))
+    depth = GRAVITON_DEPTH
     k = k_b * math.exp(end[5])
     branch, y = graviton_start(model, trace, k, depth)
 
@@ -296,7 +299,7 @@ def graviton_number(k_b: float, model: v7.Background, trace: list, end: np.ndarr
 
 def graviton_number_direct(k_b: float, model: v7.Background, trace: list, end: np.ndarray) -> float:
     """The same number from h and a^3 hdot, without the Bogoliubov split."""
-    depth = 100.0
+    depth = GRAVITON_DEPTH
     k = k_b * math.exp(end[5])
     branch, y = graviton_start(model, trace, k, depth)
     a, H = math.exp(y[5]), model.background(y, branch, -1.0)["H"]
@@ -330,15 +333,20 @@ def section3_gravitons() -> dict:
     trace, end = model.full()
     exponents = np.arange(-32, 12) / 16  # beyond this |beta|^2 sinks into solver noise
     numbers = [graviton_number(10.0**e, model, trace, end) for e in exponents]
-    checks = []
-    for e in (-1.0, 0.0):
-        direct = graviton_number_direct(10.0**e, model, trace, end)
-        split = numbers[int(np.argmin(np.abs(exponents - e)))]
-        require(abs(direct / split - 1) < 0.03, f"Graviton methods differ at 1e{e}: {direct}, {split}")
-        checks.append({"k_over_a_bounce": 10.0**e, "number_bogoliubov": split, "number_direct": direct})
+    direct = np.array([graviton_number_direct(10.0**e, model, trace, end) for e in exponents])
+    difference = direct / np.array(numbers) - 1
     charge = radiation_charge(ref, 0.0)
     spectrum = [2 * v7.HBAR * 10**(4 * e) * n / (2 * math.pi**2) / charge for e, n in zip(exponents, numbers)]
     total = DNEFF_PER_RATIO * float(trapezoid(spectrum, exponents * math.log(10)))
+    total_direct = DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum) * direct / numbers, exponents * math.log(10)))
+    bulk = np.array(numbers) > 1e-2
+    checks = {"max_relative_difference_number_above_1e-2": float(np.abs(difference[bulk]).max()),
+              "max_relative_difference_all": float(np.abs(difference).max()),
+              "smallest_number": float(min(numbers)),
+              "delta_N_eff_direct_over_bogoliubov": total_direct / total,
+              "number_direct": direct.tolist()}
+    require(checks["max_relative_difference_number_above_1e-2"] < 5e-3, f"Graviton methods differ: {checks}")
+    require(abs(total_direct / total - 1) < 2e-3, f"Graviton integrals differ: {total_direct}, {total}")
     half = [*range(0, len(spectrum), 2), len(spectrum) - 1]
     coarse = DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum)[half], exponents[half] * math.log(10)))
     require(spectrum[-1] < 0.05 * max(spectrum), "The graviton spectrum is not contained in the grid")
@@ -409,8 +417,11 @@ def section4_fits(fits: dict) -> dict:
             rows.append(row)
     return {
         "source": "data/v8_likelihood_fits.json", "validation": fits["validation"], "rows": rows,
-        "note": ("Nominal significance uses Wilks' theorem for the listed extra parameters. It ignores the choice of "
-                 "delta0 and of this region of the model after seeing the data. Supernova samples overlap: do not combine rows."),
+        "note": ("Nominal significance uses Wilks' theorem for the listed extra parameters. LCDM is the boundary point "
+                 "c_de = x_s = 0, where the theorem need not hold; V9 calibrates the strong-screening rows with toys, "
+                 "including the choice between two delta0 values. Neither accounts for this region of the model "
+                 "having been chosen after seeing the data. "
+                 "Supernova samples overlap: do not combine rows."),
     }
 
 

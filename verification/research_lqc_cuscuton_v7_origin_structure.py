@@ -268,7 +268,7 @@ def section2_spectrum(ref: dict, trace: list, end: np.ndarray, model: Background
     today = efold_response(ref, MATTER_POWER, scales["rho_today"])[0]
     mass = 30 * scales["H0_unit"]
     reset = [{"k_over_k0": m, "ln_gain_without_damping": reset_gain(m * ref["k0"], trace, model, 0.0, delta),
-              "ln_gain_with_damping": reset_gain(m * ref["k0"], trace, model, mass, delta)} for m in (0.01, 1.0, 30.0)]
+              "ln_gain_with_damping": reset_gain(m * ref["k0"], trace, model, mass, delta)} for m in (0.01, 1.0, 30.0, 1e3, 1e4)]
     require(all(r["ln_gain_with_damping"] < -50 for r in reset), f"Old chi modes survive: {reset}")
     g = lambda power: 4 * math.sqrt(A_S / power)  # noqa: E731
     return {
