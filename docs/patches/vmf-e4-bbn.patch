@@ -1,0 +1,245 @@
+diff --git a/research_notes/session_2026_12_unified_system/E4_closure/REPORT_RU.md b/research_notes/session_2026_12_unified_system/E4_closure/REPORT_RU.md
+index 3d01b3c..fb3076a 100644
+--- a/research_notes/session_2026_12_unified_system/E4_closure/REPORT_RU.md
++++ b/research_notes/session_2026_12_unified_system/E4_closure/REPORT_RU.md
+@@ -19,7 +19,7 @@
+
+ ## Карта
+
+-Всего 1796 точек: 30 масс, шаг по alpha 0.1 декады.
++**Архивная карта, до уточнения BBN.** Числа и края ниже не пересчитаны с новой сеткой. Всего 1796 точек: 30 масс, шаг по alpha 0.1 декады.
+
+ | Статус | Точек | Почему |
+ |---|---:|---|
+@@ -54,11 +54,11 @@
+
+ ## 2. Поздняя энергия остатков
+
+-**Предел пришлось считать заново.** Блок E2 принял для 0.1-1 с условие «остатки не больше излучения». Проверяющий отметил, что на нём держится часть краёв. Я посчитал N_eff и гелий для любого деления энергии между плазмой и нейтрино и взял самое мягкое.
++**Предел пришлось считать заново.** Блок E2 принял для 0.1-1 с условие «остатки не больше излучения». Проверяющий отметил, что на нём держится часть краёв. В таблице взят самый мягкий результат для N_eff и гелия на исходной сетке долей энергии плазмы. Это не предел для произвольного деления энергии. При 0.2 с пропущенная доля 0.76 допускает отношение 0.80. Значение 30 в старом расчёте означало остановку поиска, а не обязательно проверку самой точки 30. Уточнённый p1_bbn.py проверяет её явно. При достижении потолка верхняя граница остаётся неизвестной.
+
+ | Время, с | Допустимое отношение к излучению | Было в E2 |
+ |---:|---:|---:|
+-| 0.1 | предела нет (проверено до 30) | 1 |
++| 0.1 | потолок поиска 30 | 1 |
+ | 0.2 | 0.61 | 1 |
+ | 0.3 | 0.41 | 1 |
+ | 0.5 | 0.26 | 1 |
+@@ -120,7 +120,7 @@
+ | точек выше предела | 1146 из 1183 |
+
+ - Если центральная оценка верна, остаётся полоска 3.7-6.5 ТэВ на alpha 1e-17 - 2e-17. Это 0.25 на 0.3 декады, и время распада там тоже не решено.
+-- При более жёстких условиях (распад в звезде втрое быстрее, гало гибнут быстрее) ниже предела 264 точки.
++- В исходной карте на 264 нерешённых узлах `star_hard < 1`: ниже предела одиночный канал и **хотя бы один** из двух сценариев слияний. Это не число узлов, прошедших оба сценария. Для такого сравнения при новом расчёте служит `star_hard_both`; статус по звёздам по-прежнему опирается на `star_upper`.
+ - Это не нижняя оценка. Выживание гало взято как продолжение тренда на несколько e-фолдов дальше расчёта. Формула трения взята по памяти.
+
+ **Прямой коллапс гало.** Наибольшее отношение к самому строгому пределу 0.009 у меня и 0.10 у проверяющего. Рост такой дыры за счёт падающего вещества останавливает вращение (arXiv:2112.02534, формула 30).
+@@ -143,8 +143,8 @@
+
+ - Нужна доля вещества в больших гало, где слились 1000 звёзд или больше.
+ - Расчёт надо довести до времени рождения звёзд. Это около 10 e-фолдов после первых гало, а сейчас есть 2-2.5.
+-- Для ответа «нарушено» точность не нужна. Доля в 1e5 раз меньше моей оценки всё ещё нарушает предел в половине точек.
+-- Для ответа «безвредно» надо показать, что цепочка не работает вообще. Обычно нужно подавление сильнее чем в 1e4 - 1e8 раз.
++- Медиана превышения для слияний около 2.6e3 зависит от сценария. Это не нижняя граница и не вероятность нарушения.
++- Для ответа «безвредно» нужны верхние оценки ниже предела по всем каналам.
+
+ Вторая по важности проверка: скорость распада внутри звезды прямым счётом при y·delta/m около 1e4-1e6. Она закрывает одиночный канал у верхнего края alpha.
+
+diff --git a/research_notes/session_2026_12_unified_system/E4_closure/p1_bbn.py b/research_notes/session_2026_12_unified_system/E4_closure/p1_bbn.py
+index ab98cfb..063ed3d 100644
+--- a/research_notes/session_2026_12_unified_system/E4_closure/p1_bbn.py
++++ b/research_notes/session_2026_12_unified_system/E4_closure/p1_bbn.py
+@@ -1,9 +1,8 @@
+-"""Limit on late energy of matter-like remnants for ANY split of the energy between plasma and neutrinos. Three fluids (plasma, nu_e, nu_mu+tau) with the energy exchange of arXiv:2001.04466 eqs. (3.4)-(3.6), remnants with exponential life tau, Born neutron-proton rates scaled to the neutron life, helium = 2 X_n at T=0.0745 MeV (scaled so that the standard case gives 0.247).
++"""Scan of late energy of matter-like remnants over sampled splits of the energy between plasma and neutrinos. Three fluids (plasma, nu_e, nu_mu+tau) with the energy exchange of arXiv:2001.04466 eqs. (3.4)-(3.6), remnants with exponential life tau, Born neutron-proton rates scaled to the neutron life, helium = 2 X_n at T=0.0745 MeV (scaled so that the standard case gives 0.247).
+ Hard neutrinos: every N of this model (0.5 GeV and more, decays only through mixing) puts at least 0.1 of its energy into neutrinos of 30 MeV or more. They turn neutrons and protons into each other, cross-section 8e-44 cm^2 (E/MeV)^2 (from memory), and lose energy at 0.40 G_F^2 T^4 E (total rate 1.27 G_F^2 T^5 at 3.15 T, from memory, all of it counted as loss). E=30 MeV, only 0.2 of them electron neutrinos: all three choices weaken the limit. With hard=0 the neutrinos are thermal at once.
+-Output: largest mY0 (GeV per entropy, before the release) with N_eff in 2.4-3.6 and Yp in 0.235-0.255 for the weakest split. Units MeV, s."""
++Output: sampled passing r = mY / (0.75 T1), not a bound for all splits. Units MeV, s."""
+ import json, math, os, numpy as np
+ from scipy.integrate import solve_ivp, quad
+-from scipy.optimize import brentq
+ OUT = os.path.dirname(os.path.abspath(__file__)); me, HB, MPm, GF = .51099895, 6.582119569e-22, 2.435323e21, 1.1663788e-11; Q = 1.29333; TN = 878.4; ETA = 6.1e-10
+ TT = np.geomspace(.005, 40, 500)
+ def ep(T): z = lambda p: math.sqrt(p*p+me*me); f = lambda p: 1/(math.exp(min(z(p)/T, 600))+1); a = quad(lambda p: p*p*z(p)*f(p), 0, 40*T+5*me, limit=200)[0]*2/math.pi**2; b = quad(lambda p: p**4/3/z(p)*f(p), 0, 40*T+5*me, limit=200)[0]*2/math.pi**2; return math.pi**2/15*T**4+a, math.pi**2/45*T**4+b
+@@ -32,29 +31,81 @@ def run(mY, tau, fem, T0=15., Tend=.02, corr=1., hard=1):
+         rg, r1, r2 = np.exp(y[:3]); T = T_of(rg); a, b = (r1/CN)**.25, (r2/2/CN)**.25; rm = rm0*math.exp(-3*y[3]-(t-t0)/tau); rh = max(y[5], 0.)*math.exp(-4*y[3]); H = math.sqrt((rg+r1+r2+rm+rh)/3)/MPm/HB; kl = CL*GF**2*T**4*EH/HB; q1 = ER*(4*gE*F(T, a)+2*F(b, a)); q2 = 2*ER*(4*gM*F(T, b)-F(b, a)); s = rm/tau; w = np.exp(WI((min(max(math.log(T), _LT[0]), _LT[-1]), min(max(math.log(a/T), -.7), .7)))); X = y[4]; sn = kl*rh if hard else (1-fem)*s; ch = .2/2*rh*EH*SC if hard else 0.
+         return [(-3*H*(rg+p_of(T))-q1-q2+fem*s)/rg, -4*H+(q1+sn/3)/r1, -4*H+(q2+sn*2/3)/r2, H, -(w[0]+ch)*X+(w[1]+ch)*(1-X), ((1-fem)*s-sn)*math.exp(4*y[3])]
+     e = lambda t, y: math.exp(y[0])-r_of(Tend)
+-    e.terminal = True; h = lambda t, y: math.exp(y[0])-r_of(.0745); s = solve_ivp(f, (t0, 1e7), r0, method="LSODA", rtol=1e-6, atol=1e-8, events=[e, h]); y = s.y[:, -1]; Tg = T_of(math.exp(y[0])); ne = (math.exp(y[1])+math.exp(y[2])+max(y[5], 0.)*math.exp(-4*y[3]))/CN/((4/11)**(4/3)*Tg**4); X = s.y_events[1][-1][4] if len(s.y_events[1]) else y[4]; return ne, 2*X*corr
++    e.terminal = True; h = lambda t, y: math.exp(y[0])-r_of(.0745); s = solve_ivp(f, (t0, 1e7), r0, method="LSODA", rtol=1e-6, atol=1e-8, events=[e, h])
++    if not s.success or not all(len(ts) for ts in s.t_events):
++        raise RuntimeError(f"Incomplete BBN integration at {tau=}, {fem=}, {mY=}: {s.message}")
++    y = s.y[:, -1]; Tg = T_of(math.exp(y[0])); ne = (math.exp(y[1])+math.exp(y[2])+max(y[5], 0.)*math.exp(-4*y[3]))/CN/((4/11)**(4/3)*Tg**4); X = s.y_events[1][-1][4]; return ne, 2*X*corr
++
++
++CAP = 30.
++# Original lifetimes plus intermediate nodes across the rapid change near 0.2 s.
++TIMES = (.03, .1, .125, .15, .175, .2, .225, .25, .275, .3, .5, .7, 1., 2., 3., 5., 10., 30.)
++
++
++def last_pass(ok):
++    """Follow the first sampled passing branch. CAP must itself pass."""
++    lo, hi = 1e-4, 1e-3
++    if not ok(lo):
++        raise ValueError("No passing lower bracket for the log-interpolated limit")
++    while ok(hi):
++        if hi == CAP:
++            return hi
++        lo, hi = hi, min(3*hi, CAP)
++    for _ in range(9):
++        mid = math.sqrt(lo*hi)
++        if ok(mid):
++            lo = mid
++        else:
++            hi = mid
++    return lo
++
++
++def limit(tau, fem, hard, corr):
++    def ok(r):
++        neff, yp = run(r*.75*.859/math.sqrt(tau), tau, fem, corr=corr, hard=hard)
++        return 2.4 < neff < 3.6 and .235 < yp < .255
++    return last_pass(ok)
++
++
++def scan_splits(tau, hard, corr):
++    """All coarse splits and three local refinements; integer thousandths avoid key collisions."""
++    low, high = (0, 900) if hard else (300, 700)
++    points = list(range(low, high+1, 100))
++    if hard:
++        points.append(760)  # explicit regression point at tau=0.2 s
++    grid = {i: limit(tau, i/1000, hard, corr) for i in points}
++    for radius, step in ((100, 20), (20, 4), (4, 1)):
++        best = max(grid, key=grid.get)
++        if grid[best] == CAP:
++            break
++        for i in range(max(low, best-radius), min(high, best+radius)+1, step):
++            if i not in grid:
++                grid[i] = limit(tau, i/1000, hard, corr)
++    return {i/1000: grid[i] for i in sorted(grid)}
++
++
++def row(tau, corr):
++    out = dict(tau_s=tau, T_MeV=.859/math.sqrt(tau))
++    for hd, name in ((1, "hard"), (0, "thermal")):
++        grid = scan_splits(tau, hd, corr)
++        best = max(grid, key=grid.get)
++        out["by_split_"+name] = {str(k): v for k, v in grid.items()}
++        out["weakest_"+name] = grid[best]
++        out["split_"+name] = best
++    out["weakest_limit_in_units_of_radiation"] = out["weakest_hard"]
++    return out
++
++
+ if __name__ == "__main__":
+     n0, y0 = run(1e-12, .1, .5); c = .247/y0; print("standard: N_eff %.3f Yp(raw) %.4f" % (n0, y0)); chk = {}
+     for TRH in (2., 3., 4., 5.96):                          # matter domination before: T_RH as in 2501.01369 eq. (3)
+         G = 3*math.sqrt(math.pi**2/90*10.75)*TRH**2/MPm/HB; q = [run(100*.75*15., 1/G, z, T0=15., corr=c) for z in (1., .5)]; chk["%g" % TRH] = q; print("matter era, T_RH %.3g MeV (Gamma=3H), plasma only / half: " % TRH, [(round(a, 3), round(b, 4)) for a, b in q])
+-    ok = lambda q: 2.4 < q[0] < 3.6 and .235 < q[1] < .255; rows = []; CAP = 30.
+-    def limit(tau, fem, hard):
+-        T1 = .859/math.sqrt(tau); g = lambda r: ok(run(r*.75*T1, tau, fem, corr=c, hard=hard)); lo = 1e-4; k = 1e-3
+-        if not g(1e-4): return 0.
+-        while k < CAP and g(k): lo = k; k *= 3
+-        if k >= CAP: return CAP
+-        hi = k
+-        for _ in range(5): z = math.sqrt(lo*hi); lo, hi = (z, hi) if g(z) else (lo, z)
+-        return lo
+     from multiprocessing import Pool
+-    J = [(tau, float(fem), hd) for tau in (.03, .1, .2, .3, .5, .7, 1., 2., 3., 5., 10., 30.) for hd in (1, 0) for fem in ((0., .2, .3, .4, .5, .6, .7, .8, .9) if hd else (.3, .4, .5, .6, .7))]
+-    def go(j): return limit(*j)
+-    globals()["go"] = go
+-    import multiprocessing as mp
+-    with mp.get_context("fork").Pool(2) as p: L = p.map(go, J, chunksize=1)
+-    for tau in sorted(set(j[0] for j in J)):
+-        T1 = .859/math.sqrt(tau); o = dict(tau_s=tau, T_MeV=T1)
+-        for hd, nm in ((1, "hard"), (0, "thermal")):
+-            d = {j[1]: l for j, l in zip(J, L) if j[0] == tau and j[2] == hd}; b = max(d, key=d.get); o["by_split_"+nm] = {"%.1f" % k: v for k, v in d.items()}; o["weakest_"+nm] = d[b]; o["split_"+nm] = b
+-        o["weakest_limit_in_units_of_radiation"] = o["weakest_hard"]; rows.append(o); print(tau, "hard: %.3g at %.1f" % (o["weakest_hard"], o["split_hard"]), {k: float("%.2g" % v) for k, v in o["by_split_hard"].items()}, "thermal: %.3g at %.1f" % (o["weakest_thermal"], o["split_thermal"]), flush=True)
+-    json.dump(dict(standard=dict(Neff=n0, Yp_raw=y0, scale=c), low_reheating_check=chk, cap=CAP, rows=rows), open(os.path.join(OUT, "p1_bbn.json"), "w"), indent=0, default=float)
++    with Pool(2) as pool:
++        rows = pool.starmap(row, [(tau, c) for tau in TIMES], chunksize=1)
++    for r in rows:
++        print(r["tau_s"], "hard:", r["weakest_hard"], "at", r["split_hard"],
++              "thermal:", r["weakest_thermal"], "at", r["split_thermal"])
++    with open(os.path.join(OUT, "p1_bbn.json"), "w") as f:
++        json.dump(dict(standard=dict(Neff=n0, Yp_raw=y0, scale=c), low_reheating_check=chk,
++                       cap=CAP, rows=rows), f, indent=0, default=float, allow_nan=False)
+diff --git a/research_notes/session_2026_12_unified_system/E4_closure/p6_map.py b/research_notes/session_2026_12_unified_system/E4_closure/p6_map.py
+index c07d4ba..872c030 100644
+--- a/research_notes/session_2026_12_unified_system/E4_closure/p6_map.py
++++ b/research_notes/session_2026_12_unified_system/E4_closure/p6_map.py
+@@ -5,7 +5,14 @@ RG = json.load(open(os.path.join(OUT, "p2_region.json")))["rows"]; MS = [r["m_Ge
+ def cell(a):
+     i, al = a; m = MS[i]; h = Halo(m); o = dict(i=i, m=m, alpha=al); o["delay_low"] = shift(al, m, .67, 0, .9, "fast"); o["delay_high"] = shift(al, m, 2.7, 10, 1., "slow"); o["delay_mid"] = shift(al, m, 1., 0, 1., "slow")
+     o["late_low"], o["late_low_t"] = low_x(h, m, al); o["late_low_E2limit"] = low_x(h, m, al, kind="E2")[0]; o["late_low_strong"] = low_x(h, m, al, kind="strong")[0]; o["late_high"], o["late_high_d"] = high_x(h, m, al); s = ps.point(m, al); o["star_upper"] = max(s["iso_upper_excess"], s["merge_upper_excess"], s["direct_excess"]); o["direct"] = s["direct_excess"]; o["star_iso_upper_decay"] = s["iso_upper_decay_0.19_excess"]
+-    o["star_central"] = max(s["iso_central_excess_no_growth"], s["iso_central_b0.7_excess_no_growth"], s["merge_timing_excess"], s["merge_seeds_excess"]); o["star_hard"] = max(s["iso_central_b0.7_excess_no_growth"], min(s["merge_timing_q1_slope0.6_excess"], s["merge_seeds_q1_slope0.6_excess"]))
++    o["star_central"] = max(s["iso_central_excess_no_growth"], s["iso_central_b0.7_excess_no_growth"], s["merge_timing_excess"], s["merge_seeds_excess"])
++    # Diagnostic only. A value < 1 requires the isolated channel and at least
++    # one (legacy star_hard), or both (star_hard_both), merger scenarios.
++    iso = s["iso_central_b0.7_excess_no_growth"]
++    timing = s["merge_timing_q1_slope0.6_excess"]
++    seeds = s["merge_seeds_q1_slope0.6_excess"]
++    o["star_hard"] = max(iso, min(timing, seeds))
++    o["star_hard_both"] = max(iso, timing, seeds)
+     v = [k for k, c in (("decay time", o["delay_low"] > .1), ("late energy", o["late_low"] > 1)) if c]; u = [k for k, c in (("decay time", o["delay_high"] > .1), ("late energy", o["late_high"] > 1), ("stars", o["star_upper"] > 1)) if c]; o["violated_by"] = v; o["open"] = [k for k in u if k not in v]; o["status"] = "VIOLATED" if v else "HARMLESS" if not u else "UNDECIDED"; return o
+ def rect(G, square=True, need=None):
+     """largest rectangle of true cells: by the shorter side, then by area. Cells are points, so the sides are distances between points"""
+@@ -29,5 +36,5 @@ if __name__ == "__main__":
+     J = [(i, float(a)) for i, r in enumerate(RG) for a in AG if r["alpha"][0] <= a <= min(r["alpha"][1], r["loop"]*1.0001)]; print(len(J), "points", flush=True)
+     from multiprocessing import Pool
+     with Pool(2) as p: O = p.map(cell, J, chunksize=8)
+-    json.dump(O, open(os.path.join(os.environ["UNI_SCRATCH"], "work_e_close", "map_full.json"), "w"), default=float); keep = ("i", "alpha", "status", "delay_low", "delay_mid", "delay_high", "late_low", "late_low_E2limit", "late_low_strong", "late_high", "star_upper", "star_central", "star_hard", "direct"); sg = lambda v: float("%.3g" % v) if isinstance(v, float) else v
++    json.dump(O, open(os.path.join(os.environ["UNI_SCRATCH"], "work_e_close", "map_full.json"), "w"), default=float); keep = ("i", "alpha", "status", "delay_low", "delay_mid", "delay_high", "late_low", "late_low_E2limit", "late_low_strong", "late_high", "star_upper", "star_central", "star_hard", "direct", "star_hard_both"); sg = lambda v: float("%.3g" % v) if isinstance(v, float) else v
+     json.dump(dict(m_GeV=[sg(m) for m in MS], columns=keep, points=[[sg(o[k]) for k in keep] for o in O]), open(os.path.join(OUT, "p6_map.json"), "w"), separators=(",", ":"))
+diff --git a/research_notes/session_2026_12_unified_system/E4_closure/p7_read.py b/research_notes/session_2026_12_unified_system/E4_closure/p7_read.py
+index 6541d27..ac16fb5 100644
+--- a/research_notes/session_2026_12_unified_system/E4_closure/p7_read.py
++++ b/research_notes/session_2026_12_unified_system/E4_closure/p7_read.py
+@@ -11,6 +11,12 @@ with np.errstate(invalid="ignore"):
+     V1, V2 = I & (D["delay_low"] > .1), I & (D["late_low"] > 1); V = V1 | V2; U1, U2, U3 = I & (D["delay_high"] > .1), I & (D["late_high"] > 1), I & (D["star_upper"] > 1); H = I & ~(V | U1 | U2 | U3); clean = I & ~(V | U1 | U2); r = {}
+     S = {"harmless, all items": H, "not violated (undecided or harmless)": I & ~V, "violated": V, "harmless apart from stars": clean, "not violated, late limit of E2 instead of own": I & ~(V1 | (D["late_low_E2limit"] > 1)), "violated, late limit of E2": I & (V1 | (D["late_low_E2limit"] > 1)), "violated, strongest class of N": I & (V1 | (D["late_low_strong"] > 1)),
+          "violated with the middle estimate of the delay": I & (V2 | (D["delay_mid"] > .1)), "not violated with the middle estimate of the delay": I & ~(V2 | (D["delay_mid"] > .1)), "stars central below limit": I & (D["star_central"] < 1), "stars central below limit and rest not violated": I & ~V & (D["star_central"] < 1), "stars central below limit and rest harmless": clean & (D["star_central"] < 1), "stars hard-condition below limit and rest harmless": clean & (D["star_hard"] < 1), "stars hard-condition below limit and rest not violated": I & ~V & (D["star_hard"] < 1)}
++    # Preserve the old keys above (either merger scenario) and distinguish
++    # the stricter diagnostic when working with a newly computed map.
++    if all("star_hard_both" in o for o in O):
++        both = arr("star_hard_both") < 1
++        S["stars hard-condition both mergers below limit and rest harmless"] = clean & both
++        S["stars hard-condition both mergers below limit and rest not violated"] = I & ~V & both
+ for e in ("eta03", "eta1"):
+     L = np.array([[a >= g["low_"+e] for a in AG] for g in RG]); S["harmless apart from stars, asymmetry "+e] = clean & L; S["not violated, asymmetry "+e] = I & ~V & L; S["region, asymmetry "+e] = I & L
+ f3 = lambda x: [float("%.3g" % z) for z in x]
+diff --git a/research_notes/session_2026_12_unified_system/E4_closure/test_p1_bbn.py b/research_notes/session_2026_12_unified_system/E4_closure/test_p1_bbn.py
+new file mode 100644
+index 0000000..6007416
+--- /dev/null
++++ b/research_notes/session_2026_12_unified_system/E4_closure/test_p1_bbn.py
+@@ -0,0 +1,29 @@
++"""Controls for the sampled BBN envelope; no halo data needed."""
++import math
++import unittest
++from unittest.mock import patch
++
++import p1_bbn as bbn
++
++
++class TestBBN(unittest.TestCase):
++    def test_cap_is_tested(self):
++        self.assertEqual(bbn.last_pass(lambda r: True), bbn.CAP)
++        self.assertTrue(24.9 < bbn.last_pass(lambda r: r <= 25) <= 25)
++
++    def test_refinement_and_output(self):
++        def peak(tau, fem, hard, corr):
++            return 1 - abs(fem - (.757 if hard else .51))
++
++        with patch.object(bbn, "limit", peak):
++            row = bbn.row(.2, 1.)
++        self.assertIn("0.76", row["by_split_hard"])
++        self.assertEqual(row["split_hard"], .757)
++        self.assertEqual(row["split_thermal"], .51)
++        self.assertEqual(row["weakest_limit_in_units_of_radiation"], 1.)
++
++    def test_missing_split(self):
++        corr = 1.003948296071359
++        neff, yp = bbn.run(.80*.75*.859/math.sqrt(.2), .2, .76, corr=corr, hard=1)
++        self.assertTrue(2.4 < neff < 3.6 and .235 < yp < .255)
++        self.assertGreaterEqual(bbn.limit(.2, .76, 1, corr), .80)

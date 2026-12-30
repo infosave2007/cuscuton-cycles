@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import math
 import sys
 import unittest
 from pathlib import Path
 
 import numpy as np
+from scipy.integrate import trapezoid
 
 VERIFICATION_DIR = Path(__file__).resolve().parent
 if str(VERIFICATION_DIR) not in sys.path:
@@ -67,16 +69,71 @@ class TestDarkEnergy(unittest.TestCase):
 
 
 class TestGravitons(unittest.TestCase):
+    def test_reference_budgets_keep_tensor_only_fields(self) -> None:
+        result = json.loads(v8.OUT_JSON.read_text(encoding="utf-8"))
+        s3 = result["section3_gravitons"]
+        self.assertEqual(s3["delta_N_eff_benchmark"], s3["delta_N_eff_gravitons_benchmark"])
+        combined = s3["phi_and_gravitons"]
+        self.assertEqual(combined["sampled_c_gam_r_passing_cap_0p3"], [7e-8, 8e-8])
+        for row in s3["rows"]:
+            self.assertEqual(row["delta_N_eff"], row["delta_N_eff_gravitons"])
+            self.assertEqual(row["passes_with_cap_0p3"], row["passes_V4"] and row["delta_N_eff"] < 0.3)
+            self.assertAlmostEqual(row["delta_N_eff_phi_and_gravitons"], row["delta_N_eff"] + row["delta_N_eff_phi"])
+        chi = json.loads(v7.OUT_JSON.read_text(encoding="utf-8"))["section2_spectrum"]["chi_quanta"]
+        total = result["section5_radiation_candidate"]["benchmark_delta_N_eff_total"]
+        self.assertAlmostEqual(total, combined["delta_N_eff_benchmark"] + chi["delta_N_eff_benchmark"], places=10)
+
+    def test_shared_radiation_api(self) -> None:
+        self.assertEqual(v8.DNEFF_PER_RATIO, v7.DNEFF_PER_RATIO)
+        self.assertIs(v8.radiation_charge, v7.radiation_charge)
+        self.assertIs(v8.graviton_number, v7.wave_number)
+
+    def test_candidate_refits_without_changing_benchmark(self) -> None:
+        before = v6.POTENTIAL, v4.F_MAT_BENCH, v6.C_GAM_R, v7.HBAR
+        grav = {"thermal_charge_benchmark": 7.62143e-8, "delta_N_eff_gravitons_benchmark": 0.0077,
+                "phi_quanta": {"delta_N_eff_benchmark": 0.3045}}
+        result = v8.section5_radiation_candidate(grav, {"delta_N_eff_benchmark": 0.00913})
+        self.assertEqual((v6.POTENTIAL, v4.F_MAT_BENCH, v6.C_GAM_R, v7.HBAR), before)
+        self.assertAlmostEqual(result["delta_N_eff_total"], 0.027, delta=1e-4)
+        self.assertAlmostEqual(result["delta_N_eff_total"], v7.DNEFF_PER_RATIO * result["quanta_over_thermal"])
+        self.assertAlmostEqual(result["z_eq"], v4.Z_EQ_TARGET, delta=0.004)
+        self.assertAlmostEqual(result["modulation_g"], 0.692, delta=0.003)
+        self.assertTrue(result["below_project_cut"])
+        self.assertFalse(result["within_original_0p25_tolerance"])
+        for growth in result["dN_total"].values():
+            self.assertAlmostEqual(growth, 74.054, delta=0.001)
+
     def test_two_methods_agree(self) -> None:
         ref = v6.reference_cycle()
         model = v7.Background(ref)
         trace, end = model.full()
-        split = v8.graviton_number(0.5, model, trace, end)
-        self.assertAlmostEqual(v8.graviton_number_direct(0.5, model, trace, end) / split, 1, delta=0.005)
+        split = v7.wave_number(0.5, model, trace, end)
+        self.assertAlmostEqual(v7.wave_number_direct(0.5, model, trace, end) / split, 1, delta=0.005)
+
+    def test_phi_quanta_two_systems_agree(self) -> None:
+        ref = v6.reference_cycle()
+        model = v7.Background(ref)
+        trace, end = model.full()
+        for k, expected in ((0.1, 32.9), (1.0, 10.6), (2.74, 0.338)):
+            pair = v8.phi_number(k, model, trace, end)
+            self.assertAlmostEqual(pair / expected, 1, delta=0.02)
+            self.assertAlmostEqual(v8.phi_number(k, model, trace, end, "comoving") / pair, 1, delta=1e-4)
+
+    def test_benchmark_radiation_slightly_exceeds_the_cap(self) -> None:
+        ref = v6.reference_cycle()
+        model = v7.Background(ref)
+        trace, end = model.full()
+        exponents = np.arange(-8, 7) / 8
+        spectrum = v7.quanta_energy(exponents, [v8.phi_number(10.0**e, model, trace, end) for e in exponents])
+        per_charge = v7.DNEFF_PER_RATIO / v7.radiation_charge(ref, 0.0)
+        phi = per_charge * float(trapezoid(spectrum, exponents * math.log(10)))
+        self.assertAlmostEqual(phi, 0.3045, delta=0.006)
+        self.assertGreater(phi + 0.0077, v8.DNEFF_CAP_V4)
+        self.assertLess(phi, 1.1 * v8.DNEFF_CAP_V4)
 
     def test_radiation_scales_with_coupling(self) -> None:
         ref = v6.reference_cycle()
-        ratio = v8.radiation_charge(ref, math.log(0.1)) / v8.radiation_charge(ref, 0.0)
+        ratio = v7.radiation_charge(ref, math.log(0.1)) / v7.radiation_charge(ref, 0.0)
         self.assertAlmostEqual(ratio, 0.1, delta=1e-3)
 
 

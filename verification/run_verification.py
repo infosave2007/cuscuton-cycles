@@ -31,7 +31,7 @@ FIGURES_DIR = ROOT / "docs" / "figures"
 
 
 # The registry provides descriptions, not arbitrary programs to execute. Its
-# ordered identities also enforce that V3 follows V2 and V8 follows V4.
+# ordered identities also enforce that V3 follows V2 and V8 follows V4 and V7.
 # Each entry identifies a required non-empty section of the corresponding JSON.
 MODULE_SECTIONS = {
     "v1_cyclic_attractor": "symbolic_theorem",
@@ -232,6 +232,7 @@ def run_unit_tests(env: dict[str, str]) -> float:
         "test_v5.py",
         "test_v6.py",
         "test_v7.py",
+        "test_wave_numerics.py",
         "test_v8.py",
         "test_v9.py",
     ):
@@ -289,6 +290,8 @@ def run_modules(
         if m["id"] == "v8_data_comparison":
             v4_dir = output_dir if any(r["id"] == "v4_hot_big_bang" for r in results) else VERIFICATION_DIR
             read_artifact(v4_dir / "research_lqc_cuscuton_v4_hot_big_bang.json", "v4_hot_big_bang")
+            v7_dir = output_dir if any(r["id"] == "v7_origin_structure" for r in results) else VERIFICATION_DIR
+            read_artifact(v7_dir / "research_lqc_cuscuton_v7_origin_structure.json", "v7_origin_structure")
 
         t0 = time.time()
         proc = subprocess.run(

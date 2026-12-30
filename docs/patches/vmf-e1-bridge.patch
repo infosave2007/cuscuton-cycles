@@ -1,0 +1,331 @@
+diff --git a/research_notes/session_2026_12_unified_system/E1_radiation/REPORT_RU.md b/research_notes/session_2026_12_unified_system/E1_radiation/REPORT_RU.md
+index 6dc3338..3b963a9 100644
+--- a/research_notes/session_2026_12_unified_system/E1_radiation/REPORT_RU.md
++++ b/research_notes/session_2026_12_unified_system/E1_radiation/REPORT_RU.md
+@@ -2,7 +2,9 @@
+
+ # Блок E1: лишнее излучение в V4-V8
+
+-**Вердикт: PARTIAL.** Область, где выполнено всё, есть. Но она уже, чем требует правило.
++**Вердикт: PARTIAL.** Предварительная область по ΔN_eff, пику температуры и g уже, чем требует правило. Проверка всех условий внутри неё не завершена.
++
++> **Уточнение к архивным числам.** В исходных JSON V4 при калибровке учитывал кванты, а повторные циклы и расчёты V6–V7 начинались без них. Обновлённый `a5_claims.py` использует один фон. Для воспроизведения в окружении с обновлёнными V4–V8 задайте `CUSCUTON_VERIF` и выполните здесь `python -m unittest test_e1_bridge`. Исходные таблицы и `declared.json` не заменялись.
+
+ | | Требуется | Получено одновременно |
+ |---|---:|---:|
+@@ -55,7 +57,7 @@
+
+ - Опубликованная E_b = 2.2e16 ГэВ не проходит ни при какой c_Γ,r.
+ - Степенной пересчёт подтвердился: ΔN_eff ∝ E_b⁴/c_Γ,r с точностью 1e-4.
+-- Остальные критерии V4 (эпохи, z_eq, плотность, H_b, повтор цикла) внутри области не ограничивают.
++- Численные границы приближённые. В правом верхнем углу исходной таблицы пик температуры чуть выше строгого порога (`V4_ok=false`).
+
+ | Порог ΔN_eff | s | Прямоугольник по E_b, ГэВ | По c_Γ,r | По правилу |
+ |---:|---:|---|---|---|
+@@ -69,7 +71,7 @@
+
+ ## 3. V6 и V7 в новых точках
+
+-Проверены новая опорная точка и четыре точки у углов, чуть внутри прямоугольника. Все допуски выполнены.
++Ниже — архивная проверка кандидата и четырёх точек у углов. При фиксированном заряде квантов Q кандидат **не проходит** исходный тест отклика 0.25 ± 0.001: на срезе фиксированной полной плотности получено 0.24766945 для излучения и 0.24889733 для материи. Оценка 1/[4(1+q)] = 0.24766957 при q = Q / тепловой заряд объясняет первый результат, но не заменяет объявленный критерий.
+
+ | Пункт | Результат |
+ |---|---|
+@@ -78,7 +80,7 @@
+ | Поправка второго порядка | 5e-4 от первой |
+ | f_NL | −10/3 при линейной связи, почти 0 при экспоненциальной |
+ | Петли | не больше 7e-5 при допуске 1e-2 |
+-| Отклик разогрева | 0.2500 для излучения и для материи |
++| Отклик разогрева без Q | 0.2500 для излучения и для материи |
+ | Рост ζ через цикл | нет, связи выполнены лучше 4e-8 |
+ | Энтропия материи | нулевая, как в V7 |
+
+@@ -103,7 +105,7 @@
+ - Это сильнее, чем предел на само число ΔN_eff. **Поэтому пороги 0.17 и 0.3 модель с источником V7 не спасают.**
+ - Опубликованную опорную точку с источником V7 этот эффект исключает.
+
+-## 5. Новая опорная точка
++## 5. Кандидат на новую опорную точку
+
+ **E_b = 1.6e16 ГэВ, c_Γ,r = 1.0e-7.** Это центр наибольшего прямоугольника (1.57e16 и 1.01e-7), округлённый. Критерий записан до счёта.
+
+@@ -148,7 +150,7 @@
+ | 2.8e-7 | 1.61e11 | 1.53e14 | 0.010 | да |
+ | 3e-7 | 1.70e11 | 1.55e14 | 0.009 | нет, пик |
+
+-Полные таблицы (циклы, старты, c_de, гало, мультиполи) лежат в `a9_tables.json`.
++Архивные таблицы лежат в `a9_tables.json`. σ₈ и низкие мультиполи в них нельзя переносить на фон с Q. При Q > 0 новые `a5_claims.py` и `a9_tables.py` отмечают эти расчёты в `not_evaluated`: одна идеальная жидкость V6 не описывает отдельно фотоны и свободно летящие кванты.
+
+ ## 6. Что в V8 и V9 зависит от E_b и c_Γ,r
+
+diff --git a/research_notes/session_2026_12_unified_system/E1_radiation/a5_claims.py b/research_notes/session_2026_12_unified_system/E1_radiation/a5_claims.py
+index 76a2c96..fbd8d75 100644
+--- a/research_notes/session_2026_12_unified_system/E1_radiation/a5_claims.py
++++ b/research_notes/session_2026_12_unified_system/E1_radiation/a5_claims.py
+@@ -6,20 +6,35 @@ G = json.load(open(HERE / "a2_grid.json"))
+ C, PHASE = G["charges"], A1["phase"]
+
+
++def check_background(ref, dN, equality_error, name):
++    """V6 growth tolerance; independently check total radiation at V4 equality."""
++    if not (abs(dN - ref["dN"]) < 1e-5 and abs(equality_error) < 1e-5):
++        raise RuntimeError(f"{name} differs from V4: dN={dN}, rr/rm-1={equality_error}")
++    return {"dN_total": float(dN), "rr_over_rm_minus_one_at_V4_equality": float(equality_error)}
++
++
+ def claims(E_b, c_r, long):
+     with point(E_b, c_r) as put:
+         o, ref = solve(E_b, c_r, C, put, PHASE)
+         s, (model, trace, end, pivot) = spectrum(ref, o)
+         out = {**o, **s, "ref": {k: float(x) for k, x in ref.items()}}
+         d = s["delta"]
+-        # settled cycle and repetition, six cycles, no quanta (they are remade at every bounce, the old ones are diluted by e^-291 in density)
++        # V4 carries any residual fluids and transfers fresh Q from the scalar at each bounce.
+         n = 6 if long else 3
+-        run = v4.simulate_hbb_cycles(n_cycles=n, phi0_shift=0.0)["cycles"]
+-        for r in run[2:]:
+-            v4.check_return_map(r, run[1])
++        result = v4.simulate_hbb_cycles(n_cycles=n, phi0_shift=ref["phi"], quanta_per_bounce=ref["rho_r0"])
++        if not result["closed"]:
++            raise RuntimeError(f"V4 did not close: {result['fail_stage']}")
++        run = result["cycles"]
++        for r in run[1:]:
++            v4.check_return_map(r, run[0])
+         out["cycles_repeated"] = n - 1
+-        out["max_bounce_err"] = max(max(r["bounce_exit_H_rel_err"], r["bounce_entry_rho_err"]) for r in run[1:])
+-        out["max_turnaround_err"] = max(r["turnaround_H_rel_err"] for r in run[1:])
++        out["max_bounce_err"] = max(max(r["bounce_exit_H_rel_err"], r["bounce_entry_rho_err"]) for r in run)
++        out["max_turnaround_err"] = max(r["turnaround_H_rel_err"] for r in run)
++        # Sample V7 on the same expanding branch at the V4 equality e-fold.
++        before = next(y for br, sg, y in reversed(trace)
++                      if br == "density" and sg > 0 and y[5] < ref["N_equality"])
++        eq, _ = model.run(before, "density", lambda y, _b: y[5] - ref["N_equality"], 1)
++        out["V7_background"] = check_background(ref, end[5], math.expm1(eq[2] - eq[3]), "V7")
+         loops = v7.section1_one_loop(trace, model)["maximum_over_cycle"]
+         out["loops"] = loops
+         long_mode = [v7.chi_power(m * ref["k0"], d, trace, end, model) for m in (1e-2, 1.0, 1e4)]
+@@ -28,20 +43,31 @@ def claims(E_b, c_r, long):
+         out["chi_vacuum_start_change"] = abs(deep / s["P_chi"] - 1)
+         lo, hi = v7.tilt_pair(pivot, d, trace, end, model)
+         out["running"] = hi - lo
+-        rad, mat = (v7.efold_response(ref, 0.75, r) for r in (1e-70, 1e-102 * (EB0 / E_b)**4))
+-        out["reheating_response"] = {"radiation": rad[0], "matter": mat[0], "equal_scaling_matter": v7.efold_response(ref, 1.0, 1e-102 * (EB0 / E_b)**4)[0], "today": v7.efold_response(ref, 0.75, 3 * (ref["k0"] * math.exp(-ref["N_today"]))**2)[0]}
++        rho_m = 1e-102 * (EB0 / E_b)**4
++        rad, mat = (v7.efold_response(ref, 0.75, r, step=0.01) for r in (1e-70, rho_m))
++        # Fixed, unmodulated Q dilutes the response. Do not change the declared 0.25 test below.
++        out["reheating_response"] = {
++            "radiation": rad[0], "matter": mat[0],
++            "radiation_expected_fixed_Q": 0.25 / (1 + o["quanta_over_thermal"]),
++            "equal_scaling_matter": v7.efold_response(ref, 1.0, rho_m, step=0.01)[0],
++            "today": v7.efold_response(ref, 0.75, ref["rho_today"], step=0.01)[0],
++        }
+         mass = 30 * ref["k0"] * math.exp(-ref["N_today"])
+         out["old_chi_ln_gain_with_damping"] = [v7.reset_gain(m * ref["k0"], trace, model, mass, d) for m in ((0.01, 1.0, 1e3) if long else (1.0,))]
+         zeta = []
+         for m in ((1e-3, 0.1, 1.0, 10.0, 100.0, 1000.0) if long else (1.0, 100.0)):
+             fc = v6.FullCycle(m * ref["k0"], ref["x_s"])
+-            smp = {"radiation": 30.0, "today": ref["N_today"]}
+-            _, steps = fc.cycle(fc.start(ref["phi"]), samples=smp)
++            smp = {"radiation": 30.0, "equality": ref["N_equality"], "today": ref["N_today"]}
++            start = fc.start(ref["phi"], rho_r0=ref["rho_r0"])
++            final, steps = fc.cycle(start, samples=smp)
++            eq = smp["equality"]
++            bg = check_background(ref, final[5], eq["rr"] / eq["rm"] - 1, f"V6 k/k0={m}")
+             turn = next(i for i, r in enumerate(steps) if r["H"] < 0)
+-            zeta.append({"k_over_k0": m, "today": float(smp["today"]["zeta"][0]), "next_bounce": float(steps[-1]["zeta"][0]), "max": max(abs(float(r["zeta"][0])) for r in steps),
++            zeta.append({"k_over_k0": m, "background": bg, "today": float(smp["today"]["zeta"][0]), "next_bounce": float(steps[-1]["zeta"][0]), "max": max(abs(float(r["zeta"][0])) for r in steps),
+                          "constraints": max(max(r["ham"], r["mom"]) for r in steps), "entropy_over_zeta": abs(float(smp["radiation"]["entropy"][0] / smp["radiation"]["zeta"][0])),
+                          "contraction_max_alpha_shear": max(max(abs(float(r["alpha"][0])), abs(float(r["shear"][0]))) for r in steps[turn:])})
+         out["zeta"] = zeta
++        out["V6_scope"] = "One perfect radiation fluid; initial density and momentum perturbations zero. No independent quanta mode."
+         M = 1 / math.sqrt(v7.HBAR)
+         out["V6_quantum"] = {"hbar": v7.HBAR, "scalar_metric_rms": math.sqrt(2 * v7.HBAR) / math.pi, "tensor_rms": math.sqrt(2 * v7.HBAR) / math.sqrt(12) / math.pi,
+                              "k0_at_previous_bounce_over_MPl": ref["k0"] * math.exp(ref["dN"]) / M, "k_over_k0_planckian_at_previous_bounce": M / (ref["k0"] * math.exp(ref["dN"])),
+@@ -54,7 +80,9 @@ def claims(E_b, c_r, long):
+                   "vacuum_start": out["chi_vacuum_start_change"] < 1e-3, "response": abs(rad[0] - 0.25) < 1e-3 and abs(mat[0] - 0.25) < 1e-3, "old_chi": max(out["old_chi_ln_gain_with_damping"]) < -50, "second_order": s["second_over_first_order"] < 0.1,
+                   "g": s["g"] <= 1, "V4": o["V4_ok"], "dNeff": dn < 0.076}
+         out["checks"] = {k: bool(x) for k, x in checks.items()}
+-        if long:
++        if long and ref["rho_r0"]:
++            out["not_evaluated"] = ["structure", "low_multipoles"]  # no separate photon/quanta evolution
++        elif long:
+             sc = {"k0_inv_Mpc": o["h"] / 2997.92458, "h": o["h"], "H0_km_s_Mpc": 100 * o["h"]}
+             s3 = v7.section3_structure(ref, trace, model, sc)
+             out["structure"] = {k: s3[k] for k in ("omega_m", "sigma8_with_baryon_suppression", "z_collapse_1e12_2sigma", "nonlinear_scale_inv_Mpc")}
+diff --git a/research_notes/session_2026_12_unified_system/E1_radiation/a9_tables.py b/research_notes/session_2026_12_unified_system/E1_radiation/a9_tables.py
+index b0e649f..a0900dc 100644
+--- a/research_notes/session_2026_12_unified_system/E1_radiation/a9_tables.py
++++ b/research_notes/session_2026_12_unified_system/E1_radiation/a9_tables.py
+@@ -24,8 +24,11 @@ with point(E, c) as put:
+     out["V7"] = s
+     out["V7_chi_spectrum"] = [{"k_over_k0": q, "P_chi": v7.chi_power(q * ref["k0"], s["delta"], trace, end, model)[1]} for q in (1e-2, 1.0, 1e2, 1e4, 1e8)]
+     sc = {"k0_inv_Mpc": o["h"] / 2997.92458, "h": o["h"], "H0_km_s_Mpc": 100 * o["h"]}
+-    out["V7_structure"] = v7.section3_structure(ref, trace, model, sc)
+-    out["V7_low_multipoles"] = v7.low_multipoles(ref, sc)
++    if ref["rho_r0"]:
++        out["not_evaluated"] = ["V7_structure", "V7_low_multipoles"]
++    else:
++        out["V7_structure"] = v7.section3_structure(ref, trace, model, sc)
++        out["V7_low_multipoles"] = v7.low_multipoles(ref, sc)
+     # gravitons by the author's V8 routine, control of the charge
+     ks = np.arange(-24, 9, 2) / 16
+     n = [v8.graviton_number(10.0**e, model, trace, end) for e in ks]
+diff --git a/research_notes/session_2026_12_unified_system/E1_radiation/e1lib.py b/research_notes/session_2026_12_unified_system/E1_radiation/e1lib.py
+index 53edc79..f278e5b 100644
+--- a/research_notes/session_2026_12_unified_system/E1_radiation/e1lib.py
++++ b/research_notes/session_2026_12_unified_system/E1_radiation/e1lib.py
+@@ -8,6 +8,7 @@ import math
+ import os
+ import sys
+ from contextlib import contextmanager
++from functools import partial
+ from pathlib import Path
+
+ os.environ.setdefault("OMP_NUM_THREADS", "1")
+@@ -25,7 +26,7 @@ from cuscuton_common import cuscuton_frame_norm, cuscuton_frame_rates  # noqa: E
+ HERE = Path(__file__).resolve().parent
+ MPL, MSTAR, EB0 = v6.M_PL_GEV, v4.M_STAR_MAX_GEV, 2.2e16
+ R3 = math.sqrt(3)
+-PER = v8.DNEFF_PER_RATIO
++PER = v7.DNEFF_PER_RATIO
+ KF0 = v7.kinetic_factor
+ SIM_DEF = v4.simulate_hbb_cycles.__defaults__
+ NAMES = v4.simulate_hbb_cycles.__code__.co_varnames[:len(SIM_DEF)]
+@@ -33,21 +34,8 @@ SAVED = dict(E=v4.E_B_BENCH_GEV, T=v4.RHO_DE_TARGET, VD=v4.V_DE_BENCH, FM=v4.F_M
+
+
+ def smooth_b(phi, delta, width=2.0):
+-    """b, b' of V7 with the edge at phi=40 brought to zero with zero b'' over width before 40 (check_V7_chi_quanta)."""
+-    f = phi % v7.PERIOD
+-    b, bp, _ = KF0(phi, delta)
+-    if width <= 0 or f <= v7.PERIOD - width:
+-        return b, bp
+-    x = (v7.PERIOD - f) / width
+-    s, sp = x**3 * (10 - 15 * x + 6 * x * x), -30 * x**2 * (1 - x)**2 / width
+-    return b * s, bp * s + b * sp
+-
+-
+-def smooth_b3(phi, delta, width=2.0, h=1e-4):
+-    b, bp = smooth_b(phi, delta, width)
+-    if abs(phi % v7.PERIOD - v7.PERIOD) < 2 * h or phi % v7.PERIOD < 2 * h:
+-        return b, bp, 0.0
+-    return b, bp, (smooth_b(phi + h, delta, width)[1] - smooth_b(phi - h, delta, width)[1]) / (2 * h)
++    """V7 owns the edge and its derivatives. Width zero is the unsmoothed control."""
++    return KF0(phi, delta, edge=max(width, 0.0))[:2]
+
+
+ @contextmanager
+@@ -64,8 +52,7 @@ def point(E_b, c_r, V_DE=None, f_mat=None, alpha=1100.0, V_ek=0.25, c_de=1.3, sm
+     try:
+         v4.E_B_BENCH_GEV, v4.RHO_DE_TARGET = E_b, v4.RHO_DE_OBS_GEV4 / E_b**4
+         v6.C_GAM_R, v7.HBAR, v7.WELL = c_r, (E_b / MPL)**4, alpha / 2
+-        if smooth:
+-            v7.kinetic_factor = smooth_b3
++        v7.kinetic_factor = partial(KF0, edge=2.0 if smooth else 0.0)
+         put(V_DE or SAVED["VD"] * (EB0 / E_b)**4, f_mat or SAVED["FM"])
+         yield put
+     finally:
+@@ -74,14 +61,14 @@ def point(E_b, c_r, V_DE=None, f_mat=None, alpha=1100.0, V_ek=0.25, c_de=1.3, sm
+         v6.POTENTIAL, v6.C_GAM_R, v7.HBAR, v7.WELL, v7.kinetic_factor = SAVED["P"], SAVED["C"], SAVED["H"], SAVED["W"], KF0
+
+
+-def calibrate(put, E_b, c_r, phase, charge_rho=0.0, guess=None, tol=1e-6):
+-    """calibrate_hbb of V4; with charge_rho>0 the cycle starts at the settled phase with that extra radiation at the bounce."""
++def calibrate(put, E_b, c_r, phase, charge_rho=None, guess=None, tol=1e-6):
++    """None: two-cycle baseline. Explicit charge: start at the supplied settled phase."""
+     V, f = guess or (v4.V_DE_BENCH, v4.F_MAT_BENCH)
+     zt = v4.Z_EQ_TARGET
+     for _ in range(25):
+         put(V, f)
+-        if charge_rho > 0:
+-            run = v4.simulate_hbb_cycles(n_cycles=1, phi0_shift=phase, rho_r0=charge_rho, extract_w0_wa=True)
++        if charge_rho is not None:
++            run = v4.simulate_hbb_cycles(n_cycles=1, phi0_shift=phase, quanta_per_bounce=charge_rho, extract_w0_wa=True)
+         else:
+             run = v4.simulate_hbb_cycles(n_cycles=2, phi0_shift=phase, extract_w0_wa=True)
+         if not run["closed"]:
+@@ -97,9 +84,12 @@ def calibrate(put, E_b, c_r, phase, charge_rho=0.0, guess=None, tol=1e-6):
+     raise RuntimeError(f"no convergence {E_b} {c_r}")
+
+
+-def reference(r):
++def reference(r, phase, charge_rho):
++    """Use the *input* phase of the calibrated V4 cycle, not the next bounce."""
+     H0 = math.sqrt(r["x_today"] * (1 - r["x_today"]) / 3)
+-    return {"x_s": r["x_s"], "phi": r["phi_bounce_mod_P"], "N_today": r["N_today"], "dN": r["dN_total"], "k0": H0 * math.exp(r["N_today"])}
++    return {"x_s": r["x_s"], "phi": phase, "rho_r0": charge_rho, "N_today": r["N_today"],
++            "rho_today": r["rho_phi_today"] / v4.OMEGA_DE_TODAY, "N_equality": r["N_equality"],
++            "dN": r["dN_total"], "k0": H0 * math.exp(r["N_today"])}
+
+
+ # ---------------------------------------------------------------- quanta
+@@ -202,19 +192,21 @@ def solve(E_b, c_r, C, put, phase, guess=None):
+     """Two refits (without and with quanta) and all V4 numbers. C = dict of charges in units of hbar."""
+     hb = (E_b / MPL)**4
+     V, f, r0 = calibrate(put, E_b, c_r, phase, guess=guess)
+-    ref0 = reference(r0)
+-    thermal = v8.radiation_charge(ref0, 0.0)
+-    total = sum(C.values())
+-    V1, f1, r1 = calibrate(put, E_b, c_r, phase, hb * total, guess=(V, f))
+-    ref = reference(r1)
++    charge_rho = hb * sum(C.values())
++    V1, f1, r1 = calibrate(put, E_b, c_r, phase, charge_rho, guess=(V, f))
++    ref = reference(r1, phase, charge_rho)
++    thermal = v7.radiation_charge(ref, 0.0)  # already excludes the initial charge
++    peak = r1["T_peak_thermal_GeV"] if charge_rho else r1["T_peak_GeV"]
+     dn = {n: hb * c / thermal * PER for n, c in C.items()}
+     H_b = E_b**2 / (math.sqrt(12) * MPL)
+     out = {"E_b_GeV": E_b, "c_gam_r": c_r, "V_DE_over_rho_c": V1, "f_mat": f1, "V_DE_without_quanta": V, "f_mat_without_quanta": f,
+-           "T_reh_GeV": r1["T_reh_GeV"], "T_reh_without_quanta": r0["T_reh_GeV"], "T_peak_GeV": r0["T_peak_GeV"], "T_peak_over_ceiling": r0["T_peak_GeV"] / (0.2 * MSTAR),
++           "T_reh_GeV": r1["T_reh_GeV"], "T_reh_without_quanta": r0["T_reh_GeV"],
++           "T_reh_thermal_GeV": r1["T_reh_thermal_GeV"] if charge_rho else r1["T_reh_GeV"],
++           "T_peak_GeV": peak, "T_peak_over_ceiling": peak / (0.2 * MSTAR),
+            "H_b_GeV": H_b, "Mstar_over_Hb": MSTAR / H_b, "z_eq": r1["z_eq_est"], "rho_de_over_target": r1["rho_phi_today"] / v4.RHO_DE_TARGET,
+            "N_kination": r1["N_kination"], "N_radiation": r1["N_radiation"], "N_matter": r1["N_matter"], "N_DE": r1["N_dark_energy"], "dN_total": r1["dN_total"], "N_today": r1["N_today"],
+            "w0": r1["w0"], "wa": r1["wa"], "w0_without_quanta": r0["w0"], "phi_bounce_next": r1["phi_bounce_mod_P"], "phi_reh": r1["phi_freeze_mod_P"], "phase_error": abs(r1["phi_bounce_mod_P"] - phase),
+-           "thermal_charge": thermal, "quanta_over_thermal": hb * total / thermal, "dNeff": dn, "dNeff_total": sum(dn.values()),
++           "thermal_charge": thermal, "quanta_over_thermal": charge_rho / thermal, "dNeff": dn, "dNeff_total": sum(dn.values()),
+            "T_reh_floor_GW": [gw_floor(E_b, 3.0), gw_floor(E_b, 1.0)], "h": math.sqrt(r1["x_today"] / 3) * E_b**2 / MPL * v7.GEV_IN_INV_MPC * 2997.92458, "k0_over_bounce_unit": ref["k0"]}
+     out["V4_ok"] = bool(out["N_matter"] > 5 and out["N_DE"] > 1 and out["T_peak_over_ceiling"] < 1 and out["Mstar_over_Hb"] > 1 and out["T_reh_GeV"] > max(out["T_reh_floor_GW"]) and out["phase_error"] < 1e-6)
+     return out, ref
+diff --git a/research_notes/session_2026_12_unified_system/E1_radiation/test_e1_bridge.py b/research_notes/session_2026_12_unified_system/E1_radiation/test_e1_bridge.py
+new file mode 100644
+index 0000000..8b357e8
+--- /dev/null
++++ b/research_notes/session_2026_12_unified_system/E1_radiation/test_e1_bridge.py
+@@ -0,0 +1,35 @@
++"""Integration checks against the candidate, using the archived E1 charges."""
++import unittest
++
++from a5_claims import C, PHASE, claims
++from e1lib import MPL, point, smooth_b, v7
++
++
++class BridgeTests(unittest.TestCase):
++    def test_single_edge(self):
++        raw = smooth_b(39.0, 0.01, width=0.0)
++        with point(1.6e16, 1e-7):
++            b, bp = smooth_b(39.0, 0.01)
++            self.assertNotEqual(raw[0], 0.0)
++            self.assertAlmostEqual(b, raw[0] / 2)
++            self.assertAlmostEqual(bp, raw[1] / 2 - 15 * raw[0] / 16)
++            self.assertEqual(v7.kinetic_factor(39.0, 0.01)[:2], (b, bp))
++        with point(1.6e16, 1e-7, smooth=False):
++            self.assertEqual(v7.kinetic_factor(39.0, 0.01)[:2], raw)
++
++    def test_candidate(self):
++        r = claims(1.6e16, 1e-7, long=False)
++        self.assertEqual(r["ref"]["phi"], PHASE)
++        self.assertEqual(r["ref"]["rho_r0"], (1.6e16 / MPL)**4 * sum(C.values()))
++        self.assertAlmostEqual(r["dN_total"], 74.05414258, delta=1e-5)
++        self.assertAlmostEqual(r["dNeff_total"], 0.02689981, delta=1e-7)
++        self.assertAlmostEqual(r["phi_frozen"], 22.15999, delta=1e-4)
++        self.assertEqual(r["cycles_repeated"], 2)
++        self.assertTrue(r["checks"]["constraints"])
++        self.assertFalse(r["checks"]["response"])  # original threshold, not the fixed-Q prediction
++        response = r["reheating_response"]
++        self.assertAlmostEqual(response["radiation"], response["radiation_expected_fixed_Q"], delta=1e-6)
++
++
++if __name__ == "__main__":
++    unittest.main()

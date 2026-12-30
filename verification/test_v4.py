@@ -61,6 +61,25 @@ class TestBackground(unittest.TestCase):
                     "T_reh_GeV", "T_peak_GeV", "z_eq_est", "rho_phi_today"):
             self.assertAlmostEqual(c[key] / self.cycle[key], 1.0, delta=1e-5, msg=key)
 
+    def test_quanta_are_recreated_but_not_counted_as_heat(self):
+        charge = 2.4e-9
+        run = v4.simulate_hbb_cycles(n_cycles=3, quanta_per_bounce=charge, record_trace=True)
+        self.assertTrue(run["closed"])
+        for row in run["cycles"]:
+            first = next(p for p in run["trace"] if p[0] == row["cycle"])
+            self.assertAlmostEqual(first[2], 1.0, delta=1e-9)
+            self.assertAlmostEqual(first[3] / charge, 1.0, places=10)
+            self.assertLess(row["T_peak_thermal_GeV"], row["T_peak_GeV"])
+            thermal_fraction = (row["T_reh_thermal_GeV"] / row["T_reh_GeV"])**4
+            expected = 1 - charge * math.exp(-4 * row["N_kination"]) / row["rho_reh"]
+            self.assertAlmostEqual(thermal_fraction, expected, places=8)
+        v4.check_return_map(run["cycles"][2], run["cycles"][1])
+
+    def test_invalid_radiation_is_rejected(self):
+        for q in (-1e-9, math.nan, math.inf, 1.0):
+            with self.subTest(q=q), self.assertRaises(ValueError):
+                v4.simulate_hbb_cycles(quanta_per_bounce=q)
+
     def test_slow_turnaround_is_not_a_missing_cycle(self):
         run = v4.simulate_hbb_cycles(n_cycles=3, phi0_shift=-1.31)
         self.assertTrue(run["closed"])

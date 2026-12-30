@@ -95,13 +95,17 @@ def section1_symbolic_system() -> dict:
 class FullCycle:
     """Background and perturbations of the V4 benchmark, bounce to bounce."""
 
-    def __init__(self, k: float, x_s: float, rtol: float = 1e-9):
+    def __init__(self, k: float, x_s: float, rtol: float = 1e-9, *, params: dict | None = None):
         self.k2, self.x_s, self.rtol = k * k, x_s, rtol
+        # A refit must not overwrite module globals used by the benchmark.
+        self.potential = POTENTIAL if params is None else v4.make_periodic_hbb_potential(V_DE=params["V_DE"])
+        self.c_r = C_GAM_R if params is None else params["c_gam_r"]
+        self.f_mat = v4.F_MAT_BENCH if params is None else params["f_mat"]
 
     def background(self, y, branch: str, sign: float = 1.0) -> dict:
         phi, v = y[0], y[1]
         rr, rm = (max(y[2], 0.0), max(y[3], 0.0)) if branch == "bounce" else (math.exp(y[2]), math.exp(y[3]))
-        V, Vp = POTENTIAL(phi)
+        V, Vp = self.potential(phi)
         rho = v * v / 2 + V + rr + rm
         x = invert_screened_rho_to_x(rho, DELTA0, self.x_s)
         screen = math.exp(-x / self.x_s) if x < 700 * self.x_s else 0.0
@@ -110,7 +114,7 @@ class FullCycle:
         gate = v**3 * smooth_hubble_gate(H, H_SW)
         return {"v": v, "V": V, "Vp": Vp, "rr": rr, "rm": rm, "rho": rho, "H": H, "P": P,
                 "Hdot": -0.5 * P * (1 - 2 * x) / (1 + 2 * DELTA0 * screen),
-                "Fr": C_GAM_R * gate, "Fm": v4.F_MAT_BENCH * C_GAM_R * gate,
+                "Fr": self.c_r * gate, "Fm": self.f_mat * self.c_r * gate,
                 "K": self.k2 * math.exp(-2 * y[5]), "W2": v * v / 2 + rr + rm, "N": y[5]}
 
     def rhs(self, branch: str, sign: float):
@@ -118,7 +122,7 @@ class FullCycle:
             b = self.background(y, branch, sign)
             v, H, rr, rm, Fr, Fm = (b[n] for n in ("v", "H", "rr", "rm", "Fr", "Fm"))
             step = 1e-5
-            Vpp = (POTENTIAL(y[0] + step)[1] - POTENTIAL(y[0] - step)[1]) / (2 * step)
+            Vpp = (self.potential(y[0] + step)[1] - self.potential(y[0] - step)[1]) / (2 * step)
             vd = -3 * H * v - b["Vp"] - Fr - Fm
             rd, md = -4 * H * rr + Fr * v, -3 * H * rm + Fm * v
             W2 = b["W2"]
@@ -152,16 +156,28 @@ class FullCycle:
         return {**b, "zeta": z - 2 * H * K * s / (3 * P), "Phi": -(z + H * s), "entropy": entropy, "alpha": alpha,
                 "ham": float(ham.max()), "mom": float(mom.max()), "shear": K * s / math.sqrt(P)}
 
-    def start(self, phi: float) -> np.ndarray:
-        """Two scalar modes at the bounce, (z,u)=(1,0) and (0,1), no fluids."""
-        V, Vp = POTENTIAL(phi)
-        v = math.sqrt(2 * (1 + 2 * DELTA0 * self.x_s - V))
-        W = v / math.sqrt(2)
+    def bounce_background(self, phi: float, rho_r0: float = 0.0) -> np.ndarray:
+        """Start at fixed total density, transferring rho_r0 out of the kinetic energy."""
+        V, _ = self.potential(phi)
+        available = 1 + 2 * DELTA0 * self.x_s - V
+        if not 0 <= rho_r0 < available:
+            raise ValueError("Invalid bounce radiation density")
+        return np.array([phi, math.sqrt(2 * (available - rho_r0)), rho_r0, 0, 0, 0])
+
+    def start(self, phi: float, rho_r0: float = 0.0) -> np.ndarray:
+        """(z,u)=(1,0),(0,1); initial radiation has zero density and flux perturbations.
+
+        One perfect radiation fluid, not a separate free-streaming hierarchy.
+        """
+        initial = self.bounce_background(phi, rho_r0)
+        _, Vp = self.potential(phi)
+        v = initial[1]
+        W = math.sqrt(v * v / 2 + rho_r0) if rho_r0 else v / math.sqrt(2)
         Y = np.zeros((8, 2))
         Y[2, 0] = Y[0, 1] = 1
         Y[1] = (2 * self.k2 * Y[2] - Vp * Y[0]) / (v * W)
         Y[7] = 3 * v * Y[0] / (2 * self.k2) * W
-        return np.concatenate([[phi, v, 0, 0, 0, 0], Y.ravel()])
+        return np.concatenate([initial, Y.ravel()])
 
     def cycle(self, y, stop_N: float | None = None, samples: dict | None = None) -> tuple[np.ndarray, list[dict]]:
         """Evolve to the next bounce. samples maps names to e-folds in the expansion; values become observations."""

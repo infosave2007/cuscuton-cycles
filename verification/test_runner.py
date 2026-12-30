@@ -79,6 +79,13 @@ class TestRunner(unittest.TestCase):
         ):
             runner.run_modules([runner.load_registry()[4]], Path(tmp), {}, check_regression=False)
 
+    def test_v8_requires_both_upstreams(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "VERIFICATION_DIR", Path(tmp)):
+            v4 = Path(tmp) / "research_lqc_cuscuton_v4_hot_big_bang.json"
+            v4.write_text(json.dumps({"model_status": "fixture", runner.MODULE_SECTIONS["v4_hot_big_bang"]: {"n": 1}}))
+            with self.assertRaisesRegex(RuntimeError, "v7_origin_structure"):
+                runner.run_modules([runner.load_registry()[9]], Path(tmp), {}, check_regression=False)
+
 
 class TestStagedPublication(unittest.TestCase):
     """Run tiny stand-in subprocesses with the same routing contract as the solvers."""

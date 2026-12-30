@@ -13,7 +13,7 @@ import numpy as np
 ALPHA_SQRT = math.sqrt(3.0 / 4.0)
 M_PL_GEV = 2.435e18
 A_S_PLANCK = 2.10e-9
-M_STAR_MAX_GEV = math.sqrt(1e-7) * M_PL_GEV  # 7.70014e14 GeV from pulsar alpha_H < 1e-7
+M_STAR_MAX_GEV = math.sqrt(1e-7) * M_PL_GEV  # 7.70014e14 GeV from the adopted external limit alpha_H < 1e-7
 RHO_DE_OBS_GEV4 = (2.25e-12) ** 4  # 2.56289e-47 GeV^4 observed dark-energy density
 E_B_BENCH_GEV = 2.20e16
 # Radiation temperature at Omega_r=1/2 in the V4 benchmark; checked by V4.

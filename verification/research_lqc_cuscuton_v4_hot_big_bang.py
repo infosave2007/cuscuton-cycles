@@ -116,12 +116,19 @@ def simulate_hbb_cycles(
     record_trace: bool = False,
     expansion_max_step: float = 0.5,
     capture_turnaround: bool = False,
+    quanta_per_bounce: float = 0.0,
 ) -> dict:
     """Evolve bounce-to-bounce. closed means all events fired, not an attractor test.
 
     V_DE sets the potential amplitude; the screening scale is tied instead
     to the target physical density. Changing c_de generally requires refitting.
+    rho_r0 is initial thermal radiation only. quanta_per_bounce transfers a
+    fixed density from scalar kinetic energy to freely redshifting radiation
+    at EACH bounce. The two radiation components share the background equation
+    of state; thermal temperatures exclude the freely redshifting component.
     """
+    if not (0 <= quanta_per_bounce < 1 and 0 <= rho_r0 < math.inf):
+        raise ValueError("Invalid initial or injected radiation density")
     if capture_turnaround and not use_ir_screening:
         raise ValueError("The x=10 x_s entrance requires IR screening")
     V_and_dV = make_periodic_hbb_potential(V_DE=V_DE, P=P, V_ek=V_ek, c_de=c_de, alpha=alpha)
@@ -243,6 +250,7 @@ def simulate_hbb_cycles(
     rho_bounce = 1.0 + 2.0 * d0 * x_s
     v0 = math.sqrt(2.0 * (rho_bounce - V0 - rho_r0))
     y_b = np.array([phi0_shift, v0, rho_r0, 0.0, 0.0, 0.0], dtype=float)
+    nonthermal = 0.0
 
     def failure(sol, stage):
         return {"closed": False, "fail_stage": f"{stage}_c{cyc}", "cycles": cycles,
@@ -255,6 +263,12 @@ def simulate_hbb_cycles(
     rad_pref = math.pi**2 * G_STAR_REH / 30.0
     for cyc in range(1, n_cycles + 1):
         N_start = float(y_b[5])
+        if quanta_per_bounce:
+            if 0.5 * y_b[1]**2 <= quanta_per_bounce:
+                raise ValueError("Insufficient kinetic energy for bounce radiation")
+            y_b[1] = math.sqrt(y_b[1]**2 - 2 * quanta_per_bounce)
+            y_b[2] += quanta_per_bounce
+            nonthermal += quanta_per_bounce
 
         def ev_exit_b(_t, y):
             V, _ = V_and_dV(y[0])
@@ -319,6 +333,7 @@ def simulate_hbb_cycles(
             return rr - (0.5 * vel**2 + V_and_dV(phi)[0] + rm)
 
         rho_reh = phi_frz = 0.0
+        n_reh = N_start
         N_kin = float(ye1[5] - N_start)
         N_rad = N_mat = N_de = N_late_kin = 0.0
         if bounce_fraction(s1.t[0]) >= 0.0 or bounce_fraction(s1.t[-1]) >= 0.0:
@@ -346,15 +361,21 @@ def simulate_hbb_cycles(
         reh = crossings(lambda k, V, r, m, N: r - (k + V + m))
         if reh and not rho_reh:
             rho_reh = state(reh[0])[2]
+            n_reh = state(reh[0])[-1]
             phi_frz = s2.sol(reh[0])[0]
 
         # Refine a peak in each branch's dense output, including endpoint maxima.
-        def peak(sol, logarithmic):
+        def peak(sol, logarithmic, subtract=0.0):
             def radiation(t):
-                rr = sol.sol(t)[2]
-                return math.exp(rr) if logarithmic else float(rr)
+                point = sol.sol(t)
+                rr = math.exp(point[2]) if logarithmic else float(point[2])
+                return rr - subtract * math.exp(-4 * (point[-1] - N_start))
 
-            idx = int(np.argmax(sol.y[2]))
+            if subtract:
+                rr = np.exp(sol.y[2]) if logarithmic else sol.y[2]
+                idx = int(np.argmax(rr - subtract * np.exp(-4 * (sol.y[-1] - N_start))))
+            else:
+                idx = int(np.argmax(sol.y[2]))
             lo, hi = sol.t[max(0, idx - 1)], sol.t[min(idx + 1, len(sol.t) - 1)]
             opt = minimize_scalar(lambda t: -radiation(t), bounds=(lo, hi), method="bounded",
                                   options={"xatol": 1e-12})
@@ -505,6 +526,15 @@ def simulate_hbb_cycles(
                 "wa": wa_val,
             }
         )
+        if quanta_per_bounce:
+            # Locate the thermal peak anew: the total radiation peaks at a different time.
+            hot_peak = max(peak(s1, False, nonthermal), peak(s2, True, nonthermal))[0]
+            hot_reh = rho_reh - nonthermal * math.exp(-4 * (n_reh - N_start))
+            cycles[-1].update(
+                T_peak_thermal_GeV=float(E_b_ref_GeV * (max(hot_peak, 0.0) / rad_pref)**0.25),
+                T_reh_thermal_GeV=float(E_b_ref_GeV * (max(hot_reh, 0.0) / rad_pref)**0.25),
+            )
+            nonthermal *= math.exp(-4 * dN_tot)
         if trace is not None:
             for sol, log_fluids in ((s1, False), (s2, True), (s3, True), (s4, True), (s5, False)):
                 for point in sol.y.T:
@@ -530,7 +560,8 @@ class NoDarkEnergyToday(RuntimeError):
 
 
 def calibrate_hbb(c_de: float = 1.3, c_gam_r: float = 3e-8,
-                  guess: tuple[float, float] = (V_DE_BENCH, F_MAT_BENCH)) -> tuple[float, float, dict]:
+                  guess: tuple[float, float] = (V_DE_BENCH, F_MAT_BENCH), *,
+                  E_b_ref_GeV: float = E_B_BENCH_GEV, quanta_per_bounce: float = 0.0) -> tuple[float, float, dict]:
     """Match absolute DE density and equality on cycle 2, not just the DE fraction.
 
     At fixed radiation injection, matter dilution gives 1+z_eq proportional
@@ -541,12 +572,13 @@ def calibrate_hbb(c_de: float = 1.3, c_gam_r: float = 3e-8,
     amplitude, branching = guess
     for _ in range(12):
         run = simulate_hbb_cycles(V_DE=amplitude, f_mat=branching, c_de=c_de, c_gam_r=c_gam_r,
+                                  E_b_ref_GeV=E_b_ref_GeV, quanta_per_bounce=quanta_per_bounce,
                                   n_cycles=2, extract_w0_wa=True)
         require(run["closed"], f"Calibration failed at {label}: {run}")
         last = run["cycles"][-1]
         if last["rho_phi_today"] is None:
             raise NoDarkEnergyToday(f"No matter/DE transition at {label}")
-        density = last["rho_phi_today"] / RHO_DE_TARGET
+        density = last["rho_phi_today"] / (RHO_DE_OBS_GEV4 / E_b_ref_GeV**4)
         redshift = (1 + last["z_eq_est"]) / (1 + Z_EQ_TARGET)
         if max(abs(density - 1), abs(redshift - 1)) < 1e-6:
             return amplitude, branching, last

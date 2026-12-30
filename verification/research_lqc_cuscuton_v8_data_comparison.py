@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""V8: strong screening today, crossing of w=-1, comparison with data, and relic gravitons.
+"""V8: strong screening today, crossing of w=-1, comparison with data, relic gravitons and phi quanta.
 
 1. Effective dark energy for x_s near today's density: late-time solution, and the
    same parameters in a complete V4/V7 cycle.
 2. Growth of matter, curvature through the cycle and low CMB multipoles there.
-3. Gravitons made by contraction, bounce and kination, from mode functions on V4.
-   This replaces the postulated spectrum used for the V4 reheating bounds.
+3. Gravitons and quanta of phi made by contraction, bounce and kination, from mode
+   functions on V4. This replaces the postulated spectrum used for the V4 reheating bounds.
 4. Recorded fits to Planck 2018, DESI DR2 and four supernova samples.
+5. Conditional refit of a lower-energy cycle with all three radiation charges.
 
 Scope: section 4 reads data/v8_likelihood_fits.json. Those fits need CAMB and external
 data, and are produced separately by likelihood/fit_v8.py. c_de and x_s are fitted;
@@ -27,10 +28,18 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
 from scipy.stats import chi2, norm
 
+import research_lqc_cuscuton_cyclic_attractor as v1
 import research_lqc_cuscuton_v4_hot_big_bang as v4
 import research_lqc_cuscuton_v6_full_cycle as v6
 import research_lqc_cuscuton_v7_origin_structure as v7
-from cuscuton_common import require, resolve_input_json, resolve_out_json
+from cuscuton_common import (
+    cuscuton_frame_norm,
+    cuscuton_frame_rates,
+    cuscuton_frame_to_comoving,
+    require,
+    resolve_input_json,
+    resolve_out_json,
+)
 
 
 OUT_JSON = Path(__file__).with_name("research_lqc_cuscuton_v8_data_comparison.json")
@@ -41,11 +50,17 @@ OMEGA_R_H2 = 4.18e-5
 BENCHMARK = {"omega_m": 0.31, "h": 0.677, "c_de": 1.3, "x_s_over_x0": 1e-3}
 REDSHIFTS = (0.0, 0.2, 0.4, 0.6, 1.0, 1.5, 2.0)
 HUBBLE_GYR = 977.792
-# Delta N_eff per unit rho_GW/rho_r at reheating: (8/7)(11/4)^(4/3) (g/2)(g_s0/g)^(4/3).
-DNEFF_PER_RATIO = (8 / 7) * (11 / 4)**(4 / 3) * 53.375 * (3.91 / 106.75)**(4 / 3)
 N_EFF_STANDARD = 3.044
-N_EFF_ACT = (2.86, 0.13)  # ACT DR6 + Planck, arXiv:2503.14454
+N_EFF_ACT = (2.86, 0.13)  # P-ACT-LB, arXiv:2503.14454; mean + 2 sigma is a project cut
 DNEFF_CAP_V4 = 0.3
+PROJECT_CUT = N_EFF_ACT[0] + 2 * N_EFF_ACT[1] - N_EFF_STANDARD
+
+# Pre-E5 imports used by external analyses; V7 owns the shared implementation.
+DNEFF_PER_RATIO = v7.DNEFF_PER_RATIO
+radiation_charge = v7.radiation_charge
+GRAVITON_DEPTH = v7.QUANTA_DEPTH
+graviton_number = v7.wave_number
+graviton_number_direct = v7.wave_number_direct
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +142,7 @@ def variant(params: dict):
             ratio = params["omega_m"] / late["omega_r"]**0.75
             error = (b["rm"] / x0) / (b["rr"] / x0)**0.75 / ratio
             v4.F_MAT_BENCH /= error
+            model.f_mat = v4.F_MAT_BENCH
         require(abs(error - 1) < 1e-5, f"Matter source did not converge: {error}")
         ref.update(N_today=float(y[5]), k0=math.sqrt(x0 / 3) * math.exp(y[5]))
         yield {"ref": ref, "model": model, "points": points, "today": y, "x0": x0, "late": late}
@@ -196,7 +212,7 @@ def section1_dark_energy(cases: dict[str, dict]) -> dict:
     return {
         "identity": "rho_de_eff = phidot^2/2 + V - 2 delta0 x_s (1-exp(-x/x_s)), x=3H^2 at x<<1",
         "rows": rows,
-        "note": ("rho + p of every component is positive; w<-1 is the equation of state inferred with a standard "
+        "note": ("rho + p of every component except the cuscuton is positive; w<-1 is the equation of state inferred with a standard "
                  "Friedmann equation. The last term shrinks as H falls, so rho_de_eff can grow."),
     }
 
@@ -252,79 +268,81 @@ def section2_perturbations(cases: dict[str, dict]) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 3. Relic gravitons
+# 3. Relic gravitons and quanta of phi
 # ---------------------------------------------------------------------------
-def graviton_start(model: v7.Background, trace: list, k: float, depth: float):
-    """Last state in contraction with k/a > depth |H|."""
-    for br, sg, y in trace:
-        if sg < 0:
-            b = model.background(y, br, sg)
-            if br == "bounce" or k * math.exp(-y[5]) < depth * abs(b["H"]):
-                return br, y
-    raise RuntimeError("No contraction in the trace")
+PHI_DEPTH = 250.0  # k/a over the rate of phi at the start in contraction and at the end
 
 
-def through_bounce(model, y, branch, extra, atol, stop, max_step=0.1):
-    """Continue appended variables from contraction to stop(y, b)=0 on the next expansion."""
-    if branch == "density":
-        y, _ = model.run(y, "density", lambda _s, b: b["rho"] - 0.9, 1, -1.0, extra, atol, max_step)
-        y[4] = model.background(y, "density", -1.0)["H"]
-        y[2:4] = np.exp(y[2:4])
-    y, _ = model.run(y, "bounce", lambda s, _b: s[4], 1, -1.0, extra, atol, max_step)
-    y, _ = model.run(y, "bounce", lambda _s, b: b["rho"] - 0.9, -1, 1.0, extra, atol, max_step)
-    y[2:4] = np.log(np.maximum(y[2:4], 1e-300))
-    return model.run(y, "density", stop, 1, 1.0, extra, atol, max_step)[0]
+def phi_number(k_b: float, model: v7.Background, trace: list, end: np.ndarray, equations: str = "pair",
+               depth: float = PHI_DEPTH) -> float:
+    """Occupation of phi waves born in the contracting vacuum; k_b=k/a at the bounce in units of E_b^2/M_Pl.
 
-
-GRAVITON_DEPTH = 3000.0  # k/a|H| at the start in contraction and at the end; 100 left 2-3% errors at low k
-
-
-def graviton_number(k_b: float, model: v7.Background, trace: list, end: np.ndarray) -> float:
-    """Occupation |beta|^2 per polarization; k_b=k/a at the bounce in units of E_b^2/M_Pl."""
-    depth = GRAVITON_DEPTH
+    "pair": gauge-invariant (u, z) on constant-Psi slices, first-order system of cuscuton_common.
+    "comoving": (zeta, a^3 Q_s zetadot) with Q_s and c_s^2 of V1, between the same end states.
+    "test_field": delta phi with V'' in the unperturbed metric, an approximation.
+    Fluids and the reheating source enter through the background only. The fluid share of the density at the
+    end stays below 1e-3 even for the longest wave used here.
+    """
     k = k_b * math.exp(end[5])
-    branch, y = graviton_start(model, trace, k, depth)
+    rate = lambda y, b: max(abs(b["v"]), math.sqrt(abs(v7.potential_derivatives(y[0])[0])))  # noqa: E731
+    # Start exactly at the given depth: the short-wave tail feels the starting moment.
+    branch, y = v7.wave_start(model, trace, k, depth, rate)
+
+    def frame(s, b):
+        """Canonical normalization of the evolved variables; a free wave is a rotation."""
+        K, a3 = (k * math.exp(-s[5]))**2, math.exp(3 * s[5])
+        if equations == "test_field":
+            return np.diag([(K * a3 * a3)**0.25, (K * a3 * a3)**-0.25])
+        canonical = np.diag(cuscuton_frame_norm(K, b["v"], a3))
+        if equations == "pair":
+            return canonical
+        return canonical @ np.linalg.inv(np.array(cuscuton_frame_to_comoving(b["H"], b["Hdot"], K, b["v"], a3)))
 
     def extra(s, b, _W, _wd):
-        H, c, n = b["H"], math.cos(2 * s[6]), math.sin(2 * s[6])
-        ar, ai, br, bi = s[7:11]
-        return [k * math.exp(-s[5]), H * (br * c - bi * n), H * (br * n + bi * c), H * (ar * c + ai * n), H * (ai * c - ar * n)]
+        K, a3, v = (k * math.exp(-s[5]))**2, math.exp(3 * s[5]), b["v"]
+        if equations == "pair":
+            A = cuscuton_frame_rates(b["H"], K, v, b["Vp"])
+        elif equations == "comoving":
+            Q, cs2 = v1.compute_cs2_Qs(b["rho"], v * v / 2, b["H"] * b["Vp"] * v, K)
+            A = (0.0, 1 / (a3 * Q), -a3 * Q * cs2 * K, 0.0)
+        else:
+            A = (0.0, 1 / a3, -a3 * (K + v7.potential_derivatives(s[0])[0]), 0.0)
+        return [A[0] * s[6] + A[1] * s[8], A[0] * s[7] + A[1] * s[9], A[2] * s[6] + A[3] * s[8], A[2] * s[7] + A[3] * s[9]]
 
-    y = through_bounce(model, np.array([*y, 0, 1, 0, 0, 0]), branch, extra, (1e-8,) + (1e-10,) * 4,
-                       lambda s, b: k * math.exp(-s[5]) / b["H"] / depth - 1)
-    norm_error = abs(y[7]**2 + y[8]**2 - y[9]**2 - y[10]**2 - 1) / (1 + 2 * (y[9]**2 + y[10]**2))
-    require(norm_error < 1e-6, f"Bogoliubov normalization at k={k_b}: {norm_error}")
-    return float(y[9]**2 + y[10]**2)
-
-
-def graviton_number_direct(k_b: float, model: v7.Background, trace: list, end: np.ndarray) -> float:
-    """The same number from h and a^3 hdot, without the Bogoliubov split."""
-    depth = GRAVITON_DEPTH
-    k = k_b * math.exp(end[5])
-    branch, y = graviton_start(model, trace, k, depth)
-    a, H = math.exp(y[5]), model.background(y, branch, -1.0)["H"]
-    h = 1 / (a * math.sqrt(2 * k))
-    momentum = k * a * a * h
-
-    def extra(s, _b, _W, _wd):
-        a = math.exp(s[5])
-        return [s[8] / a**3, s[9] / a**3, -k * k * a * s[6], -k * k * a * s[7]]
-
-    y = through_bounce(model, np.array([*y, h, 0.0, -H * h * a**3, -momentum]), branch, extra,
-                       (1e-11 * h,) * 2 + (1e-11 * momentum,) * 2,
-                       lambda s, b: k * math.exp(-s[5]) / b["H"] / depth - 1, 0.02)
-    a, H = math.exp(y[5]), model.background(y, "density")["H"]
-    mode = a * complex(y[6], y[7])
-    rate = a * H * mode + complex(y[8], y[9]) / a
-    return float(abs(rate)**2 / (2 * k) + k * abs(mode)**2 / 2 - 0.5)
+    start = np.linalg.inv(frame(y, model.background(y, branch, -1.0)))
+    y = v7.through_bounce(model, np.array([*y, *start.ravel()]), branch, extra, tuple(1e-11 * np.abs(start).max(axis=1).repeat(2)),
+                       lambda s, b: k * math.exp(-s[5]) / b["v"] / depth - 1, 0.05)
+    transfer = frame(y, model.background(y, "density")) @ y[6:].reshape(2, 2)
+    require(abs(np.linalg.det(transfer) - 1) < 1e-5, f"Canonical transfer of phi at k={k_b}: {np.linalg.det(transfer)}")
+    return float((np.sum(transfer**2) - 2) / 4)
 
 
-def radiation_charge(ref: dict, log_r: float) -> float:
-    """a^4 rho_r after reheating, a=1 at the bounce, for c_r multiplied by exp(log_r)."""
-    model = v7.Background(ref, log_r, v7.MATTER_POWER * log_r)
-    y, _ = model.leave_bounce()
-    y, _ = model.run(y, "density", lambda s, _b: s[5] - 30.0, 1)
-    return math.exp(y[2] + 4 * y[5])
+def phi_quanta(ref: dict, model: v7.Background, trace: list, end: np.ndarray, per_charge: float) -> dict:
+    """Delta N_eff of phi waves at the benchmark: two systems of equations, start depth and test field."""
+    exponents = np.arange(-24, 15) / 16
+
+    def total(**options):
+        numbers = [phi_number(10.0**e, model, trace, end, **options) for e in exponents]
+        spectrum = per_charge * v7.quanta_energy(exponents, numbers)
+        return numbers, spectrum, float(trapezoid(spectrum, exponents * math.log(10)))
+
+    numbers, spectrum, value = total()
+    comoving = total(equations="comoving")[2] / value
+    deep = total(depth=2 * PHI_DEPTH)[2] / value
+    test_field = total(equations="test_field")[2]
+    require(abs(comoving - 1) < 1e-3 and abs(deep - 1) < 1e-2, f"phi quanta: {comoving}, {deep}")
+    require(max(spectrum[0], spectrum[-1]) < 0.05 * max(spectrum), "The phi spectrum is not contained in the grid")
+    # Energy lost by a wave to the source: exp(-int 3 F/v dt), F=c v^3 S.
+    path = [(y[0], 3 * (b["Fr"] + b["Fm"]) / b["v"]**2) for br, sg, y in trace if sg > 0 and br != "hubble" and y[5] < 30
+            for b in (model.background(y, br),)]
+    return {
+        "k_over_a_bounce": [10.0**e for e in exponents], "phi_number": numbers, "delta_N_eff_per_lnk": spectrum.tolist(),
+        "delta_N_eff_benchmark": value, "delta_N_eff_comoving_over_pair": comoving, "delta_N_eff_double_depth_over_pair": deep,
+        "delta_N_eff_test_field": test_field, "log_energy_loss_to_reheating_source": float(trapezoid(*np.array(path).T[::-1])),
+        "note": ("Vacuum in contraction, linear waves of phi with the cuscuton constraint. After the bounce phi is almost "
+                 "massless, so the waves survive as radiation and are not thermalized. Test field: metric and cuscuton "
+                 "perturbations dropped."),
+    }
 
 
 def section3_gravitons() -> dict:
@@ -332,13 +350,13 @@ def section3_gravitons() -> dict:
     model = v7.Background(ref)
     trace, end = model.full()
     exponents = np.arange(-32, 12) / 16  # beyond this |beta|^2 sinks into solver noise
-    numbers = [graviton_number(10.0**e, model, trace, end) for e in exponents]
-    direct = np.array([graviton_number_direct(10.0**e, model, trace, end) for e in exponents])
+    numbers = [v7.wave_number(10.0**e, model, trace, end) for e in exponents]
+    direct = np.array([v7.wave_number_direct(10.0**e, model, trace, end) for e in exponents])
     difference = direct / np.array(numbers) - 1
-    charge = radiation_charge(ref, 0.0)
-    spectrum = [2 * v7.HBAR * 10**(4 * e) * n / (2 * math.pi**2) / charge for e, n in zip(exponents, numbers)]
-    total = DNEFF_PER_RATIO * float(trapezoid(spectrum, exponents * math.log(10)))
-    total_direct = DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum) * direct / numbers, exponents * math.log(10)))
+    charge = v7.radiation_charge(ref, 0.0)
+    spectrum = (2 * v7.quanta_energy(exponents, numbers) / charge).tolist()
+    total = v7.DNEFF_PER_RATIO * float(trapezoid(spectrum, exponents * math.log(10)))
+    total_direct = v7.DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum) * direct / numbers, exponents * math.log(10)))
     bulk = np.array(numbers) > 1e-2
     checks = {"max_relative_difference_number_above_1e-2": float(np.abs(difference[bulk]).max()),
               "max_relative_difference_all": float(np.abs(difference).max()),
@@ -349,39 +367,59 @@ def section3_gravitons() -> dict:
             f"Graviton methods differ: {checks}")
     require(abs(total_direct / total - 1) < 2e-3, f"Graviton integrals differ: {total_direct}, {total}")
     half = [*range(0, len(spectrum), 2), len(spectrum) - 1]
-    coarse = DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum)[half], exponents[half] * math.log(10)))
-    require(spectrum[-1] < 0.05 * max(spectrum), "The graviton spectrum is not contained in the grid")
+    coarse = v7.DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum)[half], exponents[half] * math.log(10)))
+    require(abs(coarse / total - 1) < 1e-2, f"Refine the graviton grid: {coarse}, {total}")
+    require(max(spectrum[0], spectrum[-1]) < 0.05 * max(spectrum), "The graviton spectrum is not contained in the grid")
+    phi = phi_quanta(ref, model, trace, end, v7.DNEFF_PER_RATIO / charge)
 
     v4_result = json.loads(resolve_input_json(V4_JSON).read_text(encoding="utf-8"))
     scan = v4_result["section2_two_sided_treh_eb_window"]["refitted_coupling_scan"]["rows"]
     rows = []
     for r in scan:
-        delta = total * charge / radiation_charge(ref, math.log(r["c_gam_r"] / v6.C_GAM_R))
+        dilution = charge / v7.radiation_charge(ref, math.log(r["c_gam_r"] / v6.C_GAM_R))
+        tensor, scalar = total * dilution, phi["delta_N_eff_benchmark"] * dilution
         H_b = v4.E_B_BENCH_GEV**2 / (math.sqrt(12) * v6.M_PL_GEV)
         H_reh = math.sqrt(math.pi**2 * 106.75 / 90) * r["T_reh_GeV"]**2 / v6.M_PL_GEV
         postulated = v4.gw_energy_estimate(H_b, H_reh)[1] / 5.6e-6
         rows.append({"c_gam_r": r["c_gam_r"], "T_reh_GeV": r["T_reh_GeV"], "passes_V4": r["passes"],
-                     "delta_N_eff": delta, "delta_N_eff_V4_postulate": postulated,
-                     "passes_with_cap_0p3": bool(r["passes"] and delta < DNEFF_CAP_V4),
-                     "ACT_DR6_pull_sigma": (N_EFF_STANDARD + delta - N_EFF_ACT[0]) / N_EFF_ACT[1]})
-    passing = [r["c_gam_r"] for r in rows if r["passes_with_cap_0p3"]]
+                     "delta_N_eff_gravitons": tensor, "delta_N_eff_phi": scalar, "delta_N_eff": tensor,
+                     "delta_N_eff_V4_postulate": postulated,
+                     "passes_with_cap_0p3": bool(r["passes"] and tensor < DNEFF_CAP_V4),
+                     "ACT_DR6_pull_sigma": (N_EFF_STANDARD + tensor - N_EFF_ACT[0]) / N_EFF_ACT[1],
+                     "delta_N_eff_phi_and_gravitons": tensor + scalar})
 
-    def threshold(cap):
-        """T_reh where delta N_eff=cap, log-interpolated between V4 rows."""
-        x = np.log([r["delta_N_eff"] for r in rows])[::-1]
+    def threshold(cap, key):
+        """T_reh where the radiation in key equals cap, log-interpolated between V4 rows."""
+        x = np.log([r[key] for r in rows])[::-1]
+        require(x[0] < math.log(cap) < x[-1], f"Threshold {cap} lies outside the scan")
         return float(math.exp(np.interp(math.log(cap), x, np.log([r["T_reh_GeV"] for r in rows])[::-1])))
 
     bench = next(r for r in rows if r["c_gam_r"] == v6.C_GAM_R)
-    act_cap = N_EFF_ACT[0] + 2 * N_EFF_ACT[1] - N_EFF_STANDARD
+
+    def bounds(key):
+        return {
+            "delta_N_eff_benchmark": bench[key],
+            "sampled_c_gam_r_passing_cap_0p3": [r["c_gam_r"] for r in rows if r["passes_V4"] and r[key] < DNEFF_CAP_V4],
+            "sampled_c_gam_r_passing_ACT_2sigma": [r["c_gam_r"] for r in rows if r["passes_V4"] and r[key] < PROJECT_CUT],
+            "T_reh_min_GeV_cap_0p3": threshold(DNEFF_CAP_V4, key),
+            "T_reh_min_GeV_ACT_2sigma": threshold(PROJECT_CUT, key),
+        }
+
     return {
         "k_over_a_bounce": [10.0**e for e in exponents], "graviton_number": numbers, "rho_GW_over_rho_r_per_lnk": spectrum,
-        "delta_N_eff_benchmark": total, "delta_N_eff_half_resolution": coarse,
-        "independent_method": checks, "ratio_to_V4_postulate": bench["delta_N_eff"] / bench["delta_N_eff_V4_postulate"],
-        "rows": rows, "sampled_c_gam_r_passing_cap_0p3": passing,
-        "T_reh_min_GeV_cap_0p3": threshold(DNEFF_CAP_V4), "T_reh_min_GeV_ACT_2sigma": threshold(act_cap),
+        # Preserve every pre-E5 field's tensor-only meaning, including row flags.
+        **bounds("delta_N_eff_gravitons"), "delta_N_eff_half_resolution": coarse,
+        "delta_N_eff_gravitons_benchmark": total, "thermal_charge_benchmark": charge,
+        "independent_method": checks, "phi_quanta": phi,
+        "phi_and_gravitons": bounds("delta_N_eff_phi_and_gravitons"),
+        "ratio_to_V4_postulate": bench["delta_N_eff_gravitons"] / bench["delta_N_eff_V4_postulate"],
+        "rows": rows, "project_mean_plus_2sigma_cut": PROJECT_CUT,
         "standard_N_eff_ACT_pull_sigma": (N_EFF_STANDARD - N_EFF_ACT[0]) / N_EFF_ACT[1],
-        "note": ("Vacuum in contraction, linear tensor modes with unit speed, instantaneous g=106.75. The V2 operators "
-                 "and graviton backreaction are not included. The integral ends where the spectrum has fallen below 5% of its peak."),
+        "note": ("Unqualified fields and flags refer to gravitons only. ACT_2sigma is a project cut, not a likelihood. "
+                 "Vacuum in contraction, linear tensor modes with unit speed, instantaneous g=106.75. The V2 operators "
+                 "and the backreaction of gravitons and phi quanta on V4 are not included: z_eq and T_reh count the thermal "
+                 "radiation only. The graviton integral ends where the spectrum has fallen below 5% of its peak. "
+                 "The light field of V7 would add its own quanta, see chi_quanta there."),
     }
 
 
@@ -426,6 +464,79 @@ def section4_fits(fits: dict) -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# 5. Lower-energy candidate (not the benchmark or a new likelihood fit)
+# ---------------------------------------------------------------------------
+def section5_radiation_candidate(gravitons: dict, chi: dict) -> dict:
+    """Project the three dimensionless production integrals, then refit and evolve.
+
+    Keep the well shape and charge / hbar fixed. This is not a second calculation
+    of the short-wave spectra on the refitted background.
+    """
+    energy, coupling = 1.6e16, 1e-7
+    components = {"gravitons": gravitons["delta_N_eff_gravitons_benchmark"],
+                  "phi": gravitons["phi_quanta"]["delta_N_eff_benchmark"], "chi": chi["delta_N_eff_benchmark"]}
+    charge_scale = gravitons["thermal_charge_benchmark"] * (energy / v4.E_B_BENCH_GEV)**4 / DNEFF_PER_RATIO
+    injected = sum(components.values()) * charge_scale
+    amplitude, branching, _ = v4.calibrate_hbb(c_gam_r=coupling, E_b_ref_GeV=energy, quanta_per_bounce=injected)
+    params = {"V_DE": amplitude, "f_mat": branching, "c_gam_r": coupling}
+    run = v4.simulate_hbb_cycles(**params, E_b_ref_GeV=energy, quanta_per_bounce=injected, n_cycles=3)
+    require(run["closed"], f"Candidate cycle did not close: {run}")
+    previous, row = run["cycles"][-2:]
+    v4.check_return_map(row, previous)
+    require(abs(row["phi_bounce_mod_P"] - previous["phi_bounce_mod_P"]) < v4.RETURN_PHASE_TOL, "Bounce phase drift")
+    require(abs((1 + row["z_eq_est"]) / (1 + v4.Z_EQ_TARGET) - 1) < 1e-6, "Equality drift")
+    require(abs(row["rho_phi_today"] * energy**4 / v4.RHO_DE_OBS_GEV4 - 1) < 1e-6, "Dark energy drift")
+    H0 = math.sqrt(row["x_today"] * (1 - row["x_today"]) / 3)
+    ref = {"params": params, "E_b_GeV": energy, "rho_r0": injected, "phi": previous["phi_bounce_mod_P"],
+           "x_s": row["x_s"], "N_today": row["N_today"], "k0": H0 * math.exp(row["N_today"])}
+    thermal = radiation_charge(ref, 0.0)
+    ratio = injected / thermal
+    delta = {k: dn * charge_scale * DNEFF_PER_RATIO / thermal for k, dn in components.items()}
+
+    # V6: adiabatic column at k0, one perfect radiation fluid. Check equality
+    # on V4's time slice, not just the total expansion between two bounces.
+    linear = v6.FullCycle(ref["k0"], ref["x_s"], params=params)
+    samples = {"equality": row["N_equality"], "today": row["N_today"]}
+    final, steps = linear.cycle(linear.start(ref["phi"], injected), samples=samples)
+    ham, mom = (max(r[key] for r in steps) for key in ("ham", "mom"))
+    require(max(ham, mom) < 1e-6, "Candidate constraint violation")
+    eq = samples["equality"]["rr"] / samples["equality"]["rm"]
+    require(abs(eq - 1) < 1e-6, "V6 and V4 disagree on equality")
+
+    model = v7.Background(ref)
+    trace, end = model.full()
+    scales = v7.physical_scales(ref)
+    before = next(y for br, sign, y in reversed(trace) if br == "density" and sign > 0 and y[5] < row["N_equality"])
+    equal, _ = model.run(before, "density", lambda y, _b: y[5] - row["N_equality"], 1)
+    eq7 = math.exp(equal[2] - equal[3])
+    require(abs(eq7 - 1) < 1e-6, "V7 and V4 disagree on equality")
+    require(abs(samples["today"]["rho"] / scales["rho_today"] - 1) < 1e-6, "Today's density differs")
+    growth = {"V4": row["dN_total"], "V6": float(final[5]), "V7": float(end[5])}
+    require(max(growth.values()) - min(growth.values()) < 1e-5, f"Cycles disagree: {growth}")
+    response = v7.efold_response(ref, v7.MATTER_POWER, 1e-70, step=0.01)[0]
+    expected = 0.25 / (1 + ratio)
+    require(abs(response - expected) < 1e-6, "Fixed nonthermal charge response")
+    pivot, _, tilt = v7.fit_tilt(ref, trace, end, model, scales)
+    power = v7.chi_power(pivot, tilt, trace, end, model)[1]
+    g = math.sqrt(v7.A_S / power) / expected
+    return {
+        "E_b_GeV": energy, **params, "benchmark_delta_N_eff": components,
+        "benchmark_delta_N_eff_total": sum(components.values()),
+        "charge_injected_each_bounce": injected, "thermal_charge": thermal, "quanta_over_thermal": ratio,
+        "delta_N_eff": delta, "delta_N_eff_total": sum(delta.values()), "below_project_cut": sum(delta.values()) < PROJECT_CUT,
+        "T_peak_thermal_GeV": row["T_peak_thermal_GeV"], "T_reh_thermal_GeV": row["T_reh_thermal_GeV"],
+        "T_peak_over_ceiling": row["T_peak_thermal_GeV"] / (0.2 * v4.M_STAR_MAX_GEV),
+        "z_eq": row["z_eq_est"], "rho_r_over_rho_m_at_V4_equality": {"V6": eq, "V7": eq7}, "dN_total": growth,
+        "hamiltonian_error": ham, "momentum_error": mom, "kinetic_exponent_shift_delta": tilt, "modulation_g": g,
+        "dN_dlnc_total_radiation": response, "expected_at_fixed_quanta": expected,
+        "within_original_0p25_tolerance": abs(response - 0.25) < 1e-3,
+        "note": ("Fixed V7/V8 production integrals rescaled by E_b^4. V4 refit and return on cycles 2 and 3; "
+                 "V6 at k0 and V7 share the injected density. One perfect radiation fluid, no free streaming, "
+                 "independent quanta perturbations, low multipoles, strong-screening fit or new V9 chains."),
+    }
+
+
 def main() -> None:
     fits = load_fits()
     strong = strong_cases(fits)
@@ -437,12 +548,16 @@ def main() -> None:
     print(json.dumps(s3, indent=1))
     s4 = section4_fits(fits)
     print(json.dumps(s4, indent=1))
+    v7_result = json.loads(resolve_input_json(v7.OUT_JSON).read_text(encoding="utf-8"))
+    s5 = section5_radiation_candidate(s3, v7_result["section2_spectrum"]["chi_quanta"])
+    print(json.dumps(s5, indent=1))
     payload = {
         "model_status": "standalone_lqc_cuscuton_v8_fitted_screening_scale_not_NVG",
         "section1_dark_energy": s1,
         "section2_perturbations": s2,
         "section3_gravitons": s3,
         "section4_likelihood_fits": s4,
+        "section5_radiation_candidate": s5,
         "open_theoretical_questions": [
             "Why x_s is close to today's density.",
             "A Boltzmann code with the cuscuton perturbation equations instead of PPF.",

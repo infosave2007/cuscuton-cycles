@@ -3,8 +3,8 @@
 
 1. Scalar one-loop terms (dimensional regularization) along the V4 trajectory.
 2. An added light field chi with kinetic factor exp(2b(phi)): vacuum spectrum
-   through contraction and bounce, transfer by modulated reheating, and the reset
-   needed before the next cycle.
+   through contraction and bounce, transfer by modulated reheating, the reset
+   needed before the next cycle, and the radiation carried by its own quanta.
 3. Linear matter spectrum, spherical collapse and halo abundance on V4.
 4. Low-multipole CMB temperature with the dark-energy perturbation made by modulated reheating.
 
@@ -38,9 +38,12 @@ OMEGA_B_H2 = 0.0224
 PERIOD, WELL = 40.0, 550.0               # V4 potential: V_trough=-V_ek exp(-2 WELL sin^2)
 B_FLOOR = 130.0
 RESET = (24.0, 31.0)
+EDGE = 2.0  # exp(2b) reaches 1 smoothly over the last EDGE units of phi; a kink at phi=40 overproduces chi quanta
 MATTER_POWER = 0.75  # c_m ~ c_r^(3/4) keeps matter and radiation adiabatic
 # Planck 2018 R3.01 TT, D_l in muK^2 for l=2..10 (COM_PowerSpect_CMB-TT-full).
 PLANCK_LOW_TT = (225.895, 936.92, 692.238, 1501.705, 557.611, 1152.643, 615.846, 697.821, 803.658)
+# Delta N_eff per unit rho_quanta/rho_r at reheating: (8/7)(11/4)^(4/3) (g/2)(g_s0/g)^(4/3).
+DNEFF_PER_RATIO = (8 / 7) * (11 / 4)**(4 / 3) * 53.375 * (3.91 / 106.75)**(4 / 3)
 
 
 # ---------------------------------------------------------------------------
@@ -48,7 +51,7 @@ PLANCK_LOW_TT = (225.895, 936.92, 692.238, 1501.705, 557.611, 1152.643, 615.846,
 # ---------------------------------------------------------------------------
 class Background(v6.FullCycle):
     def __init__(self, ref: dict, log_r: float = 0.0, log_m: float = 0.0):
-        super().__init__(1.0, ref["x_s"])
+        super().__init__(1.0, ref["x_s"], params=ref.get("params"))
         self.ref, self.fr, self.fm = ref, math.exp(log_r), math.exp(log_m)
 
     def background(self, y, branch, sign=1.0):
@@ -68,7 +71,8 @@ class Background(v6.FullCycle):
             rd, md = rd / b["rr"], md / b["rm"]
         return b, [v, vd, rd, md, b["Hdot"] if branch != "density" else 0.0, H], wd
 
-    def run(self, y, branch, stop, direction, sign=1.0, extra=None, extra_atol=(), max_step=0.1, H_in=1.0):
+    def run(self, y, branch, stop, direction, sign=1.0, extra=None, extra_atol=(), max_step=0.1, H_in=1.0,
+            first_step=None):
         """Integrate to stop(y, b)=0. extra(y, b, W, W'/W) gives rates of appended variables in cosmic time."""
         def rhs(_t, s):
             b, d, wd = self.flow(s, branch, sign)
@@ -84,13 +88,12 @@ class Background(v6.FullCycle):
                 "density": [1e-11, 1e-71, 1e-10, 1e-10, 1, 1e-10],
                 "hubble": [1e-11, 1e-11 * H_in, 1e-10, 1e-10, 1e-11 * H_in, 1e-10]}[branch]
         sol = solve_ivp(rhs, (0, 5000), y, method="DOP853", events=event, rtol=1e-9,
-                        atol=[*atol, *extra_atol], max_step=max_step)
+                        atol=[*atol, *extra_atol], max_step=max_step, first_step=first_step)
         require(sol.status == 1, f"{branch} branch did not finish: {sol.message}")
         return sol.y_events[0][0].copy(), sol.y.T
 
     def leave_bounce(self):
-        V, _ = v6.POTENTIAL(self.ref["phi"])
-        y = np.array([self.ref["phi"], math.sqrt(2 * (1 + 2 * self.x_s - V)), 0, 0, 0, 0])
+        y = self.bounce_background(self.ref["phi"], self.ref.get("rho_r0", 0.0))
         y, points = self.run(y, "bounce", lambda _s, b: b["rho"] - 0.9, -1)
         y[2:4] = np.log(y[2:4])
         return y, points
@@ -120,6 +123,118 @@ class Background(v6.FullCycle):
         y, points = self.run(y, "bounce", lambda s, _b: s[4], 1, -1.0)
         add(points, "bounce", -1.0)
         return trace, y
+
+
+# ---------------------------------------------------------------------------
+# Quanta made by contraction and bounce (chi here, gravitons and phi in V8)
+# ---------------------------------------------------------------------------
+QUANTA_DEPTH = 3000.0  # (k/a) / max(|H|, |H + db/dt|) at entry; (k/a) / H at exit
+
+
+def wave_start(model: Background, trace: list, k: float, depth: float, rate):
+    """Locate the downward crossing k/a = depth * rate on the contracting density branch."""
+    def crossing(s, b):
+        return k * math.exp(-s[5]) - depth * rate(s, b)
+
+    previous = None
+    for branch, sign, y in trace:
+        if sign >= 0 or branch != "density":
+            continue
+        if crossing(y, model.background(y, branch, sign)) <= 0:
+            require(previous is not None, f"The trace is too short for a vacuum start at k={k}")
+            start, _ = model.run(previous, branch, crossing, -1, sign)
+            return branch, start
+        previous = y
+    raise RuntimeError(f"No vacuum crossing before the bounce at k={k}, depth={depth}")
+
+
+def through_bounce(model, y, branch, extra, atol, stop, max_step=0.1):
+    """Continue appended variables from contraction to stop(y, b)=0 on the next expansion."""
+    if branch == "density":
+        y, _ = model.run(y, "density", lambda _s, b: b["rho"] - 0.9, 1, -1.0, extra, atol, max_step)
+        y[4] = model.background(y, "density", -1.0)["H"]
+        y[2:4] = np.exp(y[2:4])
+    y, _ = model.run(y, "bounce", lambda s, _b: s[4], 1, -1.0, extra, atol, max_step)
+    y, _ = model.run(y, "bounce", lambda _s, b: b["rho"] - 0.9, -1, 1.0, extra, atol, max_step)
+    y[2:4] = np.log(np.maximum(y[2:4], 1e-300))
+    return model.run(y, "density", stop, 1, 1.0, extra, atol, max_step)[0]
+
+
+def free_field(_phi: float) -> tuple[float, float]:
+    """b and b' of a minimally coupled massless field, e.g. one graviton polarization."""
+    return 0.0, 0.0
+
+
+def wave_number(k_b: float, model: Background, trace: list, end: np.ndarray, factor=free_field, *,
+                start_depth: float = QUANTA_DEPTH) -> float:
+    """Occupation |beta|^2 of a massless field with kinetic factor exp(2b); k_b=k/a at the bounce in units of E_b^2/M_Pl."""
+    k = k_b * math.exp(end[5])
+
+    def pump(s, b):
+        return b["H"] + factor(s[0])[1] * b["v"]
+
+    branch, y = wave_start(model, trace, k, start_depth, lambda s, b: max(abs(b["H"]), abs(pump(s, b))))
+    # The split uses u = z h and p = z h', z = a exp(b), prime = conformal derivative.
+    # Plane-wave vacuum u' = -ik u gives p = (-ik - z'/z) u, not -ik u.
+    shift = math.exp(y[5]) * pump(y, model.background(y, branch, -1.0)) / (2 * k)
+
+    def extra(s, b, _W, _wd):
+        H, c, n = pump(s, b), math.cos(2 * s[6]), math.sin(2 * s[6])
+        ar, ai, br, bi = s[7:11]
+        return [k * math.exp(-s[5]), H * (br * c - bi * n), H * (br * n + bi * c), H * (ar * c + ai * n), H * (ai * c - ar * n)]
+
+    y = through_bounce(model, np.array([*y, 0, 1, -shift, 0, shift]), branch, extra, (1e-8,) + (1e-10,) * 4,
+                       lambda s, b: k * math.exp(-s[5]) / b["H"] / QUANTA_DEPTH - 1)
+    norm_error = abs(y[7]**2 + y[8]**2 - y[9]**2 - y[10]**2 - 1) / (1 + 2 * (y[9]**2 + y[10]**2))
+    require(norm_error < 1e-6, f"Bogoliubov normalization at k={k_b}: {norm_error}")
+    # Project back onto (u, u') at the exit, dropping the overall phase.
+    shift = math.exp(y[5]) * pump(y, model.background(y, "density")) / (2 * k)
+    alpha, beta = complex(y[7], y[8]), complex(y[9], y[10])
+    phase = complex(math.cos(2 * y[6]), -math.sin(2 * y[6]))
+    return abs(beta - 1j * shift * (alpha * phase + beta))**2
+
+
+def wave_number_direct(k_b: float, model: Background, trace: list, end: np.ndarray, factor=free_field, *,
+                       start_depth: float = QUANTA_DEPTH) -> float:
+    """The same number from the field and a^3 exp(2b) times its velocity, without the Bogoliubov split."""
+    k = k_b * math.exp(end[5])
+    branch, y = wave_start(model, trace, k, start_depth,
+                           lambda s, b: max(abs(b["H"]), abs(b["H"] + factor(s[0])[1] * b["v"])))
+    a, b = math.exp(y[5]), model.background(y, branch, -1.0)
+    b0, bp = factor(y[0])
+    H = b["H"] + bp * b["v"]
+    h = 1 / (a * math.sqrt(2 * k))  # field times exp(b0), so that the start value of exp(2b) drops out
+    momentum = k * a * a * h
+
+    def extra(s, _b, _W, _wd):
+        a, f = math.exp(s[5]), math.exp(2 * (factor(s[0])[0] - b0))
+        return [s[8] / (a**3 * f), s[9] / (a**3 * f), -k * k * a * f * s[6], -k * k * a * f * s[7]]
+
+    y = through_bounce(model, np.array([*y, h, 0.0, -H * h * a**3, -momentum]), branch, extra,
+                       (1e-11 * h,) * 2 + (1e-11 * momentum,) * 2,
+                       lambda s, b: k * math.exp(-s[5]) / b["H"] / QUANTA_DEPTH - 1, 0.02)
+    a, b = math.exp(y[5]), model.background(y, "density")
+    value, bp = factor(y[0])
+    z = a * math.exp(value - b0)
+    mode = z * complex(y[6], y[7])
+    rate = a * (b["H"] + bp * b["v"]) * mode + complex(y[8], y[9]) / z
+    # Project before squaring: subtracting the vacuum energy 1/2 loses precision in the tail.
+    return float(abs(k * mode - 1j * rate)**2 / (2 * k))
+
+
+def quanta_energy(exponents: np.ndarray, numbers) -> np.ndarray:
+    """a^4 rho per ln k of one polarization, a=1 at the bounce, k/a=10^exponent there."""
+    return HBAR * 10.0**(4 * exponents) * np.asarray(numbers) / (2 * math.pi**2)
+
+
+def radiation_charge(ref: dict, log_r: float) -> float:
+    """Thermal a^4 rho_r after reheating. The initial nonthermal charge stays fixed."""
+    model = Background(ref, log_r, MATTER_POWER * log_r)
+    y, _ = model.leave_bounce()
+    y, _ = model.run(y, "density", lambda s, _b: s[5] - 30.0, 1)
+    charge = math.exp(y[2] + 4 * y[5]) - ref.get("rho_r0", 0.0)
+    require(charge > 0, "Non-positive thermal charge after reheating")
+    return charge
 
 
 # ---------------------------------------------------------------------------
@@ -161,8 +276,11 @@ def section1_one_loop(trace: list, model: Background) -> dict:
 # ---------------------------------------------------------------------------
 # 2. Light field chi: spectrum, transfer and reset
 # ---------------------------------------------------------------------------
-def kinetic_factor(phi: float, delta: float) -> tuple[float, float, float]:
-    """b(phi) and two derivatives, periodic. exp(2b) follows |V_trough|^(1+delta) before the bounce."""
+def kinetic_factor(phi: float, delta: float, edge: float = EDGE) -> tuple[float, float, float]:
+    """b(phi) and two derivatives, periodic. exp(2b) follows |V_trough|^(1+delta) before the bounce.
+
+    Without the last step (edge=0) b'' jumps at phi=40, just before the bounce.
+    """
     f = phi % PERIOD
     if f <= RESET[0]:
         return 0.0, 0.0, 0.0
@@ -174,10 +292,11 @@ def kinetic_factor(phi: float, delta: float) -> tuple[float, float, float]:
     g = (1 + r)**(-1 / n)
     B, Bp = -L * g, -Lp * g / (1 + r)
     Bpp = -Lpp * g / (1 + r) + (n + 1) * Lp**2 * g * r / ((1 + r)**2 * max(L, 1e-300))
-    if f >= RESET[1]:
+    if RESET[1] <= f <= PERIOD - edge:
         return B, Bp, Bpp
-    T = RESET[1] - RESET[0]
-    x = (f - RESET[0]) / T
+    # Quintic steps: up over RESET, down to b=0 over the last edge units.
+    T, start = (RESET[1] - RESET[0], RESET[0]) if f < RESET[1] else (-edge, PERIOD)
+    x = (f - start) / T
     s, sp, spp = x**3 * (10 - 15 * x + 6 * x * x), 30 * x**2 * (1 - x)**2 / T, 60 * x * (1 - x) * (1 - 2 * x) / T**2
     return s * B, s * Bp + sp * B, s * Bpp + 2 * sp * Bp + spp * B
 
@@ -201,13 +320,17 @@ def chi_power(k: float, delta: float, trace: list, end: np.ndarray, model: Backg
         return [w.real * W, dw.real, dw.imag]
 
     tol = (1e-9, 1e-10, 1e-10)
-    y, _ = model.run(np.array(start), "density", lambda _s, b: b["rho"] - 0.9, 1, -1.0, extra, tol)
+    # A nearly stationary Riccati solution can fool the generic step estimate.
+    # Resolve the initial frequency before letting DOP853 adapt the step.
+    y, _ = model.run(np.array(start), "density", lambda _s, b: b["rho"] - 0.9, 1, -1.0, extra, tol,
+                     first_step=0.1 / max(1.0, abs(start[-1])))
     y[4] = model.background(y, "density", -1.0)["H"]
     y[2:4] = np.exp(y[2:4])
     y, _ = model.run(y, "bounce", lambda s, _b: s[4], 1, -1.0, extra, tol)
     at_bounce = y[6]
     y, _ = model.run(y, "bounce", lambda _s, b: b["rho"] - 0.9, -1, 1.0, extra, tol)
-    norm = math.log(HBAR * k**3 / (2 * math.pi**2))
+    hbar = (model.ref["E_b_GeV"] / v6.M_PL_GEV)**4 if "E_b_GeV" in model.ref else HBAR
+    norm = math.log(hbar * k**3 / (2 * math.pi**2))
     return math.exp(norm + 2 * at_bounce), math.exp(norm + 2 * y[6])
 
 
@@ -237,7 +360,41 @@ def efold_response(ref: dict, matter_power: float, rho: float, step: float = 0.1
     return (hi - lo) / (2 * step), (hi - 2 * mid + lo) / step**2
 
 
-def section2_spectrum(ref: dict, trace: list, end: np.ndarray, model: Background, scales: dict) -> dict:
+def chi_quanta(ref: dict, trace: list, end: np.ndarray, model: Background, delta: float) -> dict:
+    """Radiation made of chi waves born in contraction and bounce, by the two methods used for gravitons."""
+    exponents = np.arange(-80, 13) / 16  # -5 through 0.75, both endpoints retained at half resolution
+    smooth = lambda phi: kinetic_factor(phi, delta)[:2]  # noqa: E731
+    kinked = lambda phi: kinetic_factor(phi, delta, 0.0)[:2]  # noqa: E731
+    per_charge = DNEFF_PER_RATIO / radiation_charge(ref, 0.0)
+
+    def total(exponents, numbers):
+        spectrum = per_charge * quanta_energy(exponents, numbers)
+        return spectrum, float(trapezoid(spectrum, exponents * math.log(10)))
+
+    numbers = [wave_number(10.0**e, model, trace, end, smooth) for e in exponents]
+    direct = [wave_number_direct(10.0**e, model, trace, end, smooth) for e in exponents]
+    spectrum, value = total(exponents, numbers)
+    coarse = total(exponents[::2], numbers[::2])[1]
+    ratio = total(exponents, direct)[1] / value
+    require(abs(coarse / value - 1) < 1e-2, f"Refine the chi grid: {coarse}, {value}")
+    require(abs(ratio - 1) < 2e-3, f"Two methods for chi quanta differ: {ratio}")
+    require(max(spectrum[0], spectrum[-1]) < 0.05 * max(spectrum), "The chi spectrum is not contained in the grid")
+    wide = np.arange(-16, 25) / 16
+    kink_spectrum, kink = total(wide, [wave_number(10.0**e, model, trace, end, kinked) for e in wide])
+    return {
+        "edge_width_in_phi": EDGE, "k_over_a_bounce": [10.0**e for e in exponents], "chi_number": numbers,
+        "delta_N_eff_per_lnk": spectrum.tolist(), "delta_N_eff_benchmark": value, "delta_N_eff_half_resolution": coarse,
+        "delta_N_eff_direct_over_bogoliubov": ratio,
+        "delta_N_eff_with_kink_at_phi_40": kink, "kink_grid_k_over_a": [0.1, 10.0**1.5],
+        "kink_last_point_over_peak": float(kink_spectrum[-1] / max(kink_spectrum)),
+        "note": ("chi is massless and undamped from the bounce to phi=24, i.e. beyond today, so these waves count as "
+                 "radiation. With a kink the spectrum has a tail and the value grows with the upper limit of k. "
+                 "The width was chosen after the kink was found to give too much radiation."),
+    }
+
+
+def fit_tilt(ref: dict, trace: list, end: np.ndarray, model: Background, scales: dict) -> tuple:
+    """Calibrate the kinetic exponent at the physical pivot of this cycle."""
     pivot = K_PIVOT / scales["k0_inv_Mpc"] * ref["k0"]
 
     def tilt(delta):
@@ -246,6 +403,11 @@ def section2_spectrum(ref: dict, trace: list, end: np.ndarray, model: Background
 
     untuned = tilt(0.0)
     delta = brentq(lambda d: tilt(d) - N_S, 0.0, 0.03, xtol=1e-6)
+    return pivot, untuned, delta
+
+
+def section2_spectrum(ref: dict, trace: list, end: np.ndarray, model: Background, scales: dict) -> dict:
+    pivot, untuned, delta = fit_tilt(ref, trace, end, model, scales)
     grid = []
     for m in (1e-2, 1.0, 1e2, 1e4, 1e8):
         before, after = chi_power(m * ref["k0"], delta, trace, end, model)
@@ -265,7 +427,7 @@ def section2_spectrum(ref: dict, trace: list, end: np.ndarray, model: Background
         require(abs(rad[0] - 0.25) < 1e-3 and abs(rad[1]) < 1e-3, f"Modulated reheating: {rad}")
     require(abs(response["adiabatic_c_m_as_c_r_to_3_4"]["dN_dlnc_matter"] - 0.25) < 1e-3, f"{response}")
 
-    today = efold_response(ref, MATTER_POWER, scales["rho_today"])[0]
+    today = efold_response(ref, MATTER_POWER, scales["rho_today"], step=0.01)[0]
     mass = 30 * scales["H0_unit"]
     reset = [{"k_over_k0": m, "ln_gain_without_damping": reset_gain(m * ref["k0"], trace, model, 0.0, delta),
               "ln_gain_with_damping": reset_gain(m * ref["k0"], trace, model, mass, delta)} for m in (0.01, 1.0, 30.0, 1e3, 1e4)]
@@ -287,6 +449,7 @@ def section2_spectrum(ref: dict, trace: list, end: np.ndarray, model: Background
         "f_NL_local_exponential_coupling": 0.0,
         "reset_mass_and_damping_over_H0": 30.0,
         "reset": reset,
+        "chi_quanta": chi_quanta(ref, trace, end, model, delta),
         "note": ("Assumed extension: exp(2b)~|V_trough|^(1+delta), c_r=c(1+g chi), matter coupling ~c_r^(3/4). "
                  "zeta=(g/4) chi in the radiation and matter eras; later the shifted freeze-out of phi perturbs dark energy. "
                  "f_NL=(10/3)(c c''/c'^2-1) follows from N=(ln c)/4. A_s and n_s are inputs."),
@@ -303,19 +466,23 @@ def tilt_pair(pivot, delta, trace, end, model):
 # 3. Matter spectrum and collapse
 # ---------------------------------------------------------------------------
 def physical_scales(ref: dict) -> dict:
-    row = v4.simulate_hbb_cycles(n_cycles=2)["cycles"][1]
-    x = row["x_today"]
-    H_gev = math.sqrt(x / 3) * v4.E_B_BENCH_GEV**2 / v6.M_PL_GEV
+    """Use the same cycle as the perturbations, not a new run of the benchmark."""
+    H0 = ref["k0"] * math.exp(-ref["N_today"])
+    # Low-density root of 3 H^2 = x(1-x), then undo the IR screening.
+    x = 6 * H0**2 / (1 + math.sqrt(1 - 12 * H0**2))
+    xs = ref["x_s"]
+    rho = x - 2 * v6.DELTA0 * xs * math.expm1(-x / xs) if xs > 0 else x
+    H_gev = H0 * ref.get("E_b_GeV", v4.E_B_BENCH_GEV)**2 / v6.M_PL_GEV
     k0 = H_gev * GEV_IN_INV_MPC
-    return {"rho_today": x, "H0_unit": math.sqrt(x / 3), "k0_inv_Mpc": k0, "H0_km_s_Mpc": k0 * 299792.458, "h": k0 * 2997.92458}
+    return {"rho_today": rho, "H0_unit": H0, "k0_inv_Mpc": k0, "H0_km_s_Mpc": k0 * 299792.458, "h": k0 * 2997.92458}
 
 
 def matter_transfer(ref: dict, ratios: np.ndarray) -> np.ndarray:
     """Comoving matter contrast today for unit zeta, from the V6 linear system."""
     out = []
     for m in ratios:
-        model = v6.FullCycle(m * ref["k0"], ref["x_s"], 1e-8)
-        y, _ = model.cycle(model.start(ref["phi"]), stop_N=ref["N_today"])
+        model = v6.FullCycle(m * ref["k0"], ref["x_s"], 1e-8, params=ref.get("params"))
+        y, _ = model.cycle(model.start(ref["phi"], ref.get("rho_r0", 0.0)), stop_N=ref["N_today"])
         b = model.background(y, "density")
         W2 = b["W2"]
         Y = y[6:].reshape(8, -1)[:, 0]
@@ -459,8 +626,8 @@ def section3_structure(ref: dict, trace: list, model: Background, scales: dict) 
 class ModulatedCycle(v6.FullCycle):
     """V6 system with mode 2 sourced by d ln c_r=1 instead of scalar data at the bounce."""
 
-    def start(self, phi):
-        y = super().start(phi)
+    def start(self, phi, rho_r0=0.0):
+        y = super().start(phi, rho_r0)
         y[6:].reshape(8, -1)[:, 1] = 0
         return y
 
@@ -493,6 +660,8 @@ class ModulatedCycle(v6.FullCycle):
 
 def low_multipoles(ref: dict, scales: dict) -> dict:
     """Instant recombination at z=1090, then free streaming in the V6 potentials."""
+    if ref.get("rho_r0", 0.0):
+        raise ValueError("A total-radiation monopole cannot replace the photon monopole with extra quanta")
     grid = ref["N_today"] - math.log(1091) * np.linspace(1, 0, 121)
     ratios = np.geomspace(0.003, 60.0, 60)
     sw, dipole, potential, hubble, late = [], [], [], None, []
