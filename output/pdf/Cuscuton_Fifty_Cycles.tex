@@ -1,0 +1,332 @@
+\documentclass[aps,prd,10pt,twocolumn,nofootinbib,floatfix,notitlepage]{revtex4-2}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,microtype,xcolor}
+\usepackage{hyperref}
+\definecolor{inkblue}{HTML}{134C76}
+\hypersetup{colorlinks=true,citecolor=inkblue,urlcolor=inkblue,linkcolor=inkblue,
+ pdftitle={Does Radiation Build Up in a Cyclic Universe? Simulating 50 Cycles of Expansion and Contraction},
+ pdfauthor={Oleg Kirichenko},pdfsubject={Numerical cosmology, preprint v1},
+ pdfkeywords={cyclic cosmology, cuscuton, particle production, turnaround, dark radiation}}
+\newcommand{\neff}{\Delta N_{\rm eff}}
+\newcommand{\crad}{c_{\Gamma,r}}
+\newcommand{\LCDM}{\ensuremath{\Lambda\mathrm{CDM}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\unitH}{\mathrm{km\,s^{-1}\,Mpc^{-1}}}
+\newcommand{\repo}{https://github.com/infosave2007/cuscuton-cycles}
+\newcommand{\revision}{8e80ada351972742c1cb474afb8d4067f2bcc333}
+\linespread{0.985}
+\begin{document}
+\title{Does Radiation Build Up in a Cyclic Universe?\\Simulating 50 Cycles of Expansion and Contraction}
+\author{Oleg Kirichenko}
+\affiliation{Independent Researcher \quad $\cdot$ \quad
+\href{https://orcid.org/0009-0001-1036-3265}{ORCID 0009-0001-1036-3265}}
+\date{December 30, 2026 \quad $\cdot$ \quad Preprint v1}
+\begin{abstract}
+Can radiation accumulate in a cyclic universe with a nonsingular bounce? Relics can survive from one cycle to the next, and newly produced waves can alter the background during the bounce. We separate these effects in a homogeneous model with a screened cuscuton, a periodic scalar potential and reheating. Five trajectories each complete fifty bounce-to-bounce intervals without secular growth in the extra radiation fraction. At a common weak-screening calibration, discrete energy transfer gives $\neff=0.00694$ and a finite-band wave calculation gives $0.00675$. The difference comes mainly from changing the scalar mode equation. Switching off the wave feedback alone changes the production integral by less than the sensitivity to the integration grid. The large net expansion, $\Delta\ln a\simeq75.82$, explains why earlier radiation is negligible. A separate linear calculation exposes a limitation: of 18 selected parameter points passing a turnaround test, only one also passes when the initial ensemble is redefined on a later surface. The background returns are therefore evidence about finite homogeneous evolution, not about the stability of general perturbations.
+\end{abstract}
+\maketitle
+
+\section{What can repeat?}
+A cyclic background need not have a periodic scale factor. In a universe with net expansion per cycle, the local densities and field phase may return even as a comoving volume grows~\cite{cyclic}. This distinction changes the radiation problem. For a free relativistic component, the density surviving from the previous bounce is suppressed by the fourth power of the net scale-factor ratio. There is no corresponding suppression of the energy created at the next bounce. Its magnitude, and its exchange with the background, must be calculated separately.
+
+The cuscuton provides a useful setting for this question. Its noncanonical kinetic term leads to a constraint rather than a second propagating scalar in the usual cosmological treatment~\cite{action,cosmo}. Previous studies constructed nonsingular bounces, analyzed regular perturbation variables at vanishing Hubble rate, and examined nonlinear interactions in specific models~\cite{boruah,quintin,higher}. A cuscuton representation of the homogeneous loop quantum cosmology (LQC) bounce also exists~\cite{lqc}. A shared expansion law alone does not imply identical perturbations. Here a low-density modification permits a separate test at the turnaround from expansion to contraction.
+
+Particle production raises a further distinction. An outgoing occupation number does not determine the local pressure and energy exchange of a wave while its frequency is changing. Calculations of a conserved, renormalized stress tensor~\cite{stress} and tests of the test-field approximation in LQC~\cite{production} motivate comparing two different approximations rather than attributing their entire difference to feedback.
+
+We use a phenomenological bounce scale, independent of the scale in the earlier acoustic cuscuton model~\cite{prior}. An earlier release of the numerical framework considered a shorter sequence at a different calibration~\cite{suite}. At that older benchmark, $E_b=2.2\times10^{16}$ GeV and $\crad=3\times10^{-8}$, a subsequent calculation gives $\neff=0.3122$ from scalar quanta and gravitons, or $0.3214$ with a spectator. This motivates studying a lower energy and more efficient reheating. The calculations below concern a selected family, labelled E1\_1 in the code. We do not fit the bounce scale.
+
+\section{Effective model and calibration}
+\subsection{Background equations}
+We measure density in $\rho_c=E_b^4$, the canonical field $\phi$ in reduced Planck masses $M$, and time in $M/E_b^2$, with $M=2.435\times10^{18}$ GeV. In a spatially flat geometry let $H=\dot a/a$. The density $\rho$ excludes the cuscuton potential. An auxiliary variable $0\leq x\leq1$ specifies the solution:
+\begin{align}
+ \rho(x)&=x+2\delta_0 x_s(1-e^{-x/x_s}),\nonumber\\
+ 3H^2&=x(1-x),\qquad
+ 2\dot H=-\frac{(1-2x)(\rho+p)}{1+2\delta_0 e^{-x/x_s}} .
+ \label{eq:background}
+\end{align}
+The second relation for the time derivative follows from local energy conservation and extends to $H=0$ by continuity. For positive enthalpy the two zeros have opposite signs of $\dot H$: $x=1$ is the bounce and $x=0$ the turnaround. We set $\delta_0=1$ and write $s=x_s/x_0$, where $x_0=3H_0^2$ in model units is a reference scale, not the physical density today.
+
+In the gravitational sector we use signature $(-,+,+,+)$ and absorb the cuscuton coefficient into $\Psi$. The relevant Lagrangian, before adding fluids and phenomenological exchange, is
+\begin{equation}
+ {\cal L}=\tfrac12 R-\tfrac12(\partial\phi)^2-V(\phi)
+ -\sqrt{2X_\Psi}-U(\Psi),
+\end{equation}
+where $X_\Psi=-(\partial\Psi)^2/2$. On the $\dot\Psi>0$ branch the constraint is $U_{,\Psi}=3H$ and $2\dot H=-(\rho+p)+\dot\Psi$. In particular, the negative sign of the square root is essential at the bounce. Setting $U(x)=-x^2-2\delta_0 x_s(1-e^{-x/x_s})$ along the trajectory recovers Eq.~\eqref{eq:background} from $3H^2=\rho+U$. This reconstruction does not select a unique microscopic theory.
+
+The potential is periodic. We use $L=40$, $y=2\pi\phi/L$ and $c_{\rm de}=1.3$:
+\begin{align}
+ V_{\rm tr}&=-\tfrac14\exp[-1100\sin^2(y/2)],\nonumber\\
+ V&=V_{\rm tr}+V_{\rm DE}\exp[c_{\rm de}L F(y)/(2\pi)],\\
+ F(y)&=\sin y+0.45\sin2y+0.18\sin3y+0.05\sin4y.\nonumber
+\end{align}
+Let $v=\dot\phi$. The thermal bath and pressureless matter receive energy at rates $R_r=\crad v^4 S(H)$ and $R_m=f_{\rm mat}R_r$. The scalar loses the same energy. We take $S=H^4/(H^4+0.01^4)$ for $H>0$ and zero otherwise. The reheating rates are phenomenological.
+
+\subsection{Matching the thermal history}
+The reference inputs are $E_b=1.5\times10^{16}$ GeV, $\crad=3\times10^{-7}$ and $s=0.001$. We adjust $V_{\rm DE}$ and $f_{\rm mat}$ to give the selected $H_0$ and combined baryon and cold matter density at the observed photon temperature. At the profile used below these constants are $8.77213\times10^{-112}$ and $4.19091\times10^{-24}$. Neither is refitted between cycles. $V_{\rm DE}$ is a potential coefficient, not today's dark energy density.
+
+We use CLASS for the spectra~\cite{class} and CAMB for the massive-neutrino contribution to the bath history~\cite{camb}. Write $n=\ln(a/a_0)$ relative to the photon-temperature reference within a cycle. The logarithm of the thermal comoving energy interpolates through entropy release with a cubic smooth step between $n=-35$ and $-18$. The endpoints are fixed, not the detailed release history. For $-18\le n\le4$ we interpolate the neutrino contribution; beyond that range the bath approaches a radiation plus dust mixture. The trace of this bath enters both the continuity and $\dot H$ equations. The decoupled radiation remains traceless.
+
+\section{Conditioning on cosmological data}
+\subsection{The spectrum and the likelihood}
+We treat the primordial spectrum as a calibrated extension. A light field $\chi$ with kinetic factor $\exp(2b)$ modulates reheating. The coupling $g$ is defined by $\delta\ln\crad=g\,\delta\chi$, with photon response $\zeta_\gamma\simeq\delta\ln\crad/4$. For this perturbation we hold the nonthermal charge fixed and use $\delta\ln c_{\Gamma,m}=\tfrac34\delta\ln\crad$ so that matter tracks the thermal curvature. The ratio of the homogeneous source coefficients is therefore not held fixed under modulation. For photon curvature power $A_\gamma$ at $k_*=0.05\,{\rm Mpc}^{-1}$, the imposed calibration is
+\begin{equation}
+ g=4\sqrt{A_\gamma/{\cal P}_\chi(k_*)},\quad
+ 0<g\le1,\quad 0\le\delta\le0.03 .
+\end{equation}
+Here $\delta$ shifts the kinetic exponent of $\chi$, not the screening amplitude $\delta_0$. A monotone interpolation at 23 fixed-background nodes relates tilt to $\delta$ and $\ln{\cal P}_\chi$. The amplitude and tilt are not predictions of the periodic background.
+
+The bounce radiation does not share the thermal modulation. Its relative entropy perturbation is therefore correlated with the photon mode. To implement this initial condition we use the adiabatic, baryon density, cold matter density and neutrino density columns of CLASS with a common random amplitude. Related treatments of extra radiation isocurvature are discussed in Ref.~\cite{isoc}. For $d=\neff$, $\nu=3.044+d$, $C=(7/8)(4/11)^{4/3}$ and $f=Cd/(1+C\nu)$, the coefficients per unit $\zeta_\gamma$ are
+\begin{equation}
+ \left(-(1-f),\,3f,\,3f,\,-\frac{4d}{\nu(1+C\nu)}\right).
+\end{equation}
+The first sign follows the CLASS convention for the adiabatic column. The massive neutrino follows the bath. A second correction accounts for the response of the frozen field to reheating. In the weak-branch likelihood we fix $d=0.00694478$, $\phi_{\rm fr}=20.8230$ and $\delta\phi_{\rm fr}$ per unit CLASS adiabatic coefficient to $+4.89166$. This matching procedure does not evolve an initial quantum state through reheating into the microwave sky.
+
+The baseline score uses Planck 2018 spectra, cosmological calibration and lensing~\cite{plik,planck,lens}. We keep 215 TT, 199 TE and 199 EE high-multipole bands from \code{plik-lite}, two Gaussian low-multipole temperature bins from \code{planck-lite-py} following the compression of Ref.~\cite{prince}, and nine lensing bands. We add Gaussian penalties $\tau=0.0544\pm0.0073$ in place of low-multipole polarization and $A_{\rm cal}=1\pm0.0025$ for calibration. Thirteen DESI DR2 baryon acoustic oscillation measurements enter with their covariance~\cite{desi}. The neutrino mass sum is $0.06$ eV. This compressed score is not the full official Planck likelihood.
+
+We repeat the analysis adding one supernova data set at a time: Pantheon+~\cite{pantheon}, Union3~\cite{union}, DES five-year~\cite{des} or its Dovekie recalibration~\cite{dove}. In each case we project out the absolute magnitude offset after covariance whitening. We use $z_{\rm HD}>0.01$ for Pantheon+ and no local absolute-distance calibration. The samples overlap, so their results cannot be combined as independent evidence.
+
+\subsection{Profile points and weighted samples}
+We vary seven quantities: an approximate acoustic-angle coordinate used to determine $H_0$, $\omega_b$, $\omega_c$, $n_s$, $10^9 A_\gamma e^{-2\tau}$, $\tau$, and $A_{\rm cal}$. Priors are uniform in these coordinates inside the finite bounds supplied in the supplement, subject to the calibration cuts. Spectra use the model equations in a patched CLASS 3.4.5, not the approximate angle formula.
+
+We fit quadratic functions of seven variables to the whitened residuals by least squares, using 36 coefficients per residual and 168 direct evaluations. For each data combination, four independent Metropolis chains on this approximation use 2000 warm-up and 10\,000 retained steps each. Only the proposal construction uses these chains. Marginal estimates use 400 independent draws from a ten-component Gaussian mixture shared across combinations. The proposal density $q$ accounts for retaining one quarter of out-of-cut proposals. With $I$ the indicator of the allowed set, the direct weights are
+\begin{equation}
+ w_i\propto I_i \exp(-\chi^2_{{\rm CLASS},i}/2)/q_i .
+\end{equation}
+Of the draws, 369 pass the cuts. The effective sizes $(\sum_i w_i)^2/\sum_i w_i^2$ range from 321 to 329 after rounding. The baseline median and 16th--84th percentiles give $H_0=67.47\,[67.21,67.74]\,\unitH$ and $g=0.922\,[0.847,0.971]$. These summaries are conditional on the branch, prior and spectrum model. The small independent sample limits tail estimates.
+
+\begin{table}[!tbp]
+\caption{\label{tab:scores}Direct scores at the selected weak-branch profiles and replayed flat \LCDM{} references. P+D denotes the compressed Planck and DESI combination. The last columns give weak minus reference on the ordinary and refined numerical settings, respectively.}
+\centering
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Data & Weak & \LCDM & $\Delta\chi^2$ & Refined\\
+\midrule
+P+D & 613.715 & 612.046 & $+1.67$ & $+1.67$\\
++ Pantheon+ & 2016.495 & 2017.696 & $-1.20$ & $-1.18$\\
++ Union3 & 638.743 & 640.348 & $-1.60$ & $-1.59$\\
++ DES Y5 & 2256.094 & 2261.279 & $-5.18$ & $-5.30$\\
++ Dovekie & 2244.616 & 2246.969 & $-2.35$ & $-2.33$\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:scores} compares selected candidate minima checked by direct calculations, not guaranteed global minima. The baseline modestly favors the reference in this comparison. With DES Y5 the supernova term improves by 6.64 while the Planck term worsens by 2.42. The smaller change with the recalibration illustrates the sensitivity to the supernova analysis. Neither these differences nor the selection of this branch after inspecting the data justify a significance claim.
+
+We use the baseline constrained profile, not a posterior median, for the cycle tests. It has $H_0=67.5638\,\unitH$, $\omega_b=0.0225334$, $\omega_c=0.117470$, $n_s=0.971247$, $10^9 A_\gamma=2.13915$, $\tau=0.064034$ and $A_{\rm cal}=1.00128$. Recomputing the long modes on this background gives $g=0.975456$ and $\delta=0.0074133$, compared with $g=0.975464$ from the interpolation.
+
+\section{Radiation at successive bounces}
+\subsection{A transfer at a single surface}
+Label the bounces by $j$, and set the local scale factor to one at each bounce. Write $D_j=\ln(a_{b,j+1}/a_{b,j})$ for the net growth in the underlying common coordinates. Define $Q$ as the decoupled comoving energy density in local coordinates and $Q_{\rm th}$ as its thermal counterpart. At $N=\ln(a/a_b)=20$, after reheating and before the assumed entropy release, $Q_{\rm th}=e^{4N}\rho_r-Q$, where $\rho_r$ includes both radiation components. For thermal degrees of freedom 106.75 and present entropy factor 3.91, the diagnostic is
+\begin{equation}
+ \neff=\frac87\!\left(\frac{11}4\right)^{4/3}
+ \times 53.375\!\left(\frac{3.91}{106.75}\right)^{4/3}
+ \frac{Q}{Q_{\rm th}} .
+ \label{eq:neff}
+\end{equation}
+The coefficient of $Q/Q_{\rm th}$ is 2.859. This conversion to equivalent radiation density depends on the assumed entropy history; it does not measure the neutrino abundance.
+
+In the discrete treatment the radiation obeys
+\begin{align}
+ Q_{j+1}&=e^{-4D_j}Q_j+Q_{{\rm prod},j+1},\label{eq:map}\\
+ v_+&=\sqrt{v_-^2-2Q_{{\rm prod},j+1}} .
+\end{align}
+The subscripts on $v$ denote the states on either side of the transfer at the same bounce. Only the newly added charge is debited from the positive scalar velocity branch. We carry forward the relics of both fluids, the scalar phase modulo $L$ and the velocity. The photon clock shifts by $\tfrac14\ln(Q_{\rm th}/Q_{\rm th,ref})$ relative to calibration.
+
+We calculate $Q_{\rm prod}$ from occupations across the bounce, keeping the scalar--metric pair on constant-$\Psi$ slices. For its canonically normalized two-dimensional transfer matrix $T_k$ the occupation is $(\mathrm{tr}\,T_k^{\mathsf T}T_k-2)/4$. Fluids enter this short-wave calculation through the background. The dimensionless momentum $\kappa$ is physical momentum at the bounce in units $E_b^2/M$. With multiplicity $m_i$ and occupation $n_{i\kappa}$ the integral is
+\begin{equation}
+ Q_{\rm prod}=\frac{(E_b/M)^4}{2\pi^2}
+ \sum_i m_i\int \kappa^4 n_{i\kappa}\,d\ln\kappa .
+\end{equation}
+We use 39 scalar, 44 tensor and 93 spectator nodes with $\log_{10}\kappa$ ranges $[-1.5,0.875]$, $[-2,0.6875]$ and $[-5,0.75]$, respectively. The step is $1/16$ and the tensor multiplicity is two.
+
+Two series start from $Q_0=1.8514394\times10^{-9}$ and from $2Q_0$ with a simultaneous field displacement of $+0.001$. For each series we recompute all 176 modes on steps 1, 2, 10, 25, 40 and 50. Between checkpoints we hold the last \emph{production integral}, not the total charge. The background is integrated on every step. This tests the return of the background and the repeatability of production at the specified times, but could miss variations between checkpoints.
+
+\subsection{Continuous exchange in a finite band}
+The second treatment couples the modes and background throughout a field window around every bounce. There is no local second-order stress tensor for the constrained scalar pair in this calculation. We replace that pair by a test scalar with $m^2=V_{\rm tr}''$, whose quadratic stress enters the background equations. Tensor polarizations are represented by massless fields. For $\chi$ we use $m=0$ and a kinetic factor determined by
+\begin{align}
+ B_0&=550(1+\delta)\sin^2(\pi\phi/L),\nonumber\\
+ b&=-B_0[1+(B_0/130)^{16}]^{-1/16} W(\phi).
+\end{align}
+Over one period, $W$ vanishes up to $\phi=24$, rises to one by 31 and returns to zero over $[38,40]$. All ramps in the wave calculation use $10u^3-15u^4+6u^5$ for fractional position $u\in[0,1]$. For the other channels $b=0$.
+
+For a complex mode $h_k$ define $U_k=a e^b\sqrt{2k}\,h_k$, $P_k=a^2 e^b\sqrt{2/k}\,\dot h_k$, $\omega=k/a$ and $B=H+b_{,\phi}v$. Omitting mode subscripts,
+\begin{align}
+ \dot U&=BU+\omega P,\nonumber\\
+ \dot P&=-BP-(\omega+m^2/\omega)U .
+\end{align}
+We initialize the scalar during contraction at $\omega=250\max(|v|,\sqrt{|V_{\rm tr}''|})$ with $(U,P)=(1,-i)$. Other modes start at $\omega=3000\max(|H|,|B|)$ with $P=-i-B/\omega$, $U=1$. We integrate them to the common input surface and normalize $\mathrm{Im}(UP^*)$ to one. Within a series these incident modes are reused. The incoming background and the old radiation are not reset. We therefore do not transport an arbitrary quantum state through all fifty cycles.
+
+Let $G=|U|^2$, $Y=|P|^2$ and $d_k=m^2/\omega^2$. With the same momentum weights as in the occupation integral, sum the following contributions to form the unswitched comoving energy $E$, pressure $\Pi$ and exchange $J$:
+\begin{align}
+ 4E_k&=Y+G-2+d_k(G-1),\nonumber\\
+ 4\Pi_k&=Y-1-(G-1)/3-d_k(G-1/3),\nonumber\\
+ 4J_k&=(m^2)_{,\phi}(G-1)/\omega^2+2b_{,\phi}(G-Y).
+ \label{eq:stress}
+\end{align}
+These subtractions remove the zero point and a local term linear in $m^2$. The mode equations give $\dot E=H(E-3\Pi)+vJ$. In particular, the geometric work is not a second withdrawal from the scalar. The subtracted energy need not be positive at intermediate times. It is not a particle count or a fourth-order adiabatically renormalized stress tensor.
+
+\begin{figure}[!tbp]
+ \centering
+ \includegraphics[width=.955\columnwidth]{fig1_wave_stress.pdf}
+ \caption{\label{fig:wave}First coupled crossing at $s=0.001$. The incoming waves enter over the narrow left shaded band. The trough center ($\xi=0$) precedes the bounce (dotted line). The outgoing component becomes free radiation in the right shaded band. The lower panel shows the effective subtracted stress in bounce-normalized coordinates, not a density of particles at each time.}
+\end{figure}
+
+Use $\xi=\phi-L$ near the trough, with $v>0$. The entry ramp $A$ rises on $[-0.94,-0.78]$, and a second ramp $R$ rises on $[6,8]$ (Fig.~\ref{fig:wave}). Let $C_{\rm out}'=R'E$ with zero initial value, where primes denote $\xi$ derivatives here. The stress coupled to the background is
+\begin{align}
+ a^4\rho_{\rm w}&=(A-R)E+C_{\rm out},\nonumber\\
+ a^4p_{\rm w}&=(A-R)\Pi+C_{\rm out}/3.
+\end{align}
+The extra term in $\dot v$ is $-[(A-R)J+A'E]/a^4$. It includes the energy of switching on the incident state. At the exit $Q_{\rm prod}=e^{-4N_b}C_{\rm out}(8)$, where $N_b=\ln a$ at the bounce in the incoming normalization. The outgoing component subsequently redshifts as free radiation. We use DOP853 in $\xi$, relative tolerance $2\times10^{-11}$ and maximum step 0.01. The low-density correction is negligible within this window. Outside it, the screened background and fluids evolve without resolving each wave.
+
+\section{Results of the return tests}
+\subsection{Dilution and production}
+Table~\ref{tab:runs} gives the five trajectories. In each continuous series 51 resolved bounce crossings delimit 50 intervals. The two additional wave series at $s=0.08$ use the separate parameter choices described in Sec.~\ref{sec:turn}. Each row starts independently.
+
+For $D_j\ge D_{\min}>0$ and $0\le Q_{{\rm prod},j}\le Q_{\max}$ over a finite sequence, put $r=e^{-4D_{\min}}$. Iterating Eq.~\eqref{eq:map} yields
+\begin{equation}
+ Q_j\le r^j Q_0+Q_{\max}\frac{1-r^j}{1-r}.
+\end{equation}
+This conditional bound separates dilution from production. It does not bound the production integral dynamically or ensure that $Q_{\rm th}$ remains nonzero.
+
+\begin{table}[!tbp]
+\caption{\label{tab:runs}Values after the transient in five runs of 50 intervals each. $D=\Delta\ln a$ is not a duration. The last row adjusts $H_0$ to preserve the acoustic angle. Quoted digits distinguish numerical runs, not physical precision.}
+\centering
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Treatment & $s$ & $D$ & $10^3\neff$ & $10^9 Q$\\
+\midrule
+Discrete & .001 & 75.81721 & 6.943 & 1.85086\\
+Displaced & .001 & 75.81721 & 6.943 & 1.85086\\
+Wave window & .001 & 75.81708 & 6.746 & 1.79836\\
+Fixed $H_0$ & .080 & 70.09850 & 6.746 & 1.79836\\
+Angle & .080 & 70.09743 & 6.746 & 1.79836\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+In the displaced run the first interval has $D=75.82022$ rather than $75.81721$. After 50 steps the two discrete charges differ by $1.6\times10^{-10}$ in relative terms. This agreement is much closer than the change of about $7.65\times10^{-5}$ from thinning the production grid. Equation~\eqref{eq:map} explains much of the return: for $D=75.8172$, the surviving fraction is about $2\times10^{-132}$, or $Q_{\rm old}\simeq3.6\times10^{-141}$ for the reference charge. Thus the doubled initial radiation is a weak challenge to the map. It is the recovery of the field phase, thermal history and production integral that makes the second trajectory informative.
+
+\begin{figure}[!tbp]
+ \centering
+ \includegraphics[width=.965\columnwidth]{fig2_cycles_controls.pdf}
+ \caption{\label{fig:cycles}Top: radiation in the 50 intervals at $s=0.001$. The two discrete curves overlap after the first interval. Markers on the displaced curve indicate production checkpoints. Bottom: separate first-bounce changes relative to the default coupled calculation, on a logarithmic axis. Removing feedback changes the computed charge less than changing the integration tolerance.}
+\end{figure}
+
+At $s=0.001$ the continuous calculation gives $D=75.81708$ with a spread below $4\times10^{-9}$ over the 50 intervals. Its reconstructed $H_0$ differs from the calibration by $-1.65\times10^{-5}$ fractionally. The wave contribution reaches at most $2.68\times10^{-7}$ of the total density in absolute value on the sampled window. The largest absolute residual of $3H^2-\rho(1-\rho)$ there is below $3\times10^{-15}$, and the relative work residual is below $2.1\times10^{-8}$. At the exit, cancellation in strongly amplified waves permits absolute Wronskian errors of $1.6\times10^{-4}$, or below $2\times10^{-9}$ when divided by $1+G+Y$. These are diagnostics of integration within the adopted model.
+
+\subsection{What causes the difference?}
+For the first weak-screening crossing, the work terms in units of $10^{-9}$ sum to
+\begin{equation}
+ \underbrace{0.03490}_{\rm entry}
+ +\underbrace{3.21820}_{\rm scalar}
+ -\underbrace{1.45474}_{\rm geometry}
+ \simeq 1.79836 .
+\end{equation}
+The final charge is distinct from the instantaneous wave density $1.70250\times10^{-9}$ at $H=0$. The independent far-exit occupation calculation gives $10^9 Q=1.85086$ with the constrained pair and $1.79986$ when only the scalar is replaced by a test field. The latter already accounts for most of the $2.84\%$ reduction to the coupled result.
+
+A cleaner comparison uses the same incident state, stress prescription and exit window with and without the wave terms in the background equations. The fractional difference is $+9.0\times10^{-9}$. Tightening the relative tolerance by a factor of ten shifts the absolute prediction by $1.7\times10^{-8}$ fractionally. Increasing the grid to 349 nodes shifts it by $5.0\times10^{-5}$, adding three high-frequency nodes per channel by $4.55\times10^{-4}$, and moving the exit to $\xi=10$ by $7.74\times10^{-4}$ (Fig.~\ref{fig:cycles}). The spectator contribution alone differs by about $4.2\%$ from its asymptotic estimate. We cannot resolve a physical change in production from feedback, nor claim independence of the ultraviolet cutoff.
+
+\section{The turnaround depends on the initial ensemble}
+\label{sec:turn}
+\subsection{A linear diagnostic}
+A returning homogeneous solution need not suppress perturbations. To test a separate part of the evolution we evolve the scalar and two perfect fluids near the low-density turnaround on constant-$\Psi$ slices. We use $x\simeq3H^2$ there, retaining the screening derivative. At entry the thermal trace is assigned to effective dust and the remaining bath to radiation, preserving density and pressure at that instant. This two-fluid approximation is not a Boltzmann hierarchy.
+
+Let $u$ and $z$ denote the field and spatial curvature perturbations in this frame. With $q_i=(\rho_i+p_i)V_i$ the fluid momentum potentials, the two curvature variables are
+\begin{align}
+ {\cal R}_\phi&=z-Hu/v,\nonumber\\
+ {\cal R}_{\rm tot}&=z-H\frac{vu+q_r+q_m}{v^2+4\rho_r/3+\rho_m}.
+ \label{eq:curv}
+\end{align}
+Both reduce to $z$ at $H=0$. They do not generally have the same initial amplitude.
+
+For completeness, let $K=k^2/a^2$, $d_i=\delta\rho_i$, $e_i=\rho_i+p_i$ and $w_i=p_i/\rho_i$ for $i=r,m$. The lapse perturbation and evolution equations used here are
+\begin{align}
+ \alpha&=\frac{-4Kz+3V_{,\phi}u+d_r+3d_m/2}
+ {K+3(v^2+e_r+e_m)/2},\nonumber\\
+ v\dot u&=2Kz+v^2\alpha-V_{,\phi}u-d_r-d_m,\nonumber\\
+ \dot z&=H\alpha-(vu+q_r+q_m)/2,\nonumber\\
+ \dot d_i&=-3H[(1+w_i)d_i+e_i\alpha]-Kq_i,\nonumber\\
+ \dot q_i&=-3Hq_i+w_i d_i+e_i\alpha .
+\end{align}
+There is no division by $H$ in this system. The field velocity remains nonzero over the test interval.
+
+At entry set $a_{\rm in}=H_{\rm in}=1$ in local units, $K=k^2$, $B_c=(K+3v^2/2)/v$ and $s_c=v/(2\sqrt{K})$. We sample a uniform phase on the unit circle in $(\sqrt{B_c s_c}\,u,\sqrt{B_c/s_c}\,z)$ with initially vanishing fluid perturbations. Two independent columns suffice to obtain the root mean square (rms) over phase. For each variable we form
+\begin{equation}
+ G_X(k)=\max_t\frac{\langle{\cal R}_X^2(t)\rangle^{1/2}}
+ {\langle{\cal R}_X^2(t_{\rm in})\rangle^{1/2}} .
+\end{equation}
+We follow the evolution to $H/H_{\rm in}=-12$. The grid test uses 4001 path samples plus the events $H/H_{\rm in}=0,-6,-12$ at each of 11 initial $k/(a_{\rm in}H_{\rm in})$ values: $0.1,0.5,0.7,0.9,1,2,10,30,100,300,1000$. The turnaround test (V5) requires $\max_k G_\phi<1.6$ and a long-wave transfer correction scaling as $k^{2\pm0.1}$ on successive doublings from 0.01 to 0.04. The threshold is a numerical selection rule, not an observational exclusion.
+
+\subsection{Selection and conditional recalibration}
+At $s=0.001$, 26 of 45 new energy--coupling combinations pass the local background and radiation criteria, four pass V5 and none passes both. The local criteria include durations of matter and dark energy domination, scale and gravitational-wave caps, $g\le1$, $\neff<0.076$, perturbative estimates and a reheating response within $10^{-3}$ of $1/4$ in radiation and matter. The radiation cut is a project convention, not an experimental confidence bound. These scans use ideal fluids and rescale a production integral; they do not fit each point to the sky.
+
+At $s=0.08$ we repeat a selected grid with energies $(13.45,14.3,14.95,15.2,15.45)\times10^{15}$ GeV and couplings $(2.15,2.6,3.2)\times10^{-7}$. All 15 pass both tests for entry at $x=10x_s$, as do the central energy and coupling at $s=0.07,0.08,0.095$. But if the ensemble is independently initialized at $5x_s$, only one of these 18 also passes there. Its second peak is 1.599, close to the threshold. These counts describe selected nodes rather than a confidence region.
+
+\begin{table}[!tbp]
+\caption{\label{tab:angle}Thermal backgrounds at the central energy and coupling. The second column transfers the original $H_0$. The next columns restore the CLASS acoustic angle by changing $H_0$ alone (in $\unitH$). The last column gives the locally refined scalar peak at entry $10x_s$ for the matched case.}
+\centering
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+$s$ & $\chi^2_{\rm fixed}$ & $H_{0,\rm match}$ & $\chi^2_{\rm match}$ & Peak\\
+\midrule
+0.001 & 613.72 & 67.564 & 613.72 & 1.713\\
+0.070 & 636.65 & 67.167 & 614.56 & 1.557\\
+0.080 & 644.21 & 67.105 & 614.71 & 1.470\\
+0.095 & 658.34 & 67.010 & 614.96 & 1.366\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+For the thermal backgrounds we vary $s$ at 11 values, first holding the seven fitted quantities in physical coordinates fixed. We then restore the computed $100\theta_*=1.04497$ at three selected scales by varying only $H_0$ while recalibrating the background and modulation. We refine the low-frequency peak locally over $0.1<k/(a_{\rm in}H_{\rm in})<3$ in addition to the grid. Table~\ref{tab:angle} shows why a fixed-$H_0$ comparison is misleading. At $s=0.08$ the score falls from 644.21 to 614.71, still 2.66 above the flat \LCDM{} reference. At fixed $x/x_0=0.01$ the matched scalar peak is 1.557 instead of 1.470. Fixing this ratio does not fix the physical density across screening laws.
+
+After fifty intervals the reconstructed value is $H_0=67.1039\,\unitH$ for the matched run, against the input 67.1053. Transferring the final radiation and frozen field back into the score at fixed cosmological parameters gives 614.707 instead of 614.709; with refined settings it gives 615.346 instead of 615.344. The change reverses sign. This is a consistency test using the previous response prescription, not a posterior for $s=0.08$ or a direct calculation of wave-stress perturbations in CLASS.
+
+\subsection{Restarting versus transporting}
+\begin{figure}[!tbp]
+ \centering
+ \includegraphics[width=.955\columnwidth]{fig3_turnaround.pdf}
+ \caption{\label{fig:restart}Matched $s=0.08$ state after 50 intervals. Top: a new canonical ensemble on each of nine surfaces. Diamonds mark the three refined peaks above 1.6. Bottom: one ensemble transported from $10x_s$, for initial $k/(a_{\rm in}H_{\rm in})=0.9$. Points show rms amplitudes in the same initial units, without dividing each series by its own starting value. Lines connect the sampled surfaces.}
+\end{figure}
+
+Changing the entry surface changes both the physical wavelengths represented by the grid and the covariance of the newly initialized perturbations. In the matched run after 50 intervals, restarts at $x/x_s=3,5,7$ give low-frequency peaks 1.601, 1.642 and 1.627; the six other restarts pass (Fig.~\ref{fig:restart}). These results concern a single subsequent turnaround, not fifty repetitions of a perturbation transfer.
+
+With a single ensemble transported from $10x_s$ through all the later surfaces, including the fluid modes it sources, the refined scalar peak is 1.470. The total-curvature peak is 3.993 relative to its own initial rms. Much of the contrast comes from normalization: at initial $k/(a_{\rm in}H_{\rm in})=0.9$ the two starting amplitudes are 1.745 and 0.578, but both reach 2.231 at the turnaround, as required by Eq.~\eqref{eq:curv}. The peaks also occur at different wavelengths. Applying the scalar threshold to the total ratio would therefore change the test.
+
+\section{Interpretation}
+The homogeneous background returns under both radiation prescriptions. The expansion suppresses the old radiation so strongly that a large effect would have to enter mainly through new production or through an altered background. The available calculation resolves the dependence on the scalar approximation more clearly than the influence of the waves on their own production.
+
+A numerical entry surface cannot supply a physical perturbation spectrum. A decisive next test is to evolve the joint covariance of the plasma, matter and field from reheating to turnaround without resetting the phases. It would also need to test how the spectator is damped between cycles. A renormalized stress tensor for the constrained system and evolution beyond linear order remain open. The present calculations establish neither indefinite stability nor an observational preference for a cyclic universe.
+
+\section*{Data and code availability}
+The supplement provides numerical outputs, tables and plotting code. Its one-line correction to the screening scan fixes a log message without changing the equations. The source snapshot is \href{\repo/tree/\revision}{\code{cuscuton-cycles}, commit \code{8e80ada}}. It postdates the software release in Ref.~\cite{suite}. The two CLASS patches, input checksums and solver instructions are in the
+\href{\repo/tree/\revision/verification/likelihood}{likelihood directory}.
+The \href{https://github.com/infosave2007/vmf/tree/cf2aa70467d1425c8be3cbbcec51ad7cfb8dbf4d/verification/data}{compressed baseline inputs} and
+\href{https://github.com/CobayaSampler/sn_data/tree/61d96434cafc2770928322c38e5a750e686368ae}{supernova tables} are referenced at fixed revisions rather than redistributed.
+
+
+\begin{thebibliography}{99}
+\bibitem{cyclic} A.~Ijjas and P.~J.~Steinhardt, ``A new kind of cyclic universe,'' \href{https://doi.org/10.1016/j.physletb.2019.06.056}{Phys. Lett. B \textbf{795}, 666--672 (2019)}.
+\bibitem{action} N.~Afshordi, D.~J.~H.~Chung, and G.~Geshnizjani, ``Causal field theory with an infinite speed of sound,'' \href{https://doi.org/10.1103/PhysRevD.75.083513}{Phys. Rev. D \textbf{75}, 083513 (2007)}.
+\bibitem{cosmo} N.~Afshordi, D.~J.~H.~Chung, M.~Doran, and G.~Geshnizjani, ``Cuscuton cosmology: Dark energy meets modified gravity,'' \href{https://doi.org/10.1103/PhysRevD.75.123509}{Phys. Rev. D \textbf{75}, 123509 (2007)}.
+\bibitem{boruah} S.~S.~Boruah, H.~J.~Kim, M.~Rouben, and G.~Geshnizjani, ``Cuscuton bounce,'' \href{https://doi.org/10.1088/1475-7516/2018/08/031}{JCAP 08 (2018) 031}.
+\bibitem{quintin} J.~Quintin and D.~Yoshida, ``Cuscuton gravity as a classically stable limiting curvature theory,'' \href{https://doi.org/10.1088/1475-7516/2020/02/016}{JCAP 02 (2020) 016}.
+\bibitem{higher} A.~Dehghani, G.~Geshnizjani, and J.~Quintin, ``Cuscuton bounce beyond the linear regime: bispectrum and strong coupling constraints,'' \href{https://doi.org/10.1088/1475-7516/2025/05/026}{JCAP 05 (2025) 026}.
+\bibitem{lqc} N.~Afshordi and K.~Giesel, ``A Cuscuton Representation of the Loop Quantum Cosmology Bounce,'' \href{https://doi.org/10.48550/arXiv.2609.35222}{arXiv:2609.35222 (2026)}.
+\bibitem{stress} S.~Habib, C.~Molina-París, and E.~Mottola, ``Energy-momentum tensor of particles created in an expanding universe,'' \href{https://doi.org/10.1103/PhysRevD.61.024010}{Phys. Rev. D \textbf{61}, 024010 (2000)}.
+\bibitem{production} G.~S.~Vicente, R.~O.~Ramos, and L.~L.~Graef, ``Gravitational particle production and the validity of effective descriptions in loop quantum cosmology,'' \href{https://doi.org/10.1103/PhysRevD.106.043518}{Phys. Rev. D \textbf{106}, 043518 (2022)}.
+\bibitem{prior} O.~Kirichenko, ``Ricci-Triggered Acoustic Cuscuton Cosmology on Planck, ACT DR6, DESI DR2, and Pantheon+, Late-Time Structure Growth, and Sub-GeV Dark-Baryon Phenomenology,'' \href{https://doi.org/10.5281/zenodo.24841532}{Zenodo preprint (2026)}.
+\bibitem{suite} O.~Kirichenko, ``cuscuton-cycles: Screened LQC-Cuscuton Hot Big Bang Cyclic Cosmology Suite,'' \href{https://doi.org/10.5281/zenodo.25158612}{Zenodo software, v0.4.0 (2026)}.
+\bibitem{class} J.~Lesgourgues, ``The Cosmic Linear Anisotropy Solving System (CLASS) I: Overview,'' \href{https://doi.org/10.48550/arXiv.1104.2932}{arXiv:1104.2932 (2011)}.
+\bibitem{camb} A.~Lewis, A.~Challinor, and A.~Lasenby, ``Efficient Computation of Cosmic Microwave Background Anisotropies in Closed Friedmann-Robertson-Walker Models,'' \href{https://doi.org/10.1086/309179}{Astrophys. J. \textbf{538}, 473--476 (2000)}.
+\bibitem{isoc} S.~Ghosh, S.~Kumar, and Y.~Tsai, ``Free-streaming and coupled dark radiation isocurvature perturbations: constraints and application to the Hubble tension,'' \href{https://doi.org/10.1088/1475-7516/2022/05/014}{JCAP 05 (2022) 014}.
+\bibitem{plik} Planck Collaboration, ``Planck 2018 results. V. CMB power spectra and likelihoods,'' \href{https://doi.org/10.1051/0004-6361/201936386}{Astron. Astrophys. \textbf{641}, A5 (2020)}.
+\bibitem{planck} Planck Collaboration, ``Planck 2018 results. VI. Cosmological parameters,'' \href{https://doi.org/10.1051/0004-6361/201833910}{Astron. Astrophys. \textbf{641}, A6 (2020)}.
+\bibitem{lens} Planck Collaboration, ``Planck 2018 results. VIII. Gravitational lensing,'' \href{https://doi.org/10.1051/0004-6361/201833886}{Astron. Astrophys. \textbf{641}, A8 (2020)}.
+\bibitem{prince} H.~Prince and J.~Dunkley, ``Data compression in cosmology: A compressed likelihood for Planck data,'' \href{https://doi.org/10.1103/PhysRevD.100.083502}{Phys. Rev. D \textbf{100}, 083502 (2019)}.
+\bibitem{desi} DESI Collaboration, ``DESI DR2 results. II. Measurements of baryon acoustic oscillations and cosmological constraints,'' \href{https://doi.org/10.1103/tr6y-kpc6}{Phys. Rev. D \textbf{112}, 083515 (2025)}.
+\bibitem{pantheon} D.~Brout \textit{et al.}, ``The Pantheon+ Analysis: Cosmological Constraints,'' \href{https://doi.org/10.3847/1538-4357/ac8e04}{Astrophys. J. \textbf{938}, 110 (2022)}.
+\bibitem{union} D.~Rubin \textit{et al.}, ``Union through UNITY: Cosmology with 2000 SNe Using a Unified Bayesian Framework,'' \href{https://doi.org/10.3847/1538-4357/adc0a5}{Astrophys. J. \textbf{986}, 231 (2025)}.
+\bibitem{des} T.~M.~C.~Abbott \textit{et al.} (DES Collaboration), ``The Dark Energy Survey: Cosmology Results with $\sim$1500 New High-redshift Type Ia Supernovae Using the Full 5 yr Data Set,'' \href{https://doi.org/10.3847/2041-8213/ad6f9f}{Astrophys. J. Lett. \textbf{973}, L14 (2024)}.
+\bibitem{dove} B.~Popovic \textit{et al.}, ``The Dark Energy Survey supernova program: a reanalysis of cosmology results and evidence for evolving dark energy with an updated Type Ia supernova calibration,'' \href{https://doi.org/10.1093/mnras/stag632}{Mon. Not. R. Astron. Soc. \textbf{548}, stag632 (2026)}.
+\end{thebibliography}
+\end{document}

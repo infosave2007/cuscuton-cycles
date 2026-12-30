@@ -4,6 +4,8 @@ All notable changes to **cuscuton-cycles** will be documented in this file.
 
 ## [Unreleased]
 
+- Link the [50-cycle preprint on Zenodo](https://doi.org/10.5281/zenodo.25783898) from both READMEs and include its [paper, figures and numerical supplement](output/pdf/).
+- Fix the screening scan's progress output to read `fixed_x_ratio` instead of the obsolete `fixed_density` key. This prevents a `KeyError` without changing the calculations.
 - [E1_1: 50-cycle checks](docs/E1_STABILITY_RU.md), finite-band continuous wave stress, expanded energy/coupling and screening scans, and a V5 ensemble transport test. Pass the chosen screening scale through V4 calibration and V8 radiation checks without changing defaults.
 - **Weak E1_1 refit:** [Fit seven V9 parameters for five data combinations](docs/E1_WEAK_FIT_RU.md) with a calibrated photon prior and direct CLASS importance weights. Propagate radiation across two four-cycle controls and three cycles at the new Planck + DESI profile. Recheck the returned state against the spectra. V8/V9 benchmarks unchanged.
 - **E1_1 in CLASS:** [Test the V9 equations with correlated reheating initial data](docs/E1_V9_RESULTS_RU.md). Recalibrate χ, re-evaluate short-wave production, compare separate supernova samples and check nine screening points. The strong branch loses its apparent Planck + DESI advantage at fixed parameters when the initial scalar perturbation is included. No new posterior chains.

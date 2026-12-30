@@ -3,11 +3,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-green.svg)](https://python.org)
 [![Verification CI](https://github.com/infosave2007/cuscuton-cycles/actions/workflows/verify.yml/badge.svg)](https://github.com/infosave2007/cuscuton-cycles/actions/workflows/verify.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25151442.svg)](https://doi.org/10.5281/zenodo.25151442)
+[![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25151442.svg)](https://doi.org/10.5281/zenodo.25151442 "Software DOI · all versions")
 
 **Русская версия:** [README_RU.md](README_RU.md) · **Scientific Status & Audit Trail:** [docs/SCIENTIFIC_STATUS.md](docs/SCIENTIFIC_STATUS.md) · **Verification Registry:** [verification/registry.json](verification/registry.json)
 
-This repository contains eleven reproducible calculations in cyclic cosmology. The main numerical result is **five consecutive cycles of a homogeneous model** with radiation and matter. After the first transient, the net change in $\ln a$ and the bounce phase repeat to numerical tolerance. This is not a proof of a global attractor or stability under inhomogeneous perturbations.
+**Preprint on Zenodo:** [Does Radiation Build Up in a Cyclic Universe? Simulating 50 Cycles of Expansion and Contraction](https://zenodo.org/records/25783898)
+
+Oleg Kirichenko (2026) · [DOI: 10.5281/zenodo.25783898](https://doi.org/10.5281/zenodo.25783898) · [PDF](output/pdf/Cuscuton_Fifty_Cycles.pdf) · [Source, figures and data](output/pdf/) · Paper and figures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+This repository contains eleven reproducible calculations in cyclic cosmology. The **V4 benchmark** follows five consecutive cycles of a homogeneous model with radiation and matter. After the first transient, the net change in $\ln a$ and the bounce phase repeat to numerical tolerance. This is not a proof of a global attractor or stability under inhomogeneous perturbations.
 
 There are **two distinct models**. A periodic scalar drives the Hot Big Bang background in V4. A separate two-field potential is used for conversion estimates in V2, V3 and section 3 of V4. No simulation evolves both together. The EFT scale $\rho_c=E_b^4$ is a free input, independent of legacy NVG/VMF scales.
 
@@ -21,7 +25,7 @@ There are **two distinct models**. A periodic scalar drives the Hot Big Bang bac
 
 **Weak E1_1 refit.** Seven V9 parameters were fitted for each of five data combinations. At the new Planck + DESI profile, three cycles with discrete energy transfer at the bounces give ΔN_eff ≈ 0.00694 without a build-up of radiation. This is a finite numerical check, not a stability proof. [Results in Russian](docs/E1_WEAK_FIT_RU.md) · [Scope](docs/SCIENTIFIC_STATUS.md#weak-e1_1-refit).
 
-**Fifty-cycle tests.** No radiation build-up appeared in the finite runs. At modified screening scales 18 sampled points pass the original local and V5 tests, but changing the initial perturbations changes the verdict. [Scope and limitations](docs/SCIENTIFIC_STATUS.md#e1_1-50-cycle-experiments) · [Detailed report in Russian](docs/E1_STABILITY_RU.md).
+**Fifty-cycle tests (E1_1).** In five separate runs of 50 cycles each, the extra radiation fraction did not build up. At modified screening scales 18 sampled points pass the original local and V5 tests, but changing the initial perturbations changes the verdict. [Scope and limitations](docs/SCIENTIFIC_STATUS.md#e1_1-50-cycle-experiments) · [Detailed report in Russian](docs/E1_STABILITY_RU.md).
 
 ## Reproduce the results
 

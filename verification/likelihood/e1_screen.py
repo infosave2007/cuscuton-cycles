@@ -75,7 +75,7 @@ def scan(data, jobs):
     rows = []
     with get_context("spawn").Pool(jobs, initializer=load, initargs=(data,)) as pool:
         for row in pool.imap(evaluate, SCALES):
-            print(row["x_s_over_x0"], row["standard"]["peak_low_k"], row["fixed_density"]["peak_low_k"],
+            print(row["x_s_over_x0"], row["standard"]["peak_low_k"], row["fixed_x_ratio"]["peak_low_k"],
                   row["planck_desi"]["ordinary"]["chi2"], flush=True)
             rows.append(row)
     return rows
