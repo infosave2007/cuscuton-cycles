@@ -15,6 +15,10 @@ There are **two distinct models**. A periodic scalar drives the Hot Big Bang bac
 
 **Radiation budget.** The benchmark gives 0.312 from gravitons and φ quanta, or 0.321 including the optional χ field, exceeding the project's 0.3 cut. At lower bounce energy a conditional refit gives **about 0.027**. Three solvers now track the same candidate cycle, but the reheating response misses the original tolerance. The benchmark is unchanged. [Scope](docs/SCIENTIFIC_STATUS.md) · [Results and reproduction steps in Russian](docs/RADIATION_RESULTS_RU.md).
 
+**Comparison with vmf.** Two other points selected from 91 archived rows pass the original response test. At 1.5 × 10¹⁶ GeV and coupling 3 × 10⁻⁷, reintegrating 176 modes gives ΔN_eff ≈ 0.006945. At this point a separate conditional Planck + DESI test finds a +0.25 or +0.43 shift in χ² from unmodulated quanta. Both fitted backgrounds reach another bounce after roughly doubling the matter source; perturbations were not evolved through these new cycles. [Scope and results](docs/SCIENTIFIC_STATUS.md#vmf-comparison) · [Grid comparison](docs/VMF_INTERSECTIONS_RU.md) · [Joint test in Russian](docs/JOINT_RADIATION_RU.md).
+
+**E1_1 with the V9 equations.** At fixed fit parameters, including the field perturbation from modulated reheating removes the apparent strong-screening advantage on Planck + DESI. The weak branch scores better than the fixed ΛCDM reference on each supernova sample separately, not on Planck + DESI alone. These are not posterior constraints. [Results and limitations](docs/E1_V9_RESULTS_RU.md).
+
 ## Reproduce the results
 
 From the repository root, using Python 3.12:

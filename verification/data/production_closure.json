@@ -1,0 +1,81 @@
+{
+  "point": "E1_1",
+  "mnu_eV": 0.06,
+  "camb": "1.6.0",
+  "frozen_Q": 1.8514393843566648e-09,
+  "frozen_delta_N_eff": 0.006944781214633417,
+  "thermal_charge": 7.621425133615968e-07,
+  "rows": [
+    {
+      "model": "benchmark",
+      "release_start_ln_a": -35,
+      "kinetic_exponent_shift_delta": 0.007241741336480234,
+      "max_N_after_bounce_sampled": 11.926633949991881,
+      "entropy_release_N": 28.01750299376097,
+      "components": {
+        "phi": {
+          "modes": 39,
+          "charge": 1.7544532590508025e-09,
+          "coarse_over_full": 1.0002026519346414,
+          "over_previous_integral": 0.999999999991632,
+          "delta_N_eff": 0.006580984577921878,
+          "over_frozen": 0.9999883151051979
+        },
+        "gravitons": {
+          "modes": 44,
+          "charge": 4.438621349397137e-11,
+          "coarse_over_full": 0.9971068067691726,
+          "over_previous_integral": 1.0000000000081002,
+          "delta_N_eff": 0.00016649345599221532,
+          "over_frozen": 0.999999953596598
+        },
+        "chi": {
+          "modes": 93,
+          "charge": 5.1993960182043917e-11,
+          "coarse_over_full": 0.9983550515653598,
+          "over_previous_integral": 0.9892708275316786,
+          "delta_N_eff": 0.00019503024565512646,
+          "over_frozen": 0.9888654372313211
+        }
+      },
+      "total_over_injected": 0.9996727132224976,
+      "delta_N_eff": 0.00694250827956922
+    },
+    {
+      "model": "strong_screening",
+      "release_start_ln_a": -35,
+      "kinetic_exponent_shift_delta": 0.009389655220008345,
+      "max_N_after_bounce_sampled": 11.92653138099196,
+      "entropy_release_N": 28.01750299376097,
+      "components": {
+        "phi": {
+          "modes": 39,
+          "charge": 1.7544532593033008e-09,
+          "coarse_over_full": 1.0002026516380447,
+          "over_previous_integral": 1.0000000001355505,
+          "delta_N_eff": 0.006580984578869004,
+          "over_frozen": 0.9999883152491148
+        },
+        "gravitons": {
+          "modes": 44,
+          "charge": 4.4386213490612757e-11,
+          "coarse_over_full": 0.9971068064040628,
+          "over_previous_integral": 0.9999999999324322,
+          "delta_N_eff": 0.0001664934559796171,
+          "over_frozen": 0.9999999535209301
+        },
+        "chi": {
+          "modes": 93,
+          "charge": 5.235838112497421e-11,
+          "coarse_over_full": 0.9983622422367578,
+          "over_previous_integral": 0.9962045368802315,
+          "delta_N_eff": 0.0001963971949271712,
+          "over_frozen": 0.9957963052360913
+        }
+      },
+      "total_over_injected": 0.9998695445069291,
+      "delta_N_eff": 0.0069438752297757925
+    }
+  ],
+  "note": "One update on the fitted backgrounds; thermal normalization held fixed. No feedback, new cycle shooting or likelihood fit."
+}

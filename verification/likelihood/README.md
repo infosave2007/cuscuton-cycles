@@ -21,6 +21,17 @@ python fit_v8.py --data ~/cuscuton-data
 
 Сами таблицы в этот репозиторий не скопированы: они принадлежат своим авторам.
 
+## Условная проверка трёх точек излучения
+
+[Метод, результаты и ограничения](../../docs/JOINT_RADIATION_RU.md). Из этой папки после получения архива Planck + DESI (сверхновые не нужны) и установки CAMB 1.6.0:
+
+```bash
+python joint_radiation.py --data ~/cuscuton-data/planck2018_plik_lite_lensing_desi_dr2.npz --jobs 4
+python cycle_closure.py
+```
+
+Первая команда читает [локальный расчёт трёх точек](../vmf_comparison.json), проверяет SHA-256 архива и тестовый спектр, затем перезаписывает [joint_radiation.json](../data/joint_radiation.json). Вторая использует полученные параметры E1_1 и перезаписывает [cycle_closure.json](../data/cycle_closure.json). Они не меняют эталоны V8/V9. Без CAMB модульные тесты проверяют формулы и согласованность сохранённых результатов, но не повторяют подгонки.
+
 ## V9: уравнения кускутона и полные погрешности
 
 [Записка V9](../../research_notes/LQC_CUSCUTON_V9_ACTION_POSTERIORS_RU.md) · [Результат](../data/v9_class_posteriors.json)
@@ -58,3 +69,43 @@ python significance_v9.py --work $W
 ```
 
 Команда **перезаписывает** `v9_significance.json`. После этого надо обновить эталон V9.
+
+## Проверка E1_1 в CLASS
+
+[Научный итог и ограничения](../../docs/E1_V9_RESULTS_RU.md). Расчёты дополнительны к V1–V9: пересчитывают фиксированные точки, **не запускают новые цепи** и не изменяют опубликованные эталоны V9.
+
+Нужны Python 3.12 с зависимостями проекта, CAMB 1.6.0 и отдельная **чистая** сборка CLASS. Из каталога `verification/likelihood` в отдельном окружении:
+
+~~~bash
+D=~/cuscuton-data
+python -m pip install camb==1.6.0 cython setuptools wheel
+python fit_v8.py --data "$D" --download
+C=$(mktemp -d)/class_public
+git clone https://github.com/lesgourg/class_public.git "$C"
+git -C "$C" checkout --detach 9c8c7f6fa9db61d82859cd381b62ecfd360eb554
+git -C "$C" apply "$PWD/class_v9_cuscuton.patch"
+git -C "$C" apply "$PWD/class_v9_radiation.patch"
+python -m pip install --no-build-isolation --no-deps "$C"
+~~~
+
+Если исходные JSON уже есть в репозитории, отдельный шаг можно повторить независимо. Для полной последовательности сначала выполните [проверку трёх точек](#условная-проверка-трёх-точек-излучения), затем:
+
+~~~bash
+python pivot_closure.py
+python production_closure.py
+python supernova_holdout.py --data "$D"
+python class_radiation.py --data "$D/planck2018_plik_lite_lensing_desi_dr2.npz" --jobs 4
+python screening_path.py --data "$D" --jobs 4
+~~~
+
+Каждая команда перезаписывает свой одноимённый файл в `../data/`. Если меняются входы, пересчитайте зависящие от них шаги. Без внешних решателей можно запускать модульные тесты из корня; они проверяют формулы и записанные результаты, а не повторяют интегрирование в CLASS.
+
+| Скрипт | Назначение |
+|---|---|
+| [pivot_closure.py](pivot_closure.py) | Две калибровки кинетического показателя χ и связи g на подогнанных циклах, проверка зависимости от начала интегрирования |
+| [production_closure.py](production_closure.py) | По 176 мод для обновления вклада квантов; две параллельные задачи, без обратной подстановки |
+| [supernova_holdout.py](supernova_holdout.py) | Расстояния CAMB для четырёх выборок по отдельности, без подгонки космологии |
+| [class_radiation.py](class_radiation.py) | Переход PPF → уравнения V9 → раздельные начальные данные частиц → модуляция поля; проверки чувствительности |
+| [screening_path.py](screening_path.py) | Девять значений экранирования при заданном угловом размере звукового горизонта; проверка расстояний в CLASS |
+
+Второй патч добавляет два параметра, оба по умолчанию равны нулю. `thermal_ncdm_nid=1` компенсирует начальные моменты безмассовых и массивных реликтов в колонке NID. `cuscuton_phi_ini` задаёт начальное возмущение замороженного поля на единицу адиабатической моды, только при `use_ppf=no`. Обычная сборка CLASS без этих правок для новых расчётов не подходит.

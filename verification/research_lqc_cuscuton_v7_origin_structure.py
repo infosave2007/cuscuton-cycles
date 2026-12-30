@@ -53,6 +53,7 @@ class Background(v6.FullCycle):
     def __init__(self, ref: dict, log_r: float = 0.0, log_m: float = 0.0):
         super().__init__(1.0, ref["x_s"], params=ref.get("params"))
         self.ref, self.fr, self.fm = ref, math.exp(log_r), math.exp(log_m)
+        self.hbar = (ref["E_b_GeV"] / v6.M_PL_GEV)**4 if "E_b_GeV" in ref else HBAR
 
     def background(self, y, branch, sign=1.0):
         b = super().background(y, branch, sign)
@@ -222,9 +223,10 @@ def wave_number_direct(k_b: float, model: Background, trace: list, end: np.ndarr
     return float(abs(k * mode - 1j * rate)**2 / (2 * k))
 
 
-def quanta_energy(exponents: np.ndarray, numbers) -> np.ndarray:
+def quanta_energy(exponents: np.ndarray, numbers, *, hbar: float | None = None) -> np.ndarray:
     """a^4 rho per ln k of one polarization, a=1 at the bounce, k/a=10^exponent there."""
-    return HBAR * 10.0**(4 * exponents) * np.asarray(numbers) / (2 * math.pi**2)
+    scale = HBAR if hbar is None else hbar
+    return scale * 10.0**(4 * exponents) * np.asarray(numbers) / (2 * math.pi**2)
 
 
 def radiation_charge(ref: dict, log_r: float) -> float:
@@ -240,10 +242,12 @@ def radiation_charge(ref: dict, log_r: float) -> float:
 # ---------------------------------------------------------------------------
 # 1. One-loop scalar terms
 # ---------------------------------------------------------------------------
-def potential_derivatives(phi: float) -> tuple[float, float]:
+def potential_derivatives(phi: float, potential=None) -> tuple[float, float]:
     """V'' and V'''' from a five-point stencil of the analytic V'."""
     h = 2e-3
-    d = [v6.POTENTIAL(phi + j * h)[1] for j in (-2, -1, 0, 1, 2)]
+    if potential is None:
+        potential = v6.POTENTIAL
+    d = [potential(phi + j * h)[1] for j in (-2, -1, 0, 1, 2)]
     return (d[0] - 8 * d[1] + 8 * d[3] - d[4]) / (12 * h), (-d[0] + 2 * d[1] - 2 * d[3] + d[4]) / (2 * h**3)
 
 
@@ -253,22 +257,22 @@ def section1_one_loop(trace: list, model: Background) -> dict:
     for branch, sign, y in trace:
         b = model.background(y, branch, sign)
         energy = b["W2"] + abs(b["V"])
-        m2, quartic = potential_derivatives(y[0])
-        loop = HBAR / (64 * math.pi**2)
-        size = lambda mass2: loop * mass2**2 * (abs(math.log(HBAR * abs(mass2) + 1e-300)) + 1.5)  # noqa: E731
+        m2, quartic = potential_derivatives(y[0], model.potential)
+        loop = model.hbar / (64 * math.pi**2)
+        size = lambda mass2: loop * mass2**2 * (abs(math.log(model.hbar * abs(mass2) + 1e-300)) + 1.5)  # noqa: E731
         _, bp, bpp = kinetic_factor(y[0], 0.0)
         _, flow, _ = model.flow(y, branch, sign)
         # exp(b) chi has mass^2 -(d^2/dt^2+3H d/dt)exp(b)/exp(b).
         chi_mass2 = bpp * b["v"]**2 + bp * flow[1] + (bp * b["v"])**2 + 3 * b["H"] * bp * b["v"]
         curvature2 = (abs(b["Hdot"]) + 2 * b["H"]**2)**2
-        rows = {"Coleman_Weinberg_over_energy": size(m2) / energy, "quartic_loop_factor": HBAR * abs(quartic) / (16 * math.pi**2),
-                "curvature_loop_over_energy": loop * curvature2 * abs(math.log(HBAR)) / energy,
+        rows = {"Coleman_Weinberg_over_energy": size(m2) / energy, "quartic_loop_factor": model.hbar * abs(quartic) / (16 * math.pi**2),
+                "curvature_loop_over_energy": loop * curvature2 * abs(math.log(model.hbar)) / energy,
                 "chi_loop_over_energy": size(chi_mass2) / energy,
-                "chi_rate_over_cutoff": math.sqrt(HBAR) * bp**2 * abs(b["v"])}
+                "chi_rate_over_cutoff": math.sqrt(model.hbar) * bp**2 * abs(b["v"])}
         for name, value in rows.items():
             worst[name] = max(worst[name], value)
     require(max(worst.values()) < 1e-2, f"A one-loop estimate is not small: {worst}")
-    return {"effective_hbar": HBAR, "maximum_over_cycle": worst,
+    return {"effective_hbar": model.hbar, "maximum_over_cycle": worst,
             "note": ("Dimensional regularization, logarithm normalized at M_Pl. Power divergences, i.e. the cosmological "
                      "constant problem, heavy fields, graviton and cuscuton loops are excluded. The curvature entry is a size estimate.")}
 
@@ -329,8 +333,7 @@ def chi_power(k: float, delta: float, trace: list, end: np.ndarray, model: Backg
     y, _ = model.run(y, "bounce", lambda s, _b: s[4], 1, -1.0, extra, tol)
     at_bounce = y[6]
     y, _ = model.run(y, "bounce", lambda _s, b: b["rho"] - 0.9, -1, 1.0, extra, tol)
-    hbar = (model.ref["E_b_GeV"] / v6.M_PL_GEV)**4 if "E_b_GeV" in model.ref else HBAR
-    norm = math.log(hbar * k**3 / (2 * math.pi**2))
+    norm = math.log(model.hbar * k**3 / (2 * math.pi**2))
     return math.exp(norm + 2 * at_bounce), math.exp(norm + 2 * y[6])
 
 
@@ -368,7 +371,7 @@ def chi_quanta(ref: dict, trace: list, end: np.ndarray, model: Background, delta
     per_charge = DNEFF_PER_RATIO / radiation_charge(ref, 0.0)
 
     def total(exponents, numbers):
-        spectrum = per_charge * quanta_energy(exponents, numbers)
+        spectrum = per_charge * quanta_energy(exponents, numbers, hbar=model.hbar)
         return spectrum, float(trapezoid(spectrum, exponents * math.log(10)))
 
     numbers = [wave_number(10.0**e, model, trace, end, smooth) for e in exponents]

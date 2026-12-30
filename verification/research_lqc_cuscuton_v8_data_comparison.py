@@ -79,12 +79,13 @@ def solve_hubble(source: float, kinetic: float, s: float, delta0: float) -> floa
     raise ArithmeticError(f"Friedmann inversion failed: {source}, {kinetic}, {s}, {delta0}")
 
 
-def late_universe(omega_m: float, h: float, c_de: float, s: float, delta0: float = 1.0) -> dict:
-    """Field released from rest at PHI_FREEZE, N=ln a from -7 to 0; V_DE fixed by 3H^2(0)=x_0.
+def late_universe(omega_m: float, h: float, c_de: float, s: float, delta0: float = 1.0, *,
+                  phi_freeze: float = PHI_FREEZE, omega_r_h2: float = OMEGA_R_H2) -> dict:
+    """Field released from rest at phi_freeze, N=ln a from -7 to 0; V_DE fixed by 3H^2(0)=x_0.
 
     rho_de is what a standard Friedmann equation would infer: 3H^2 minus matter and radiation.
     """
-    omega_r = OMEGA_R_H2 / h**2
+    omega_r = omega_r_h2 / h**2
     shape = v4.make_periodic_hbb_potential(V_DE=1.0, c_de=c_de)
 
     def fluids(N):
@@ -100,13 +101,13 @@ def late_universe(omega_m: float, h: float, c_de: float, s: float, delta0: float
             P3 = 3 * omega_m * math.exp(-3 * N) + 4 * omega_r * math.exp(-4 * N) + y[1]**2 * x
             return [y[1], -(3 - 0.5 * P3 / (x * (1 + 2 * delta0 * e))) * y[1] - 3 * Vp / x]
 
-        sol = solve_ivp(rhs, (-7, 0), [PHI_FREEZE, 0], rtol=1e-8, atol=1e-11, dense_output=dense)
+        sol = solve_ivp(rhs, (-7, 0), [phi_freeze, 0], rtol=1e-8, atol=1e-11, dense_output=dense)
         p, q = sol.y[:, -1]
         if dense:
             return sol.sol
         return solve_hubble(fluids(0.0) + amplitude * shape(p)[0], q * q / 6, s, delta0) - 1
 
-    centre = math.log(1 - omega_m + 2 * delta0 * s) - math.log(shape(PHI_FREEZE)[0])
+    centre = math.log(1 - omega_m + 2 * delta0 * s) - math.log(shape(phi_freeze)[0])
     log_v = brentq(run, centre - 2.5, centre + 1.2, xtol=1e-9)
     sol, N = run(log_v, True), np.linspace(-7, 0, 901)
     amplitude, y = math.exp(log_v), sol(N)
@@ -284,7 +285,9 @@ def phi_number(k_b: float, model: v7.Background, trace: list, end: np.ndarray, e
     end stays below 1e-3 even for the longest wave used here.
     """
     k = k_b * math.exp(end[5])
-    rate = lambda y, b: max(abs(b["v"]), math.sqrt(abs(v7.potential_derivatives(y[0])[0])))  # noqa: E731
+    def rate(y, b):
+        return max(abs(b["v"]), math.sqrt(abs(v7.potential_derivatives(y[0], model.potential)[0])))
+
     # Start exactly at the given depth: the short-wave tail feels the starting moment.
     branch, y = v7.wave_start(model, trace, k, depth, rate)
 
@@ -306,7 +309,7 @@ def phi_number(k_b: float, model: v7.Background, trace: list, end: np.ndarray, e
             Q, cs2 = v1.compute_cs2_Qs(b["rho"], v * v / 2, b["H"] * b["Vp"] * v, K)
             A = (0.0, 1 / (a3 * Q), -a3 * Q * cs2 * K, 0.0)
         else:
-            A = (0.0, 1 / a3, -a3 * (K + v7.potential_derivatives(s[0])[0]), 0.0)
+            A = (0.0, 1 / a3, -a3 * (K + v7.potential_derivatives(s[0], model.potential)[0]), 0.0)
         return [A[0] * s[6] + A[1] * s[8], A[0] * s[7] + A[1] * s[9], A[2] * s[6] + A[3] * s[8], A[2] * s[7] + A[3] * s[9]]
 
     start = np.linalg.inv(frame(y, model.background(y, branch, -1.0)))
@@ -323,7 +326,7 @@ def phi_quanta(ref: dict, model: v7.Background, trace: list, end: np.ndarray, pe
 
     def total(**options):
         numbers = [phi_number(10.0**e, model, trace, end, **options) for e in exponents]
-        spectrum = per_charge * v7.quanta_energy(exponents, numbers)
+        spectrum = per_charge * v7.quanta_energy(exponents, numbers, hbar=model.hbar)
         return numbers, spectrum, float(trapezoid(spectrum, exponents * math.log(10)))
 
     numbers, spectrum, value = total()
@@ -354,7 +357,7 @@ def section3_gravitons() -> dict:
     direct = np.array([v7.wave_number_direct(10.0**e, model, trace, end) for e in exponents])
     difference = direct / np.array(numbers) - 1
     charge = v7.radiation_charge(ref, 0.0)
-    spectrum = (2 * v7.quanta_energy(exponents, numbers) / charge).tolist()
+    spectrum = (2 * v7.quanta_energy(exponents, numbers, hbar=model.hbar) / charge).tolist()
     total = v7.DNEFF_PER_RATIO * float(trapezoid(spectrum, exponents * math.log(10)))
     total_direct = v7.DNEFF_PER_RATIO * float(trapezoid(np.array(spectrum) * direct / numbers, exponents * math.log(10)))
     bulk = np.array(numbers) > 1e-2
@@ -467,15 +470,22 @@ def section4_fits(fits: dict) -> dict:
 # ---------------------------------------------------------------------------
 # 5. Lower-energy candidate (not the benchmark or a new likelihood fit)
 # ---------------------------------------------------------------------------
-def section5_radiation_candidate(gravitons: dict, chi: dict) -> dict:
+def benchmark_radiation(gravitons: dict, chi: dict) -> dict:
+    """Disjoint contributions; V8 graviton numbers already count two polarizations."""
+    return {"gravitons": gravitons["delta_N_eff_gravitons_benchmark"],
+            "phi": gravitons["phi_quanta"]["delta_N_eff_benchmark"], "chi": chi["delta_N_eff_benchmark"]}
+
+
+def solve_radiation_point(gravitons: dict, chi: dict, energy: float, coupling: float) -> tuple[dict, dict, dict]:
     """Project the three dimensionless production integrals, then refit and evolve.
 
     Keep the well shape and charge / hbar fixed. This is not a second calculation
-    of the short-wave spectra on the refitted background.
+    of the short-wave spectra on the refitted background. Return the summary,
+    V6/V7 initial conditions and settled V4 cycle for additional diagnostics.
     """
-    energy, coupling = 1.6e16, 1e-7
-    components = {"gravitons": gravitons["delta_N_eff_gravitons_benchmark"],
-                  "phi": gravitons["phi_quanta"]["delta_N_eff_benchmark"], "chi": chi["delta_N_eff_benchmark"]}
+    if not (0 < energy < math.inf and 0 < coupling < math.inf):
+        raise ValueError("A finite positive bounce energy and coupling are required")
+    components = benchmark_radiation(gravitons, chi)
     charge_scale = gravitons["thermal_charge_benchmark"] * (energy / v4.E_B_BENCH_GEV)**4 / DNEFF_PER_RATIO
     injected = sum(components.values()) * charge_scale
     amplitude, branching, _ = v4.calibrate_hbb(c_gam_r=coupling, E_b_ref_GeV=energy, quanta_per_bounce=injected)
@@ -520,7 +530,7 @@ def section5_radiation_candidate(gravitons: dict, chi: dict) -> dict:
     pivot, _, tilt = v7.fit_tilt(ref, trace, end, model, scales)
     power = v7.chi_power(pivot, tilt, trace, end, model)[1]
     g = math.sqrt(v7.A_S / power) / expected
-    return {
+    summary = {
         "E_b_GeV": energy, **params, "benchmark_delta_N_eff": components,
         "benchmark_delta_N_eff_total": sum(components.values()),
         "charge_injected_each_bounce": injected, "thermal_charge": thermal, "quanta_over_thermal": ratio,
@@ -535,6 +545,12 @@ def section5_radiation_candidate(gravitons: dict, chi: dict) -> dict:
                  "V6 at k0 and V7 share the injected density. One perfect radiation fluid, no free streaming, "
                  "independent quanta perturbations, low multipoles, strong-screening fit or new V9 chains."),
     }
+    return summary, ref, row
+
+
+def section5_radiation_candidate(gravitons: dict, chi: dict) -> dict:
+    """Keep the original candidate fixed even when exploring the vmf grid."""
+    return solve_radiation_point(gravitons, chi, 1.6e16, 1e-7)[0]
 
 
 def main() -> None:

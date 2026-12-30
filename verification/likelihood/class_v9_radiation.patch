@@ -1,0 +1,64 @@
+--- a/include/precisions.h
++++ b/include/precisions.h
+@@ -336,4 +336,7 @@
+ class_precision_parameter(l_max_ur_ten,int,17)   /**< number of momenta in Boltzmann hierarchy for relativistic neutrino/relics (tensor), at least 4 (incremented by 2 inside the code when using tam hierarchy instead of optimal) */
+
++/* Optional V7 initial data. Both defaults retain the original V9 modes. */
++class_precision_parameter(cuscuton_phi_ini,double,0.0)
++class_precision_parameter(thermal_ncdm_nid,int,0)
+ class_precision_parameter(curvature_ini,double,1.0)     /**< initial condition for curvature for adiabatic */
+ class_precision_parameter(entropy_ini,double,1.0) /**< initial condition for entropy perturbation for isocurvature */
+--- a/source/perturbations.c
++++ b/source/perturbations.c
+@@ -589,4 +589,12 @@
+
+   }
++
++  class_test(ppr->cuscuton_phi_ini != 0. &&
++             (!ppt->has_ad || !pba->has_fld || pba->fluid_equation_of_state != CUSCUTON || pba->use_ppf),
++             ppt->error_message, "cuscuton_phi_ini needs the V9 field equations and an adiabatic column");
++  class_test(ppr->thermal_ncdm_nid &&
++             (!ppt->has_nid || !pba->has_ur || !pba->has_ncdm || pba->has_dr ||
++              pba->has_idr || pba->sgnK != 0 || ppt->gauge != synchronous),
++             ppt->error_message, "thermal_ncdm_nid needs flat synchronous NID with ur+ncdm and no other relics");
+
+   if (pba->has_fld == _TRUE_) {
+@@ -6285,6 +6293,9 @@
+         if ((pba->use_ppf == _FALSE_) && (pba->fluid_equation_of_state == CUSCUTON)) {
+           /* the frozen field is negligible here and reaches the sourced solution later */
+-          ppw->pv->y[ppw->pv->index_pt_delta_fld] = 0.;
+-          ppw->pv->y[ppw->pv->index_pt_theta_fld] = 0.;
++          /* Correlated frozen-field mode on the AD column, per unit eta.
++             Regular radiation-era solution sin(k tau)/(k tau), before thawing. */
++          double u = ppr->cuscuton_phi_ini*ppr->curvature_ini;
++          ppw->pv->y[ppw->pv->index_pt_delta_fld] = u*(1.-ktau_two/6.);
++          ppw->pv->y[ppw->pv->index_pt_theta_fld] = -u*k*k*tau/3.;
+         }
+         else if (pba->use_ppf == _FALSE_) {
+@@ -6621,4 +6632,26 @@
+
+       ppw->pv->y[ppw->pv->index_pt_l3_ur] = l3_ur;
++
++      if (ppr->thermal_ncdm_nid && index_ic == ppt->index_ic_nid) {
++        /* NID convention: delta_ur = delta_ncdm = 1, delta_g = -rho_nu/rho_g.
++           Give relativistic ncdm the photon curvature. Compensate in massless
++           ur (including Q) so that every summed initial moment is unchanged.
++           The difference obeys free streaming, F_l = D j_l(k tau). */
++        double ratio = (rho_nu-ppw->pvecback[pba->index_bg_rho_ur])/ppw->pvecback[pba->index_bg_rho_ur];
++        double D = -ppr->entropy_ini*(1.+fracnu/fracg);
++        double d0 = D*(1.-ktau_two/6.);
++        double d1 = D*k*k*tau/4.;
++        double d2 = D*ktau_two/30.;
++        double d3 = D*ktau_three/105.;
++        ppw->pv->y[ppw->pv->index_pt_delta_ur] -= ratio*d0;
++        ppw->pv->y[ppw->pv->index_pt_theta_ur] -= ratio*d1;
++        ppw->pv->y[ppw->pv->index_pt_shear_ur] -= ratio*d2;
++        ppw->pv->y[ppw->pv->index_pt_l3_ur] -= ratio*d3;
++        /* These locals feed the ncdm quadrature immediately below. */
++        delta_ur += d0;
++        theta_ur += d1;
++        shear_ur += d2;
++        l3_ur += d3;
++      }
+
+     }

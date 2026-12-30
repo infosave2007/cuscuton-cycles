@@ -1,0 +1,83 @@
+{
+  "point": "E1_1",
+  "mnu_eV": 0.06,
+  "camb": "1.6.0",
+  "note": "Fixed Planck + DESI fits (mixed E1_1 or LCDM), only the magnitude offset profiled. Samples used in V8; not blind. Compare separately, do not add.",
+  "joint_radiation_sha256": "800c45162fa0078a55a7c183935073f568eb2c418a137f8234fa3f48dce5afc6",
+  "sha256": {
+    "planck2018_plik_lite_lensing_desi_dr2.npz": "339a1f0e99b78de36c1a3a62c327c2a9b8add6ab9dc521b1885f65f7f724cd53",
+    "PantheonPlus/Pantheon+SH0ES.dat": "1cb0fc379ef066afdc2ffd1857681cc478024570d8a3eba284fb645775198cf8",
+    "PantheonPlus/Pantheon+SH0ES_STAT+SYS.cov": "abf806d966485e64afdb359c87bffc0ecc00d05eff0a31ced66f247385df0fdc",
+    "Union3/lcparam_full.txt": "a840fe71c606bda11b869dbfcacc21c0199a5dc393f3790d10a7b58de97deae7",
+    "Union3/mag_covmat.txt": "64c79abd24bf5154bc1e38ad0c031e31dd6247cdcc5ca930829698169809a146",
+    "DESY5/DES-SN5YR_HD.csv": "95ab1e9f5460a056de37d2b4e28df73ce0c7fd471baba9fb37f1667f41b7901c",
+    "DESY5/covsys_000.txt": "a9e8deeb219375dcb507eaff261eede8314175729be41dae18235a817f68a474",
+    "DES-Dovekie/DES-Dovekie_HD.csv": "c614821f2108f97279b753d1376b4200006ab0e95ab218d081db733fe7afd372",
+    "DES-Dovekie/covtot_inv_000.npz": "ffd3124b32148b1372bd95fda9299269f0352a9f8eee02d416c610e38495463b"
+  },
+  "validation": {
+    "plik_lite_test_loglike": -291.33481235418003,
+    "plik_lite_reference_loglike": -291.33481235418,
+    "supernova_only_omega_m": {
+      "pantheonplus": 0.33157557035569435,
+      "desy5": 0.3519540194761811,
+      "dovekie": 0.3303164965282504,
+      "union3": 0.355925106482512
+    },
+    "published_supernova_only_omega_m": {
+      "pantheonplus": 0.334,
+      "desy5": 0.352,
+      "dovekie": 0.33
+    }
+  },
+  "samples": {
+    "pantheonplus": {
+      "n": 1590,
+      "chi2": {
+        "lcdm": 1405.7615143437638,
+        "benchmark": 1402.783365343431,
+        "strong_screening": 1444.75281820818
+      },
+      "delta_chi2_vs_lcdm": {
+        "benchmark": -2.9781490003329054,
+        "strong_screening": 38.991303864416295
+      }
+    },
+    "union3": {
+      "n": 22,
+      "chi2": {
+        "lcdm": 28.389657330605488,
+        "benchmark": 25.0459873360251,
+        "strong_screening": 27.565083847423907
+      },
+      "delta_chi2_vs_lcdm": {
+        "benchmark": -3.343669994580388,
+        "strong_screening": -0.824573483181581
+      }
+    },
+    "desy5": {
+      "n": 1829,
+      "chi2": {
+        "lcdm": 1649.718759515024,
+        "benchmark": 1642.3597341960865,
+        "strong_screening": 1665.1747871764935
+      },
+      "delta_chi2_vs_lcdm": {
+        "benchmark": -7.3590253189374835,
+        "strong_screening": 15.456027661469534
+      }
+    },
+    "dovekie": {
+      "n": 1820,
+      "chi2": {
+        "lcdm": 1635.1348222538893,
+        "benchmark": 1630.9132963072875,
+        "strong_screening": 1673.7274488370726
+      },
+      "delta_chi2_vs_lcdm": {
+        "benchmark": -4.221525946601787,
+        "strong_screening": 38.592626583183346
+      }
+    }
+  }
+}

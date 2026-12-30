@@ -4,6 +4,12 @@ All notable changes to **cuscuton-cycles** will be documented in this file.
 
 ## [Unreleased]
 
+- **E1_1 in CLASS:** [Test the V9 equations with correlated reheating initial data](docs/E1_V9_RESULTS_RU.md). Recalibrate χ, re-evaluate short-wave production, compare separate supernova samples and check nine screening points. The strong branch loses its apparent Planck + DESI advantage at fixed parameters when the initial scalar perturbation is included. No new posterior chains.
+
+- **Radiation transfer:** Evolve the thermal and unmodulated charges separately on superhorizon scales. Add [paired Planck + DESI tests and a background closure test](docs/JOINT_RADIATION_RU.md) outside the benchmark suite. These are conditional CAMB/PPF calculations, not V9 posterior chains.
+
+- **VMF cross-check:** Replay two additional radiation candidates selected from 91 archived E1 rows. Check the unscreened bounce, V9 clock, production of 176 modes for one point and DESI geometry on the shared F109 data. The [supplementary comparison](docs/VMF_INTERSECTIONS_RU.md) is not a new likelihood fit or a change of benchmark.
+
 - **V1:** Add a symbolic control against the general-potential scalar coefficients of [Dehghani, Geshnizjani & Quintin](https://arxiv.org/abs/2503.01992), Eqs. (2.25)–(2.26). Both residuals vanish identically. No existing result changes.
 - **V1b:** Derive and check symbolically a scalar system on constant-$\Psi$ slices that is equivalent to the comoving $\zeta$ equation but regular at $H=0$ and free of $\dot H$. Short waves cross the turnaround without reflection although comoving $c_s^2$ can be negative. Add a turnaround scan and a 45-cycle transfer. The earlier exclusion of $\delta_0\le1/2$ based on $c_s^2<0$ is withdrawn.
 - **V4:** Report turnaround gains in the regular variables (8.5–29.5 at the first exit, instead of the coordinate-dependent 47.87) and four screening strengths. The growth persists at a similar level without the cuscuton modification and is attributed to the steep edge of $V$. Earlier values are unchanged.

@@ -50,9 +50,10 @@ MODELS = {"lcdm": 7, "strong_screening": 9}
 DATA = WORK = Path(".")
 
 
-def late_table(omega_m, h, c_de, s, delta0, rows=2001):
+def late_table(omega_m, h, c_de, s, delta0, rows=2001, *,
+               phi_freeze=v8.PHI_FREEZE, omega_r_h2=v8.OMEGA_R_H2):
     """Background of the scalar plus cuscuton in units H0=1 (V8 late universe)."""
-    late = v8.late_universe(omega_m, h, c_de, s, delta0)
+    late = v8.late_universe(omega_m, h, c_de, s, delta0, phi_freeze=phi_freeze, omega_r_h2=omega_r_h2)
     omega_r = late["omega_r"]
     shape = v4.make_periodic_hbb_potential(V_DE=late["V_DE_over_x0"], c_de=c_de)
 
@@ -67,7 +68,7 @@ def late_table(omega_m, h, c_de, s, delta0, rows=2001):
         return [y[1], -(3 - 0.5 * source / (x * (1 + screened(x)))) * y[1] - 3 * slope / x]
 
     N = np.linspace(N_MIN, 0.0, rows)
-    phi, velocity = solve_ivp(rhs, (N_MIN, 0.0), [v8.PHI_FREEZE, 0.0], t_eval=N, rtol=1e-9, atol=1e-12).y
+    phi, velocity = solve_ivp(rhs, (N_MIN, 0.0), [phi_freeze, 0.0], t_eval=N, rtol=1e-9, atol=1e-12).y
     matter, radiation = omega_m * np.exp(-3 * N), omega_r * np.exp(-4 * N)
     V = np.array([shape(p) for p in phi])
     step = 1e-5
@@ -139,7 +140,20 @@ def exact(p, model, perturbations="cuscuton", extra=None, observables=False):
     cosmo = Class()
     cosmo.set(settings)
     cosmo.compute()
-    data, calibration = likelihood.PLANCK, p[6] ** 2
+    try:
+        vector, low_tt = class_blocks(cosmo, p[5], p[6], SN_SETS)
+        derived = np.array([h, omega_m, cosmo.sigma8()])
+        if observables:
+            return vector, derived, {"D_l_TT": low_tt}
+        return vector, derived
+    finally:
+        cosmo.struct_cleanup()
+        cosmo.empty()
+
+
+def class_blocks(cosmo, tau, cal, sn_sets=()):
+    """Whiten V9 blocks and return uncalibrated low-l TT from the same CLASS run."""
+    data, calibration = likelihood.PLANCK, cal ** 2
     cl = cosmo.lensed_cl(2520)
     ell = cl["ell"]
     f = ell * (ell + 1) / 2 / math.pi * T_CMB_MUK**2
@@ -164,14 +178,9 @@ def exact(p, model, perturbations="cuscuton", extra=None, observables=False):
         bao.append({"DM_over_rs": dm, "DH_over_rs": dh, "DV_over_rs": (zz * dm * dm * dh) ** (1 / 3)}[str(kind)] / drag)
     vector = {"plik": plik, "low_TT": np.array(low), "lensing": data["W_lens"] @ (data["lens_bandpowers"] - np.array(bands)),
               "desi_dr2": data["W_desi"] @ (np.array(bao) - data["desi_val"]),
-              "priors": np.array([(p[5] - likelihood.TAU[0]) / likelihood.TAU[1], (p[6] - 1) / 0.0025])}
-    vector.update({n: likelihood.sn_residual(n, distance) for n in SN_SETS})
-    derived = np.array([h, omega_m, cosmo.sigma8()])
-    if observables:
-        return vector, derived, {"D_l_TT": (cl["tt"] * f)[:31].tolist()}
-    cosmo.struct_cleanup()
-    cosmo.empty()
-    return vector, derived
+              "priors": np.array([(tau - likelihood.TAU[0]) / likelihood.TAU[1], (cal - 1) / 0.0025])}
+    vector.update({n: likelihood.sn_residual(n, distance) for n in sn_sets})
+    return vector, (cl["tt"] * f)[:31].tolist()
 
 
 def prepare(data, work):

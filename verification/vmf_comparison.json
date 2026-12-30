@@ -1,0 +1,434 @@
+{
+  "screen": {
+    "source": "infosave2007/vmf@7fdc88799ff71ec9a7d868a761209f1c3bb6ea23:research_notes/session_2026_12_unified_system/E1_radiation/a2_grid.json",
+    "source_sha256": "fe7e191745b7c10bf0d2f0c34ff097f37532d7b6e9b3c391aeaaeb314e8f3f1a",
+    "counts": {
+      "all": 91,
+      "archived_V4": 82,
+      "also_g": 24,
+      "also_radiation": 8
+    },
+    "charge_over_hbar": {
+      "gravitons": 0.03082328655963463,
+      "phi": 1.2183658099248826,
+      "chi": 0.036512916629224595
+    },
+    "vmf_charge_over_hbar": {
+      "phi": 1.2173881247973353,
+      "chi": 0.03405171618959955,
+      "graviton": 0.03087615745666903
+    },
+    "approx_response_cut_delta_N_eff": 0.011481163754691019,
+    "selected": [
+      {
+        "energy": 1.5e+16,
+        "coupling": 3e-07,
+        "archived_peak_fraction": 0.9459703
+      },
+      {
+        "energy": 1.5e+16,
+        "coupling": 3.680538e-07,
+        "archived_peak_fraction": 0.9955773
+      }
+    ]
+  },
+  "points": {
+    "V8_candidate": {
+      "E_b_GeV": 1.6e+16,
+      "V_DE": 1.5372795481947979e-111,
+      "f_mat": 2.587941334795796e-24,
+      "c_gam_r": 1e-07,
+      "benchmark_delta_N_eff": {
+        "gravitons": 0.0077041106961900346,
+        "phi": 0.3045238232449469,
+        "chi": 0.009126202392728839
+      },
+      "benchmark_delta_N_eff_total": 0.3213541363338658,
+      "charge_injected_each_bounce": 2.3967591406063894e-09,
+      "thermal_charge": 2.5404765996137986e-07,
+      "quanta_over_thermal": 0.009434289380861619,
+      "delta_N_eff": {
+        "gravitons": 0.0006465960864710787,
+        "phi": 0.02555829220428639,
+        "chi": 0.0007659504106554059
+      },
+      "delta_N_eff_total": 0.026970838701412873,
+      "below_project_cut": true,
+      "T_peak_thermal_GeV": 118074168690758.11,
+      "T_reh_thermal_GeV": 74723790642.07465,
+      "T_peak_over_ceiling": 0.7667008334573655,
+      "z_eq": 3413.600027547426,
+      "rho_r_over_rho_m_at_V4_equality": {
+        "V6": 1.0000000001926708,
+        "V7": 1.0000000001877538
+      },
+      "dN_total": {
+        "V4": 74.05417828097171,
+        "V6": 74.05417829806922,
+        "V7": 74.05417840224746
+      },
+      "hamiltonian_error": 5.0024006182329585e-11,
+      "momentum_error": 4.012199070757298e-11,
+      "kinetic_exponent_shift_delta": 0.010595413674685113,
+      "modulation_g": 0.6918081943997805,
+      "dN_dlnc_total_radiation": 0.24766335737247402,
+      "expected_at_fixed_quanta": 0.24766347114415735,
+      "within_original_0p25_tolerance": false,
+      "note": "Fixed V7/V8 production integrals rescaled by E_b^4. V4 refit and return on cycles 2 and 3; V6 at k0 and V7 share the injected density. One perfect radiation fluid, no free streaming, independent quanta perturbations, low multipoles, strong-screening fit or new V9 chains.",
+      "response": {
+        "radiation": {
+          "first": 0.24766335737247402,
+          "second": 0.002314632538968908,
+          "first_half_step": 0.2476633857675381
+        },
+        "matter": {
+          "first": 0.24889444950737527,
+          "second": 0.0010998406452245035,
+          "first_half_step": 0.2488944631039658
+        },
+        "passes_E1_response": false,
+        "passes_V7_radiation_second_derivative": false,
+        "linear_response": 0.24766339518846786,
+        "total_radiation_minus_matter_entropy": -0.007009540492626191
+      },
+      "split": {
+        "N": 30.0,
+        "k_over_aH": 7.499440642145169e-13,
+        "quanta_fraction": 0.00934611542340282,
+        "zeta_thermal": 0.2499999233454885,
+        "zeta_Q": -1.3877787807814457e-16,
+        "zeta_m": 0.24999990867677688,
+        "zeta_total_radiation": 0.247663395181318,
+        "S_m_thermal": -4.400613490274097e-08,
+        "S_Q_thermal": -0.749999770036466,
+        "S_total_radiation_m": -0.007009540486376642,
+        "expected_zeta_total_radiation": 0.2476634711441493,
+        "max_additivity_error": 9.896691713443726e-11
+      },
+      "phi_freeze": 22.159988538734318,
+      "N_matter": 7.855397801402773,
+      "N_dark_energy": 12.278260913884651,
+      "H_b_over_ceiling": 0.03941408158214115,
+      "passes_local_cuts": false
+    },
+    "E1_1": {
+      "E_b_GeV": 1.5e+16,
+      "V_DE": 8.764882885725482e-112,
+      "f_mat": 2.086578056824193e-24,
+      "c_gam_r": 3e-07,
+      "benchmark_delta_N_eff": {
+        "gravitons": 0.0077041106961900346,
+        "phi": 0.3045238232449469,
+        "chi": 0.009126202392728839
+      },
+      "benchmark_delta_N_eff_total": 0.3213541363338658,
+      "charge_injected_each_bounce": 1.8514393843566648e-09,
+      "thermal_charge": 7.621425133615968e-07,
+      "quanta_over_thermal": 0.0024292561455343635,
+      "delta_N_eff": {
+        "gravitons": 0.00016649346371807846,
+        "phi": 0.006581061476932922,
+        "chi": 0.00019722627398241632
+      },
+      "delta_N_eff_total": 0.006944781214633417,
+      "below_project_cut": true,
+      "T_peak_thermal_GeV": 145682187159892.53,
+      "T_reh_thermal_GeV": 159132507942.24548,
+      "T_peak_over_ceiling": 0.9459702791379812,
+      "z_eq": 3413.6000139863163,
+      "rho_r_over_rho_m_at_V4_equality": {
+        "V6": 1.0000000001649028,
+        "V7": 1.0000000001608385
+      },
+      "dN_total": {
+        "V4": 75.57845391551649,
+        "V6": 75.57845393233947,
+        "V7": 75.57845402750044
+      },
+      "hamiltonian_error": 4.3328830373997904e-11,
+      "momentum_error": 3.422221437426096e-11,
+      "kinetic_exponent_shift_delta": 0.010542423374175122,
+      "modulation_g": 0.7889907250632316,
+      "dN_dlnc_total_radiation": 0.2493939182823368,
+      "expected_at_fixed_quanta": 0.24939415770972329,
+      "within_original_0p25_tolerance": true,
+      "note": "Fixed V7/V8 production integrals rescaled by E_b^4. V4 refit and return on cycles 2 and 3; V6 at k0 and V7 share the injected density. One perfect radiation fluid, no free streaming, independent quanta perturbations, low multipoles, strong-screening fit or new V9 chains.",
+      "response": {
+        "radiation": {
+          "first": 0.2493939182823368,
+          "second": 0.0006041486955155051,
+          "first_half_step": 0.24939392580023423
+        },
+        "matter": {
+          "first": 0.24971310898287413,
+          "second": 0.0002860115699832022,
+          "first_half_step": 0.24971311255228557
+        },
+        "passes_E1_response": true,
+        "passes_V7_radiation_second_derivative": true,
+        "linear_response": 0.24939392828353554,
+        "total_radiation_minus_matter_entropy": -0.0018173935226523683
+      },
+      "split": {
+        "N": 30.0,
+        "k_over_aH": 6.088824129359992e-13,
+        "quanta_fraction": 0.0024233691611033033,
+        "zeta_thermal": 0.2499997700366696,
+        "zeta_Q": -1.6653345369377348e-16,
+        "zeta_m": 0.24999972611624094,
+        "zeta_total_radiation": 0.24939392827704338,
+        "S_m_thermal": -1.317612859652595e-07,
+        "S_Q_thermal": -0.7499993101100093,
+        "S_total_radiation_m": -0.0018173935175926914,
+        "expected_zeta_total_radiation": 0.24939415770972417,
+        "max_additivity_error": 1.0654573658451484e-10
+      },
+      "phi_freeze": 20.82299785642875,
+      "N_matter": 7.8575274650310405,
+      "N_dark_energy": 13.59145061577999,
+      "H_b_over_ceiling": 0.03464128264055375,
+      "passes_local_cuts": true
+    },
+    "E1_2": {
+      "E_b_GeV": 1.5e+16,
+      "V_DE": 7.573025469504451e-112,
+      "f_mat": 1.9819429666405693e-24,
+      "c_gam_r": 3.680538e-07,
+      "benchmark_delta_N_eff": {
+        "gravitons": 0.0077041106961900346,
+        "phi": 0.3045238232449469,
+        "chi": 0.009126202392728839
+      },
+      "benchmark_delta_N_eff_total": 0.3213541363338658,
+      "charge_injected_each_bounce": 1.8514393843566648e-09,
+      "thermal_charge": 9.350312988391251e-07,
+      "quanta_over_thermal": 0.0019800827915122127,
+      "delta_N_eff": {
+        "gravitons": 0.00013570855548249004,
+        "phi": 0.005364212664157894,
+        "chi": 0.00016075881988177567
+      },
+      "delta_N_eff_total": 0.005660680039522159,
+      "below_project_cut": true,
+      "T_peak_thermal_GeV": 153321815919331.28,
+      "T_reh_thermal_GeV": 185461644994.79492,
+      "T_peak_over_ceiling": 0.9955773168339832,
+      "z_eq": 3413.6000142566945,
+      "rho_r_over_rho_m_at_V4_equality": {
+        "V6": 1.0000000001579963,
+        "V7": 1.0000000001541878
+      },
+      "dN_total": {
+        "V4": 75.8814434014522,
+        "V6": 75.88144341850791,
+        "V7": 75.8814435153651
+      },
+      "hamiltonian_error": 5.057070785794956e-11,
+      "momentum_error": 4.428239411301038e-11,
+      "kinetic_exponent_shift_delta": 0.01054763487167005,
+      "modulation_g": 0.7890678428574333,
+      "dN_dlnc_total_radiation": 0.24950566779189387,
+      "expected_at_fixed_quanta": 0.24950595754708124,
+      "within_original_0p25_tolerance": true,
+      "note": "Fixed V7/V8 production integrals rescaled by E_b^4. V4 refit and return on cycles 2 and 3; V6 at k0 and V7 share the injected density. One perfect radiation fluid, no free streaming, independent quanta perturbations, low multipoles, strong-screening fit or new V9 chains.",
+      "response": {
+        "radiation": {
+          "first": 0.24950566779189387,
+          "second": 0.0004927870378423904,
+          "first_half_step": 0.24950567393347
+        },
+        "matter": {
+          "first": 0.24976594670178542,
+          "second": 0.00023318307285080664,
+          "first_half_step": 0.24976594959653653
+        },
+        "passes_E1_response": true,
+        "passes_V7_radiation_second_derivative": true,
+        "linear_response": 0.2495056759549572,
+        "total_radiation_minus_matter_entropy": -0.001481964150939992
+      },
+      "split": {
+        "N": 30.0,
+        "k_over_aH": 5.786082224899168e-13,
+        "quanta_fraction": 0.001976169811666785,
+        "zeta_thermal": 0.24999971787049352,
+        "zeta_Q": 1.1102230246251565e-16,
+        "zeta_m": 0.24999966399628826,
+        "zeta_total_radiation": 0.24950567594793446,
+        "S_m_thermal": -1.6162261579077963e-07,
+        "S_Q_thermal": -0.7499991536114803,
+        "S_total_radiation_m": -0.0014819641450613819,
+        "expected_zeta_total_radiation": 0.2495059575470833,
+        "max_additivity_error": 1.087127112053287e-10
+      },
+      "phi_freeze": 20.573151882850624,
+      "N_matter": 7.857759894906138,
+      "N_dark_energy": 13.843127655264027,
+      "H_b_over_ceiling": 0.03464128264055375,
+      "passes_local_cuts": true
+    }
+  },
+  "background": {
+    "unscreened_max_abs_errors": {
+      "dust": {
+        "a": 3.9031000653722e-12,
+        "density_ratio": 9.685030555317553e-13,
+        "H_tchar": 6.954992137764293e-13,
+        "dH_dt_tchar2": 9.287570712501747e-13
+      },
+      "radiation": {
+        "a": 3.1472602302073938e-12,
+        "density_ratio": 1.2677636718194663e-12,
+        "H_tchar": 6.730171975277699e-13,
+        "dH_dt_tchar2": 6.258604745568164e-13
+      },
+      "stiff": {
+        "a": 1.9189094757621206e-12,
+        "density_ratio": 4.1551484475377265e-13,
+        "H_tchar": 6.610267888618182e-13,
+        "dH_dt_tchar2": 8.516798377655732e-13
+      }
+    },
+    "screened_control": {
+      "w": 0.3333333333333333,
+      "delta0": 1,
+      "x_s": 0.05,
+      "max_abs_errors": {
+        "a": 0.45564153779246874,
+        "density_ratio": 0.09999999979388474,
+        "H_tchar": 0.06464352486319808,
+        "dH_dt_tchar2": 0.19999999051869333
+      }
+    },
+    "v9_clock": {
+      "delta0": 1,
+      "x_s": 0.001,
+      "analytic": 3.757072852885589,
+      "numeric": 3.757072852885594
+    },
+    "scale_ratios": {
+      "V8_candidate": {
+        "sigma_chi_over_W0": 758172087640704.6,
+        "E_b4_over_B": 4.585407822811219e+65,
+        "E_b4_over_W04": 1.2036695534879446e+65
+      },
+      "E1_1": {
+        "sigma_chi_over_W0": 660172266157215.0,
+        "E_b4_over_B": 3.5421183933993224e+65,
+        "E_b4_over_W04": 9.29806078267322e+64
+      },
+      "E1_2": {
+        "sigma_chi_over_W0": 659811961411725.1,
+        "E_b4_over_B": 3.5421183933993224e+65,
+        "E_b4_over_W04": 9.29806078267322e+64
+      }
+    }
+  },
+  "bao_geometry_only": {
+    "n_desi_points": 13,
+    "bundle_sha256": "339a1f0e99b78de36c1a3a62c327c2a9b8add6ab9dc521b1885f65f7f724cd53",
+    "models": {
+      "V8_candidate": {
+        "chi2": 10.4337897682909,
+        "h_rd_Mpc": 99.74095962959797
+      },
+      "E1_1": {
+        "chi2": 10.706056234257638,
+        "h_rd_Mpc": 99.85862144197117
+      },
+      "E1_2": {
+        "chi2": 10.73726869320988,
+        "h_rd_Mpc": 99.87143107311803
+      },
+      "V4_no_quanta": {
+        "chi2": 10.166276105876268,
+        "h_rd_Mpc": 99.61397800490258
+      },
+      "V8_strong_planck_desi": {
+        "chi2": 6.5046066571027055,
+        "h_rd_Mpc": 95.35245362770115
+      },
+      "V8_strong_planck_desi_pantheonplus": {
+        "chi2": 11.375570237684874,
+        "h_rd_Mpc": 99.76634203567826
+      },
+      "V8_strong_planck_desi_union3": {
+        "chi2": 7.4921923588810895,
+        "h_rd_Mpc": 97.1634380354638
+      },
+      "V8_strong_planck_desi_desy5": {
+        "chi2": 9.436079264055131,
+        "h_rd_Mpc": 98.61584283445339
+      },
+      "V8_strong_planck_desi_dovekie": {
+        "chi2": 10.935833824682334,
+        "h_rd_Mpc": 99.49366433289289
+      }
+    },
+    "controls": {
+      "DESI_only_Flat_LCDM": {
+        "chi2": 10.283689579676597,
+        "h_rd_Mpc": 101.54886339686124,
+        "source_chi2": 10.283689579675709,
+        "source_h_rd_Mpc": 101.5488635611738,
+        "chi2_at_source_h_rd": 10.283689579676917
+      },
+      "DESI_only_Free_CPL_w0wa": {
+        "chi2": 5.699304433803283,
+        "h_rd_Mpc": 92.52642131882214,
+        "source_chi2": 5.699304433806045,
+        "source_h_rd_Mpc": 92.52642164137032,
+        "chi2_at_source_h_rd": 5.699304433804878
+      },
+      "NVG_F19_Cuscuton_w0wa_profiled": {
+        "chi2": 7.945457110009882,
+        "h_rd_Mpc": 98.15501317625301,
+        "source_chi2": 7.945457110010565,
+        "source_h_rd_Mpc": 98.1550129352542,
+        "chi2_at_source_h_rd": 7.945457110010677
+      },
+      "NVG_F80_EarlyEDE_w_minus1": {
+        "chi2": 10.620172314313187,
+        "h_rd_Mpc": 101.1521806571421,
+        "source_chi2": 13.905317253709374,
+        "source_h_rd_Mpc": 100.6468785,
+        "chi2_at_source_h_rd": 13.905317253705315
+      },
+      "Planck_F80_LCDM_fixed": {
+        "chi2": 10.848231890141658,
+        "h_rd_Mpc": 101.03719904770482,
+        "source_chi2": 18.344374160009345,
+        "source_h_rd_Mpc": 100.276710039,
+        "chi2_at_source_h_rd": 18.344374160009693
+      },
+      "NVG_F19_at_F80_Om": {
+        "chi2": 17.006074304781137,
+        "h_rd_Mpc": 99.97315042081729,
+        "source_chi2": 17.006074304784537
+      }
+    }
+  },
+  "production_check": {
+    "point": "E1_1",
+    "components": {
+      "phi": {
+        "modes": 39,
+        "charge": 1.7544532590654837e-09,
+        "coarse_over_full": 1.0002026519313454
+      },
+      "gravitons": {
+        "modes": 44,
+        "charge": 4.4386213493611836e-11,
+        "coarse_over_full": 0.9971068067560921
+      },
+      "chi": {
+        "modes": 93,
+        "charge": 5.2557862553951596e-11,
+        "coarse_over_full": 0.9983658171084843
+      }
+    },
+    "total_over_injected": 0.999977288349825,
+    "delta_N_eff": 0.006944623487191927
+  },
+  "scope": "Exploratory grid screen, not a continuous allowed region. Linear production check on one refitted background, not a nonlinear feedback solution. DESI geometry with a free distance scale only. Superhorizon radiation split with perfect fluids. No shared microscopic action, free-streaming hierarchy or new V9 chains."
+}

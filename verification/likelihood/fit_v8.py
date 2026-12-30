@@ -128,7 +128,12 @@ def dark_energy(model, p, delta0):
         return None
     if model == "cpl":
         return DarkEnergyPPF(w=p[7], wa=p[8])
-    late = late_solution(model, p, delta0)
+    return ppf_table(late_solution(model, p, delta0))
+
+
+def ppf_table(late):
+    from camb.dark_energy import DarkEnergyPPF
+
     keep = late["N"] > -3.0  # constant density earlier, where dark energy is negligible
     a, w = np.exp(late["N"][keep]), late["w"][keep]
     out = DarkEnergyPPF()
@@ -136,28 +141,42 @@ def dark_energy(model, p, delta0):
     return out
 
 
-def late_solution(model, p, delta0):
+def late_solution(model, p, delta0, *, mnu=M_NU, **background):
     h = p[0] / 100
-    omega_m = (p[1] + p[2] + M_NU / 93.14) / h**2
+    omega_m = (p[1] + p[2] + mnu / 93.14) / h**2
     s = math.exp(p[8]) if model == "strong_screening" else 1e-3
     c_de = 1.3 if model == "benchmark" else abs(p[7])
-    return v8.late_universe(omega_m, h, c_de, s, delta0)
+    return v8.late_universe(omega_m, h, c_de, s, delta0, **background)
 
 
-def residuals(p, model, data, delta0, full=False):
+def camb_params(p, de, *, mnu=M_NU, nnu=3.044):
     import camb
 
     P = camb.CAMBparams()
-    P.set_cosmology(H0=p[0], ombh2=p[1], omch2=p[2], mnu=M_NU, omk=0, tau=p[5], nnu=3.044)
-    de = dark_energy(model, p, delta0)
+    P.set_cosmology(H0=p[0], ombh2=p[1], omch2=p[2], mnu=mnu, omk=0, tau=p[5], nnu=nnu)
     if de is not None:
         P.DarkEnergy = de
     P.InitPower.set_params(As=p[4] * 1e-9, ns=p[3])
     P.set_for_lmax(2600, lens_potential_accuracy=1)
     P.NonLinear = camb.model.NonLinear_both
+    return P
+
+
+def residuals(p, model, data, delta0, full=False):
+    import camb
+
+    P = camb_params(p, dark_energy(model, p, delta0))
     if full:
         P.set_matter_power(redshifts=[0.0], kmax=2.0)
     r = camb.get_results(P)
+    parts, derived = residual_parts(p, data, r)
+    if full:
+        return {n: float(v @ v) for n, v in parts.items()}, float(r.get_sigma8_0()), derived
+    return np.concatenate(list(parts.values()))
+
+
+def residual_parts(p, data, r):
+    """Whitened blocks and derived parameters from the same CAMB calculation."""
     cl = r.get_total_cls(2600, CMB_unit="muK")
     cal2 = p[6]**2
     parts = {"plik_lite": PLANCK["W_plik"] @ (PLANCK["plik_X_data"] - plik_bins(cl[:, 0], cl[:, 3], cl[:, 1]) / cal2)}
@@ -184,9 +203,7 @@ def residuals(p, model, data, delta0, full=False):
         chi = r.comoving_radial_distance(grid)
         parts["supernovae"] = sn_residual(name, lambda z: np.interp(z, grid, chi))
     parts["priors"] = np.array([(p[5] - TAU[0]) / TAU[1], (p[6] - CAL[0]) / CAL[1]])
-    if full:
-        return {n: float(v @ v) for n, v in parts.items()}, float(r.get_sigma8_0()), derived
-    return np.concatenate(list(parts.values()))
+    return parts, derived
 
 
 STARTS = {
