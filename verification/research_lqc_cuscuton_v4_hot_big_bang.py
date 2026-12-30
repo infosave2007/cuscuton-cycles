@@ -561,7 +561,8 @@ class NoDarkEnergyToday(RuntimeError):
 
 def calibrate_hbb(c_de: float = 1.3, c_gam_r: float = 3e-8,
                   guess: tuple[float, float] = (V_DE_BENCH, F_MAT_BENCH), *,
-                  E_b_ref_GeV: float = E_B_BENCH_GEV, quanta_per_bounce: float = 0.0) -> tuple[float, float, dict]:
+                  E_b_ref_GeV: float = E_B_BENCH_GEV, quanta_per_bounce: float = 0.0,
+                  x_s_over_xtoday: float = 1e-3) -> tuple[float, float, dict]:
     """Match absolute DE density and equality on cycle 2, not just the DE fraction.
 
     At fixed radiation injection, matter dilution gives 1+z_eq proportional
@@ -573,7 +574,7 @@ def calibrate_hbb(c_de: float = 1.3, c_gam_r: float = 3e-8,
     for _ in range(12):
         run = simulate_hbb_cycles(V_DE=amplitude, f_mat=branching, c_de=c_de, c_gam_r=c_gam_r,
                                   E_b_ref_GeV=E_b_ref_GeV, quanta_per_bounce=quanta_per_bounce,
-                                  n_cycles=2, extract_w0_wa=True)
+                                  x_s_over_xtoday=x_s_over_xtoday, n_cycles=2, extract_w0_wa=True)
         require(run["closed"], f"Calibration failed at {label}: {run}")
         last = run["cycles"][-1]
         if last["rho_phi_today"] is None:

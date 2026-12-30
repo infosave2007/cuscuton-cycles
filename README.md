@@ -21,6 +21,8 @@ There are **two distinct models**. A periodic scalar drives the Hot Big Bang bac
 
 **Weak E1_1 refit.** Seven V9 parameters were fitted for each of five data combinations. At the new Planck + DESI profile, three cycles with discrete energy transfer at the bounces give ΔN_eff ≈ 0.00694 without a build-up of radiation. This is a finite numerical check, not a stability proof. [Results in Russian](docs/E1_WEAK_FIT_RU.md) · [Scope](docs/SCIENTIFIC_STATUS.md#weak-e1_1-refit).
 
+**Fifty-cycle tests.** No radiation build-up appeared in the finite runs. At modified screening scales 18 sampled points pass the original local and V5 tests, but changing the initial perturbations changes the verdict. [Scope and limitations](docs/SCIENTIFIC_STATUS.md#e1_1-50-cycle-experiments) · [Detailed report in Russian](docs/E1_STABILITY_RU.md).
+
 ## Reproduce the results
 
 From the repository root, using Python 3.12:

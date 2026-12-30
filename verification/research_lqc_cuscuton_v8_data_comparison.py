@@ -476,7 +476,8 @@ def benchmark_radiation(gravitons: dict, chi: dict) -> dict:
             "phi": gravitons["phi_quanta"]["delta_N_eff_benchmark"], "chi": chi["delta_N_eff_benchmark"]}
 
 
-def solve_radiation_point(gravitons: dict, chi: dict, energy: float, coupling: float) -> tuple[dict, dict, dict]:
+def solve_radiation_point(gravitons: dict, chi: dict, energy: float, coupling: float, *,
+                          x_s_over_xtoday: float = 1e-3) -> tuple[dict, dict, dict]:
     """Project the three dimensionless production integrals, then refit and evolve.
 
     Keep the well shape and charge / hbar fixed. This is not a second calculation
@@ -488,9 +489,11 @@ def solve_radiation_point(gravitons: dict, chi: dict, energy: float, coupling: f
     components = benchmark_radiation(gravitons, chi)
     charge_scale = gravitons["thermal_charge_benchmark"] * (energy / v4.E_B_BENCH_GEV)**4 / DNEFF_PER_RATIO
     injected = sum(components.values()) * charge_scale
-    amplitude, branching, _ = v4.calibrate_hbb(c_gam_r=coupling, E_b_ref_GeV=energy, quanta_per_bounce=injected)
+    amplitude, branching, _ = v4.calibrate_hbb(c_gam_r=coupling, E_b_ref_GeV=energy, quanta_per_bounce=injected,
+                                              x_s_over_xtoday=x_s_over_xtoday)
     params = {"V_DE": amplitude, "f_mat": branching, "c_gam_r": coupling}
-    run = v4.simulate_hbb_cycles(**params, E_b_ref_GeV=energy, quanta_per_bounce=injected, n_cycles=3)
+    run = v4.simulate_hbb_cycles(**params, E_b_ref_GeV=energy, quanta_per_bounce=injected, n_cycles=3,
+                                 x_s_over_xtoday=x_s_over_xtoday)
     require(run["closed"], f"Candidate cycle did not close: {run}")
     previous, row = run["cycles"][-2:]
     v4.check_return_map(row, previous)
