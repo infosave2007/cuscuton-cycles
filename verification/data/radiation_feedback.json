@@ -1,0 +1,365 @@
+{
+  "point": "E1_1",
+  "model": "benchmark",
+  "mnu_eV": 0.06,
+  "release_start_ln_a": -35,
+  "params": {
+    "V_DE": 8.774023468100708e-112,
+    "f_mat": 4.19257095014724e-24,
+    "c_gam_r": 3e-07
+  },
+  "c_de": 1.3,
+  "x_s": 7.3001731329648585e-115,
+  "E_b_GeV": 1.5e+16,
+  "kinetic_exponent_shift_delta": 0.007241741336480234,
+  "Q_reference": 1.8514393843566648e-09,
+  "runs": [
+    {
+      "seed_factor": 1.0,
+      "cycles": [
+        {
+          "cycle": 1,
+          "phase": 1.309018052618356,
+          "next_phase": 1.3090180089999706,
+          "dN_total": 75.8171932213616,
+          "N_today": 63.017502993764545,
+          "Q": 1.8514393843566648e-09,
+          "thermal_charge": 7.621425133724973e-07,
+          "delta_N_eff": 0.00694478121453409,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532615420013e-09,
+              "coarse_over_full": 1.0002026510050794
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.438621360013928e-11,
+              "coarse_over_full": 0.9971068067886907
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.199396031080907e-11,
+              "coarse_over_full": 0.9983550516209146
+            }
+          },
+          "Q_produced": 1.8508334354529496e-09,
+          "Q_diluted": 3.627061339017733e-141,
+          "Q_next": 1.8508334354529496e-09,
+          "next_thermal_charge": 7.621425133735331e-07,
+          "next_delta_N_eff": 0.006942508289686258,
+          "relative_Q_step": -0.0003272853050632074,
+          "rho_bath_end": 2.171341071933936e-131,
+          "rho_dust_end": 4.716173486999972e-129,
+          "bath_dilution_error": -6.358787396631982e-08,
+          "dust_dilution_error": 8.851586130731448e-12,
+          "kinetic_before": 1.0000023238612865,
+          "kinetic_after": 1.000002322010453,
+          "transfer_error": -5.101902035615489e-17,
+          "bounce_density_error": -6.661338147750939e-16,
+          "max_wave_N": 11.926633951010558
+        },
+        {
+          "cycle": 2,
+          "phase": 1.3090180089999706,
+          "next_phase": 1.309018008999928,
+          "dN_total": 75.8171917983693,
+          "N_today": 63.017502993764886,
+          "Q": 1.8508334354529496e-09,
+          "thermal_charge": 7.621425133735331e-07,
+          "delta_N_eff": 0.006942508289686258,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532617233863e-09,
+              "coarse_over_full": 1.000202651107393
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.4386213600141415e-11,
+              "coarse_over_full": 0.9971068067889499
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.199396031097411e-11,
+              "coarse_over_full": 0.9983550516183509
+            }
+          },
+          "Q_produced": 1.8508334356345017e-09,
+          "Q_diluted": 3.6258948935644094e-141,
+          "Q_next": 1.8508334356345017e-09,
+          "next_thermal_charge": 7.621425133734818e-07,
+          "next_delta_N_eff": 0.006942508290367729,
+          "relative_Q_step": 9.80919789839163e-11,
+          "rho_bath_end": 2.1713503413612108e-131,
+          "rho_dust_end": 4.716193620287773e-129,
+          "bath_dilution_error": -6.358794690797254e-08,
+          "dust_dilution_error": 9.50484135842089e-12,
+          "kinetic_before": 1.0000023238612867,
+          "kinetic_after": 1.000002322010453,
+          "transfer_error": -2.728820731988012e-16,
+          "bounce_density_error": -4.440892098500626e-16,
+          "max_wave_N": 11.926633950679047
+        },
+        {
+          "cycle": 3,
+          "phase": 1.309018008999928,
+          "next_phase": 1.3090180089999421,
+          "dN_total": 75.81719179836819,
+          "N_today": 63.01750299376487,
+          "Q": 1.8508334356345017e-09,
+          "thermal_charge": 7.621425133734818e-07,
+          "delta_N_eff": 0.006942508290367729,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532615449245e-09,
+              "coarse_over_full": 1.000202651004426
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.438621360014288e-11,
+              "coarse_over_full": 0.997106806788898
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.1993960310848966e-11,
+              "coarse_over_full": 0.9983550516166635
+            }
+          },
+          "Q_produced": 1.8508334354559163e-09,
+          "Q_diluted": 3.6258948939361576e-141,
+          "Q_next": 1.8508334354559163e-09,
+          "next_thermal_charge": 7.621425133735301e-07,
+          "next_delta_N_eff": 0.006942508289697413,
+          "relative_Q_step": -9.648915000326497e-11,
+          "rho_bath_end": 2.1713503413679998e-131,
+          "rho_dust_end": 4.716193620301445e-129,
+          "bath_dilution_error": -6.358809256923337e-08,
+          "dust_dilution_error": 9.135359135825638e-12,
+          "kinetic_before": 1.0000023238612863,
+          "kinetic_after": 1.0000023220104528,
+          "transfer_error": -5.101605367288797e-17,
+          "bounce_density_error": -8.881784197001252e-16,
+          "max_wave_N": 11.926633950346712
+        },
+        {
+          "cycle": 4,
+          "phase": 1.3090180089999421,
+          "next_phase": 1.309018008999928,
+          "dN_total": 75.81719179836874,
+          "N_today": 63.017502993764886,
+          "Q": 1.8508334354559163e-09,
+          "thermal_charge": 7.621425133735301e-07,
+          "delta_N_eff": 0.006942508289697413,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532615316423e-09,
+              "coarse_over_full": 1.0002026509970678
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.438621360014482e-11,
+              "coarse_over_full": 0.9971068067886522
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.199396031078741e-11,
+              "coarse_over_full": 0.9983550516202704
+            }
+          },
+          "Q_produced": 1.8508334354425745e-09,
+          "Q_diluted": 3.625894893578259e-141,
+          "Q_next": 1.8508334354425745e-09,
+          "next_thermal_charge": 7.621425133735435e-07,
+          "next_delta_N_eff": 0.006942508289647246,
+          "relative_Q_step": -7.208567076588679e-12,
+          "rho_bath_end": 2.1713503413652857e-131,
+          "rho_dust_end": 4.716193620295551e-129,
+          "bath_dilution_error": -6.35877288601705e-08,
+          "dust_dilution_error": 9.477085782805261e-12,
+          "kinetic_before": 1.0000023238612872,
+          "kinetic_after": 1.0000023220104537,
+          "transfer_error": -5.102939547578299e-17,
+          "bounce_density_error": 0.0,
+          "max_wave_N": 11.926633950068734
+        }
+      ]
+    },
+    {
+      "seed_factor": 2.0,
+      "cycles": [
+        {
+          "cycle": 1,
+          "phase": 1.309018052618356,
+          "next_phase": 1.3090180090000914,
+          "dN_total": 75.82174029004744,
+          "N_today": 63.01750299281124,
+          "Q": 3.7028787687133297e-09,
+          "thermal_charge": 7.621425104662675e-07,
+          "delta_N_eff": 0.013889562482032368,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532617288335e-09,
+              "coarse_over_full": 1.0002026511110835
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.438621360013703e-11,
+              "coarse_over_full": 0.9971068067887106
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.199396031099322e-11,
+              "coarse_over_full": 0.9983550516196052
+            }
+          },
+          "Q_produced": 1.8508334356399638e-09,
+          "Q_diluted": 7.123375340388646e-141,
+          "Q_next": 1.8508334356399638e-09,
+          "next_thermal_charge": 7.621425133735742e-07,
+          "next_delta_N_eff": 0.006942508290387377,
+          "relative_Q_step": -0.5001636426020266,
+          "rho_bath_end": 2.1419224622356114e-131,
+          "rho_dust_end": 4.65227598555836e-129,
+          "bath_dilution_error": -6.353276915671557e-08,
+          "dust_dilution_error": 9.192868688501221e-12,
+          "kinetic_before": 1.0000023238612867,
+          "kinetic_after": 1.000002322010453,
+          "transfer_error": -2.728766111184214e-16,
+          "bounce_density_error": -4.440892098500626e-16,
+          "max_wave_N": 11.926633950870098
+        },
+        {
+          "cycle": 2,
+          "phase": 1.3090180090000914,
+          "next_phase": 1.3090180089999777,
+          "dN_total": 75.81719179836868,
+          "N_today": 63.0175029937649,
+          "Q": 1.8508334356399638e-09,
+          "thermal_charge": 7.621425133735742e-07,
+          "delta_N_eff": 0.006942508290387377,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532615438746e-09,
+              "coarse_over_full": 1.0002026510082684
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.4386213600129124e-11,
+              "coarse_over_full": 0.997106806788852
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.199396031079636e-11,
+              "coarse_over_full": 0.9983550516189679
+            }
+          },
+          "Q_produced": 1.8508334354548e-09,
+          "Q_diluted": 3.6258948939396444e-141,
+          "Q_next": 1.8508334354548e-09,
+          "next_thermal_charge": 7.621425133735313e-07,
+          "next_delta_N_eff": 0.006942508289693215,
+          "relative_Q_step": -1.0004341799429994e-10,
+          "rho_bath_end": 2.1713503413665193e-131,
+          "rho_dust_end": 4.7161936202936734e-129,
+          "bath_dilution_error": -6.358737469902564e-08,
+          "dust_dilution_error": 8.993694677883468e-12,
+          "kinetic_before": 1.0000023238612865,
+          "kinetic_after": 1.000002322010453,
+          "transfer_error": -5.101716995312461e-17,
+          "bounce_density_error": -6.661338147750939e-16,
+          "max_wave_N": 11.926633950214068
+        },
+        {
+          "cycle": 3,
+          "phase": 1.3090180089999777,
+          "next_phase": 1.309018008999864,
+          "dN_total": 75.81719179836861,
+          "N_today": 63.017502993764886,
+          "Q": 1.8508334354548e-09,
+          "thermal_charge": 7.621425133735313e-07,
+          "delta_N_eff": 0.006942508289693215,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.7544532615392695e-09,
+              "coarse_over_full": 1.0002026510062476
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.4386213600132795e-11,
+              "coarse_over_full": 0.9971068067887984
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.19939603108149e-11,
+              "coarse_over_full": 0.9983550516196332
+            }
+          },
+          "Q_produced": 1.8508334354502173e-09,
+          "Q_diluted": 3.6258948935779277e-141,
+          "Q_next": 1.8508334354502173e-09,
+          "next_thermal_charge": 7.621425133735358e-07,
+          "next_delta_N_eff": 0.006942508289675984,
+          "relative_Q_step": -2.476019389519024e-12,
+          "rho_bath_end": 2.1713503413675066e-131,
+          "rho_dust_end": 4.716193620301445e-129,
+          "bath_dilution_error": -6.358709125908746e-08,
+          "dust_dilution_error": 1.035749264133301e-11,
+          "kinetic_before": 1.0000023238612865,
+          "kinetic_after": 1.000002322010453,
+          "transfer_error": -5.1021752740513305e-17,
+          "bounce_density_error": -6.661338147750939e-16,
+          "max_wave_N": 11.926633951178445
+        },
+        {
+          "cycle": 4,
+          "phase": 1.309018008999864,
+          "next_phase": 1.3090180090000203,
+          "dN_total": 75.81719179836918,
+          "N_today": 63.017502993764886,
+          "Q": 1.8508334354502173e-09,
+          "thermal_charge": 7.621425133735358e-07,
+          "delta_N_eff": 0.006942508289675984,
+          "components": {
+            "phi": {
+              "modes": 39,
+              "charge": 1.754453261523194e-09,
+              "coarse_over_full": 1.0002026509921582
+            },
+            "gravitons": {
+              "modes": 44,
+              "charge": 4.438621360013758e-11,
+              "coarse_over_full": 0.9971068067888655
+            },
+            "chi": {
+              "modes": 93,
+              "charge": 5.1993960310787916e-11,
+              "coarse_over_full": 0.9983550516184556
+            }
+          },
+          "Q_produced": 1.8508334354341195e-09,
+          "Q_diluted": 3.6258948935607053e-141,
+          "Q_next": 1.8508334354341195e-09,
+          "next_thermal_charge": 7.621425133735519e-07,
+          "next_delta_N_eff": 0.006942508289615454,
+          "relative_Q_step": -8.697598197215939e-12,
+          "rho_bath_end": 2.1713503413629396e-131,
+          "rho_dust_end": 4.716193620290188e-129,
+          "bath_dilution_error": -6.358749549129072e-08,
+          "dust_dilution_error": 9.675815704213164e-12,
+          "kinetic_before": 1.0000023238612865,
+          "kinetic_after": 1.000002322010453,
+          "transfer_error": -5.10378505024142e-17,
+          "bounce_density_error": -6.661338147750939e-16,
+          "max_wave_N": 11.926633950306552
+        }
+      ]
+    }
+  ],
+  "note": "Finite discrete feedback at bounces. Same potential and trial bath in all cycles; surviving bath energy joins the new plasma. No continuous backreaction or new fit."
+}

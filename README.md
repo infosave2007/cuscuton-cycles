@@ -19,6 +19,8 @@ There are **two distinct models**. A periodic scalar drives the Hot Big Bang bac
 
 **E1_1 with the V9 equations.** At fixed fit parameters, including the field perturbation from modulated reheating removes the apparent strong-screening advantage on Planck + DESI. The weak branch scores better than the fixed ΛCDM reference on each supernova sample separately, not on Planck + DESI alone. These are not posterior constraints. [Results and limitations](docs/E1_V9_RESULTS_RU.md).
 
+**Weak E1_1 refit.** Seven V9 parameters were fitted for each of five data combinations. At the new Planck + DESI profile, three cycles with discrete energy transfer at the bounces give ΔN_eff ≈ 0.00694 without a build-up of radiation. This is a finite numerical check, not a stability proof. [Results in Russian](docs/E1_WEAK_FIT_RU.md) · [Scope](docs/SCIENTIFIC_STATUS.md#weak-e1_1-refit).
+
 ## Reproduce the results
 
 From the repository root, using Python 3.12:

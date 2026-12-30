@@ -1,0 +1,196 @@
+{
+  "point": "E1_1",
+  "data": "planck_desi",
+  "parameters": {
+    "H0": 67.56379629800931,
+    "omega_b_h2": 0.022533383183587857,
+    "omega_c_h2": 0.11746978072392296,
+    "n_s": 0.9712473108471525,
+    "A_gamma_1e9": 2.1391515309927693,
+    "tau": 0.06403435687301443,
+    "cal": 1.0012790691093685
+  },
+  "chi2_profile": 613.7151386563067,
+  "initial_background": {
+    "model": "benchmark",
+    "mnu_eV": 0.06,
+    "release_start_ln_a": -35,
+    "N_today": 63.01750299376097,
+    "c_de": 1.3,
+    "x_s_over_x0": 0.0010000000000000002,
+    "H0_target": 67.56379629800931,
+    "phi_freeze": 20.822997884041794,
+    "c_gam_r": 3e-07,
+    "f_mat": 4.190914055890335e-24,
+    "V_DE": 8.77212696280837e-112,
+    "f_mat_over_original": 2.008510557361548,
+    "dN_total": 75.81720736938163,
+    "phase_error": -4.555065657996238e-08,
+    "relative_error_cb": -1.8984813721090177e-14,
+    "relative_error_scalar": 2.9851454641516284e-11,
+    "relative_error_plasma": -6.357570447868e-08,
+    "z": [
+      0.0,
+      0.3,
+      0.51,
+      0.71,
+      0.93,
+      1.32,
+      1.49,
+      2.33,
+      10.0,
+      100.0,
+      1090.0,
+      3400.0,
+      100000.0
+    ],
+    "H_over_CAMB_minus_one": [
+      -3.691413841266922e-11,
+      3.845422604786819e-07,
+      4.7124541890930516e-07,
+      4.685108041524444e-07,
+      4.28202260982502e-07,
+      3.311428784513737e-07,
+      2.8981184163612284e-07,
+      1.516665739664802e-07,
+      4.9313375605208876e-09,
+      5.880873565899947e-11,
+      -8.325132361264309e-09,
+      -1.5931201247099125e-08,
+      -3.06795210347488e-08
+    ]
+  },
+  "delta": 0.00741327672122008,
+  "g_prior": 0.9754640030706971,
+  "g_direct": 0.9754558912172077,
+  "g_direct_at_most_one": true,
+  "cycles": [
+    {
+      "cycle": 1,
+      "phase": 1.309018052618356,
+      "next_phase": 1.309018008999871,
+      "dN_total": 75.81720736988709,
+      "N_today": 63.01750299376456,
+      "Q": 1.8514393843566648e-09,
+      "thermal_charge": 7.621425133725407e-07,
+      "delta_N_eff": 0.006944781214533694,
+      "components": {
+        "phi": {
+          "modes": 39,
+          "charge": 1.7544532617170962e-09,
+          "coarse_over_full": 1.0002026511105684
+        },
+        "gravitons": {
+          "modes": 44,
+          "charge": 4.438621360011877e-11,
+          "coarse_over_full": 0.9971068067888011
+        },
+        "chi": {
+          "modes": 93,
+          "charge": 5.2022732023716566e-11,
+          "coarse_over_full": 0.998355683423391
+        }
+      },
+      "Q_produced": 1.8508622073409314e-09,
+      "Q_diluted": 3.626856074547075e-141,
+      "Q_next": 1.8508622073409314e-09,
+      "next_thermal_charge": 7.621425133734625e-07,
+      "next_delta_N_eff": 0.0069426162135373115,
+      "relative_Q_step": -0.00031174502422826045,
+      "rho_bath_end": 2.1712489101188744e-131,
+      "rho_dust_end": 4.714109568903346e-129,
+      "bath_dilution_error": -6.356151427411305e-08,
+      "dust_dilution_error": 1.021582818339084e-11,
+      "kinetic_before": 1.0000023238612872,
+      "kinetic_after": 1.000002322010425,
+      "transfer_error": 7.711492610830154e-17,
+      "bounce_density_error": 0.0,
+      "max_wave_N": 11.926578530371629
+    },
+    {
+      "cycle": 2,
+      "phase": 1.309018008999871,
+      "next_phase": 1.3090180089999848,
+      "dN_total": 75.81720601763797,
+      "N_today": 63.017502993764865,
+      "Q": 1.8508622073409314e-09,
+      "thermal_charge": 7.621425133734625e-07,
+      "delta_N_eff": 0.0069426162135373115,
+      "components": {
+        "phi": {
+          "modes": 39,
+          "charge": 1.7544532617184614e-09,
+          "coarse_over_full": 1.000202651106519
+        },
+        "gravitons": {
+          "modes": 44,
+          "charge": 4.438621360013999e-11,
+          "coarse_over_full": 0.9971068067886987
+        },
+        "chi": {
+          "modes": 93,
+          "charge": 5.2022732023805636e-11,
+          "coarse_over_full": 0.9983556834248076
+        }
+      },
+      "Q_produced": 1.8508622073424071e-09,
+      "Q_diluted": 3.625745031801237e-141,
+      "Q_next": 1.8508622073424071e-09,
+      "next_thermal_charge": 7.62142513373461e-07,
+      "next_delta_N_eff": 0.00694261621354286,
+      "relative_Q_step": 7.973621762857874e-13,
+      "rho_bath_end": 2.1712577183465868e-131,
+      "rho_dust_end": 4.7141286928986974e-129,
+      "bath_dilution_error": -6.356189141687452e-08,
+      "dust_dilution_error": 9.95981075391228e-12,
+      "kinetic_before": 1.0000023238612865,
+      "kinetic_after": 1.0000023220104246,
+      "transfer_error": 2.9916100672354564e-16,
+      "bounce_density_error": -6.661338147750939e-16,
+      "max_wave_N": 11.92667751374887
+    },
+    {
+      "cycle": 3,
+      "phase": 1.3090180089999848,
+      "next_phase": 1.3090180089999777,
+      "dN_total": 75.81720601763692,
+      "N_today": 63.017502993764865,
+      "Q": 1.8508622073424071e-09,
+      "thermal_charge": 7.62142513373461e-07,
+      "delta_N_eff": 0.00694261621354286,
+      "components": {
+        "phi": {
+          "modes": 39,
+          "charge": 1.7544532614450296e-09,
+          "coarse_over_full": 1.0002026509546422
+        },
+        "gravitons": {
+          "modes": 44,
+          "charge": 4.4386213600135535e-11,
+          "coarse_over_full": 0.9971068067885893
+        },
+        "chi": {
+          "modes": 93,
+          "charge": 5.2022732023834795e-11,
+          "coarse_over_full": 0.9983556834197017
+        }
+      },
+      "Q_produced": 1.850862207069e-09,
+      "Q_diluted": 3.625745031819379e-141,
+      "Q_next": 1.850862207069e-09,
+      "next_thermal_charge": 7.621425133734521e-07,
+      "next_delta_N_eff": 0.006942616212517387,
+      "relative_Q_step": -1.4771883716235834e-10,
+      "rho_bath_end": 2.1712577183518946e-131,
+      "rho_dust_end": 4.7141286929107573e-129,
+      "bath_dilution_error": -6.356259973916423e-08,
+      "dust_dilution_error": 9.334755191048316e-12,
+      "kinetic_before": 1.0000023238612872,
+      "kinetic_after": 1.000002322010425,
+      "transfer_error": 7.684299461782779e-17,
+      "bounce_density_error": 0.0,
+      "max_wave_N": 11.926677212698081
+    }
+  ],
+  "note": "Constrained V9 profile; no likelihood or parameter updates between cycles. Discrete injections at the bounces, not a continuous quantum stress tensor."
+}

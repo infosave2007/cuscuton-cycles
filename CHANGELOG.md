@@ -4,6 +4,7 @@ All notable changes to **cuscuton-cycles** will be documented in this file.
 
 ## [Unreleased]
 
+- **Weak E1_1 refit:** [Fit seven V9 parameters for five data combinations](docs/E1_WEAK_FIT_RU.md) with a calibrated photon prior and direct CLASS importance weights. Propagate radiation across two four-cycle controls and three cycles at the new Planck + DESI profile. Recheck the returned state against the spectra. V8/V9 benchmarks unchanged.
 - **E1_1 in CLASS:** [Test the V9 equations with correlated reheating initial data](docs/E1_V9_RESULTS_RU.md). Recalibrate χ, re-evaluate short-wave production, compare separate supernova samples and check nine screening points. The strong branch loses its apparent Planck + DESI advantage at fixed parameters when the initial scalar perturbation is included. No new posterior chains.
 
 - **Radiation transfer:** Evolve the thermal and unmodulated charges separately on superhorizon scales. Add [paired Planck + DESI tests and a background closure test](docs/JOINT_RADIATION_RU.md) outside the benchmark suite. These are conditional CAMB/PPF calculations, not V9 posterior chains.
